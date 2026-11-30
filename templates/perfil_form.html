@@ -92,6 +92,7 @@
         <option value="{{ clave }}" {% if datos.categoria == clave %}selected{% endif %}>{{ emoji }} {{ nombre_c }}</option>
         {% endfor %}
       </select>
+      <span class="ayuda">Refugios, centros de adopción y ONG pueden publicar mascotas en la zona de Adopciones de Pawibook. Todos los negocios pueden mostrar sus productos y servicios.</span>
     </div>
     <div class="campo {% if datos.categoria != 'restaurante' %}oculto{% endif %}" id="campo-amenidades">
       <span class="etiqueta">¿Qué ofrece a las mascotas?</span>

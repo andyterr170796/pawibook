@@ -1,7 +1,7 @@
 """Pruebas de los dos portales: Pawibook (familias) y Pawibook Negocios.
 
-- Con un solo host (p. ej. ngrok gratis) Negocios vive en /negocios.
-- Con host propio (negocios.localhost, negocios.pawibook.com) tiene su URL y las rutas se ven sin prefijo.
+- Con un solo host (p. ej. ngrok gratis) Negocios vive en /business.
+- Con host propio (business.localhost, business.pawibook.com) tiene su URL y las rutas se ven sin prefijo.
 - Al saltar de un portal a otro se usa un pase firmado de un solo uso.
 
 Ejecutar desde la carpeta del proyecto:   python -m unittest discover -s pruebas -v
@@ -27,7 +27,7 @@ from models import (  # noqa: E402
 CLAVE = "ClaveSegura1"
 HASH_CLAVE = utilidades.hash_password(CLAVE)
 PERSONAS = "http://localhost:8001"
-NEGOCIOS = "http://negocios.localhost:8001"
+NEGOCIOS = "http://business.localhost:8001"
 
 
 class PruebasPortales(unittest.TestCase):
@@ -74,27 +74,27 @@ class PruebasPortales(unittest.TestCase):
         self.assertEqual(r.status_code, 303, r.text[:300])
         return r
 
-    # ------------------------------------------------------------ un solo host: /negocios
+    # ------------------------------------------------------------ un solo host: /business
     def test_un_solo_host_negocios_en_su_ruta(self):
         c = self.cliente()
-        landing = c.get("/negocios/")
+        landing = c.get("/business/")
         self.assertEqual(landing.status_code, 200)
         self.assertIn("Pawibook Negocios", landing.text)
         self.assertIn("te encuentren", landing.text)
-        self.assertIn('href="/negocios/registro"', landing.text)
+        self.assertIn('href="/business/registro"', landing.text)
         familias = c.get("/")
         self.assertIn("Pawibook Negocios", familias.text, "la portada de familias enlaza a Negocios")
-        self.assertIn("/ir/negocios", familias.text)
+        self.assertIn("/ir/business", familias.text)
 
     def test_misma_sesion_en_un_solo_host(self):
         c = self.cliente()
         self.entrar(c)
-        panel = c.get("/negocios/")
+        panel = c.get("/business/")
         self.assertEqual(panel.status_code, 200)
         self.assertIn("Vete Ana", panel.text)
         self.assertIn("Seguidores", panel.text)
-        ir = c.get("/ir/negocios?a=/anuncios", follow_redirects=False)
-        self.assertEqual(ir.headers["location"], "/negocios/anuncios", "mismo host: sin pase")
+        ir = c.get("/ir/business?a=/anuncios", follow_redirects=False)
+        self.assertEqual(ir.headers["location"], "/business/anuncios", "mismo host: sin pase")
 
     # ------------------------------------------------------------ host propio
     def test_host_propio_rutas_limpias(self):
@@ -102,8 +102,8 @@ class PruebasPortales(unittest.TestCase):
         landing = n.get("/")
         self.assertEqual(landing.status_code, 200)
         self.assertIn("Pawibook Negocios", landing.text)
-        self.assertIn('href="/registro"', landing.text, "en su host los enlaces no llevan /negocios")
-        con_prefijo = n.get("/negocios/anuncios?x=1", follow_redirects=False)
+        self.assertIn('href="/registro"', landing.text, "en su host los enlaces no llevan /business")
+        con_prefijo = n.get("/business/anuncios?x=1", follow_redirects=False)
         self.assertEqual(con_prefijo.status_code, 308)
         self.assertEqual(con_prefijo.headers["location"], "/anuncios?x=1")
         login = n.get("/login")
@@ -129,20 +129,20 @@ class PruebasPortales(unittest.TestCase):
                          "cada host tiene su cookie: entrar a Negocios no abre la sesión de familias")
 
     def test_url_propia_configurada(self):
-        with patch.dict(os.environ, {"PAWIBOOK_URL_NEGOCIOS": "https://negocios.pawibook.com"}):
+        with patch.dict(os.environ, {"PAWIBOOK_URL_NEGOCIOS": "https://business.pawibook.com"}):
             c = self.cliente()
-            r = c.get("/negocios/anuncios", follow_redirects=False)
+            r = c.get("/business/anuncios", follow_redirects=False)
             self.assertEqual(r.status_code, 307)
-            self.assertEqual(r.headers["location"], "https://negocios.pawibook.com/anuncios")
-            self.assertTrue(portales.es_host_negocios("negocios.pawibook.com"))
-            self.assertEqual(main.url_publica_negocios(), "https://negocios.pawibook.com")
-        self.assertTrue(main.url_publica_negocios().endswith("/negocios"), "sin URL propia: /negocios")
+            self.assertEqual(r.headers["location"], "https://business.pawibook.com/anuncios")
+            self.assertTrue(portales.es_host_negocios("business.pawibook.com"))
+            self.assertEqual(main.url_publica_negocios(), "https://business.pawibook.com")
+        self.assertTrue(main.url_publica_negocios().endswith("/business"), "sin URL propia: /business")
 
     # ------------------------------------------------------------ pase entre portales
     def test_pase_abre_la_sesion_en_el_otro_portal(self):
         c = self.cliente(PERSONAS)
         self.entrar(c)
-        ir = c.get("/ir/negocios?a=/anuncios", follow_redirects=False)
+        ir = c.get("/ir/business?a=/anuncios", follow_redirects=False)
         self.assertEqual(ir.status_code, 303)
         destino = urlsplit(ir.headers["location"])
         self.assertEqual(f"{destino.scheme}://{destino.netloc}", NEGOCIOS)
@@ -182,7 +182,7 @@ class PruebasPortales(unittest.TestCase):
 
     def test_ir_sin_sesion_lleva_a_la_portada_del_otro_portal(self):
         c = self.cliente(PERSONAS)
-        r = c.get("/ir/negocios", follow_redirects=False)
+        r = c.get("/ir/business", follow_redirects=False)
         self.assertEqual(r.headers["location"], f"{NEGOCIOS}/")
         n = self.cliente(NEGOCIOS)
         r = n.get("/ir/personas?a=/perdidos", follow_redirects=False)
@@ -197,9 +197,9 @@ class PruebasPortales(unittest.TestCase):
         self.assertIn('action="/perfil/activar/1"', inicio.text)
         self.assertNotIn('action="/perfil/activar/2"', inicio.text, "el negocio no aparece como perfil de familias")
         r = c.get("/perfil/nuevo?tipo=entidad&categoria=restaurante", follow_redirects=False)
-        self.assertEqual(r.headers["location"], "/ir/negocios?a=/perfil/nuevo%3Fcategoria%3Drestaurante")
+        self.assertEqual(r.headers["location"], "/ir/business?a=/perfil/nuevo%3Fcategoria%3Drestaurante")
         self.assertEqual(c.get("/perfil/2/editar", follow_redirects=False).headers["location"],
-                         "/ir/negocios?a=/perfil/2/editar")
+                         "/ir/business?a=/perfil/2/editar")
         creado = c.post("/perfil/nuevo", data={"tipo": "entidad", "nombre": "Michi", "especie": "gato"},
                         follow_redirects=False)
         self.assertEqual(creado.status_code, 303, creado.text[:300])
@@ -210,12 +210,12 @@ class PruebasPortales(unittest.TestCase):
         c = self.cliente()
         self.entrar(c)
         r = c.get("/anuncios", follow_redirects=False)
-        self.assertEqual(r.headers["location"], "/ir/negocios?a=/anuncios")
+        self.assertEqual(r.headers["location"], "/ir/business?a=/anuncios")
         pagina = c.get("/anuncios")
         self.assertIn("Anuncios de Vete Ana", pagina.text)
-        self.assertIn('action="/negocios/anuncios/nuevo"', pagina.text)
+        self.assertIn('action="/business/anuncios/nuevo"', pagina.text)
         self.assertIn(c.post("/anuncios/nuevo", data={"titulo": "x"}).status_code, (404, 405))
-        nuevo = c.post("/negocios/anuncios/nuevo", data={"tipo": "pagado", "titulo": "Vacunas", "plan": "semana"},
+        nuevo = c.post("/business/anuncios/nuevo", data={"tipo": "pagado", "titulo": "Vacunas", "plan": "semana"},
                        follow_redirects=False)
         self.assertEqual(nuevo.status_code, 303)
         with SessionLocal() as db:
@@ -224,11 +224,11 @@ class PruebasPortales(unittest.TestCase):
     def test_no_se_gestiona_un_negocio_ajeno(self):
         c = self.cliente()
         self.entrar(c, "beto@gmail.com")
-        for ruta in ("/negocios/perfil/2/editar",):
+        for ruta in ("/business/perfil/2/editar",):
             self.assertEqual(c.get(ruta).status_code, 404)
-        self.assertEqual(c.post("/negocios/activar/2").status_code, 404)
-        self.assertEqual(c.post("/negocios/anuncios/1/eliminar").status_code, 404)
-        self.assertEqual(c.post("/negocios/perfil/2/eliminar", data={"confirmar": "Vete Ana"}).status_code, 404)
+        self.assertEqual(c.post("/business/activar/2").status_code, 404)
+        self.assertEqual(c.post("/business/anuncios/1/eliminar").status_code, 404)
+        self.assertEqual(c.post("/business/perfil/2/eliminar", data={"confirmar": "Vete Ana"}).status_code, 404)
         with SessionLocal() as db:
             self.assertIsNotNone(db.get(Anuncio, 1))
             self.assertIsNotNone(db.get(Perfil, 2))
@@ -236,7 +236,7 @@ class PruebasPortales(unittest.TestCase):
     def test_publicar_y_responder_como_negocio(self):
         c = self.cliente()
         self.entrar(c)
-        r = c.post("/negocios/publicar", data={"texto": "Campaña de vacunas este sábado"}, follow_redirects=False)
+        r = c.post("/business/publicar", data={"texto": "Campaña de vacunas este sábado"}, follow_redirects=False)
         self.assertEqual(r.status_code, 303)
         with SessionLocal() as db:
             post = db.query(Publicacion).one()
@@ -244,7 +244,7 @@ class PruebasPortales(unittest.TestCase):
             db.add(Comentario(publicacion_id=post.id, perfil_id=4, texto="¿A qué hora?"))
             db.commit()
             pid = post.id
-        self.assertEqual(c.post(f"/negocios/publicacion/{pid}/responder", data={"texto": "Desde las 9"},
+        self.assertEqual(c.post(f"/business/publicacion/{pid}/responder", data={"texto": "Desde las 9"},
                                 follow_redirects=False).status_code, 303)
         with SessionLocal() as db:
             respuesta = db.query(Comentario).filter(Comentario.texto == "Desde las 9").one()
@@ -253,7 +253,7 @@ class PruebasPortales(unittest.TestCase):
                              "quien comentó recibe el aviso")
         b = self.cliente()
         self.entrar(b, "beto@gmail.com")
-        self.assertEqual(b.post(f"/negocios/publicacion/{pid}/responder", data={"texto": "spam"}).status_code, 404)
+        self.assertEqual(b.post(f"/business/publicacion/{pid}/responder", data={"texto": "spam"}).status_code, 404)
 
     def test_notificaciones_de_cada_portal(self):
         with SessionLocal() as db:
@@ -265,22 +265,22 @@ class PruebasPortales(unittest.TestCase):
         familias = c.get("/notificaciones").text
         self.assertIn("A Luna le gusta la foto de Rocky.", familias)
         self.assertNotIn("seguir a tu veterinaria", familias)
-        panel = c.get("/negocios/").text
+        panel = c.get("/business/").text
         self.assertIn("seguir a tu veterinaria", panel)
         self.assertNotIn("la foto de Rocky", panel)
 
     def test_registro_desde_negocios(self):
         c = self.cliente()
-        r = c.post("/negocios/registro", data={"nombre": "Dani", "email": "dani@gmail.com", "password": CLAVE,
+        r = c.post("/business/registro", data={"nombre": "Dani", "email": "dani@gmail.com", "password": CLAVE,
                                                "password2": CLAVE}, follow_redirects=False)
-        self.assertEqual(r.headers["location"], "/negocios/perfil/nuevo?bienvenida=1")
+        self.assertEqual(r.headers["location"], "/business/perfil/nuevo?bienvenida=1")
         self.assertIn("Negocios", self.correos[-1][1], "bienvenida de Pawibook Negocios")
         formulario = c.get(r.headers["location"]).text
         self.assertIn("Crea el perfil de tu negocio", formulario)
-        creado = c.post("/negocios/perfil/nuevo", data={"nombre": "Peluquería Dani", "categoria": "grooming"},
+        creado = c.post("/business/perfil/nuevo", data={"nombre": "Peluquería Dani", "categoria": "grooming"},
                         follow_redirects=False)
-        self.assertEqual(creado.headers["location"], "/negocios/")
-        self.assertIn("Peluquería Dani", c.get("/negocios/").text)
+        self.assertEqual(creado.headers["location"], "/business/")
+        self.assertIn("Peluquería Dani", c.get("/business/").text)
         with SessionLocal() as db:
             self.assertEqual(db.query(Perfil).filter(Perfil.nombre == "Peluquería Dani").one().tipo, "entidad")
 
@@ -298,6 +298,21 @@ class PruebasPortales(unittest.TestCase):
         ok = n.post("/publicar", data={"texto": "Hola"}, headers={"Origin": NEGOCIOS}, follow_redirects=False)
         self.assertEqual(ok.status_code, 303)
         self.assertEqual(ok.headers["location"], "/publicaciones")
+
+    def test_enlaces_guardados_con_la_ruta_antigua_se_actualizan(self):
+        import migrar_bd
+        with SessionLocal() as db:
+            db.add_all([Notificacion(perfil_id=2, tipo="anuncio", texto="a", enlace="/negocios/anuncios"),
+                        Notificacion(perfil_id=2, tipo="anuncio", texto="b", enlace="/negocios"),
+                        Notificacion(perfil_id=1, tipo="like", texto="c", enlace="/negocios-del-barrio"),
+                        Notificacion(perfil_id=1, tipo="like", texto="d", enlace="/p/rocky")])
+            db.commit()
+        self.assertEqual(migrar_bd.actualizar_enlaces(), 2)
+        self.assertEqual(migrar_bd.actualizar_enlaces(), 0, "una segunda vez no cambia nada")
+        with SessionLocal() as db:
+            enlaces = {n.texto: n.enlace for n in db.query(Notificacion)}
+        self.assertEqual(enlaces, {"a": "/business/anuncios", "b": "/business",
+                                   "c": "/negocios-del-barrio", "d": "/p/rocky"})
 
 
 class PruebasProduccion(unittest.TestCase):

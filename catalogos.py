@@ -44,8 +44,9 @@ TAGS_SUGERIDOS = [
 SEXOS = {"macho": ("Macho", "♂"), "hembra": ("Hembra", "♀")}
 
 CATEGORIAS_ENTIDAD = {
+    "refugio": ("Refugio de animales", "🏡"),
     "centro_adopcion": ("Centro de adopción", "🏠"),
-    "veterinaria": ("Veterinaria", "🩺"),
+    "veterinaria": ("Veterinaria / clínica", "🩺"),
     "tienda": ("Tienda de mascotas", "🛍️"),
     "entrenamiento": ("Entrenamiento", "🎓"),
     "paseador": ("Paseador", "🦮"),
@@ -71,7 +72,7 @@ CAPAS_MAPA = {
     "veterinarias": ("Veterinarias", "🩺", "#E5484D"),
     "tiendas": ("Tiendas y marcas", "🛍️", "#F5A301"),
     "parques": ("Parques", "🌳", "#2F9E44"),
-    "adopcion": ("Adopción y ONG", "🏠", "#8E44AD"),
+    "adopcion": ("Refugios y adopción", "🏡", "#8E44AD"),
     "servicios": ("Otros servicios", "⭐", "#0B7285"),
     "petfriendly": ("Restaurantes pet friendly", "🍽️", "#C2255C"),
     "perdidos": ("Perdidos y encontrados", "🚨", "#D9480F"),
@@ -82,6 +83,7 @@ CATEGORIA_A_CAPA = {
     "veterinaria": "veterinarias",
     "tienda": "tiendas",
     "marca": "tiendas",
+    "refugio": "adopcion",
     "centro_adopcion": "adopcion",
     "caridad": "adopcion",
     "entrenamiento": "servicios",
@@ -148,7 +150,37 @@ CATEGORIAS_ANUNCIO_GRATUITO = {
 }
 
 # Entidades que pueden publicar cualquier anuncio gratuito
-ENTIDADES_ANUNCIO_GRATIS = {"centro_adopcion", "caridad"}
+ENTIDADES_ANUNCIO_GRATIS = {"refugio", "centro_adopcion", "caridad"}
+
+# ---------------- Adopciones (las publican estas entidades desde Pawibook Negocios)
+ENTIDADES_ADOPCION = {"refugio", "centro_adopcion", "caridad"}
+
+TAMANOS = {
+    "pequeno": ("Pequeño", "hasta 10 kg"),
+    "mediano": ("Mediano", "10 a 25 kg"),
+    "grande": ("Grande", "más de 25 kg"),
+}
+
+# (etiqueta, emoji, texto del sello)
+ESTADOS_ADOPCION = {
+    "disponible": ("Disponible", "🏡", "En adopción"),
+    "reservado": ("En proceso", "⏳", "En proceso"),
+    "adoptado": ("Adoptado", "🎉", "¡Adoptado!"),
+}
+
+ESTADOS_SOLICITUD = {
+    "nueva": "Nueva",
+    "aceptada": "Aceptada",
+    "rechazada": "No seleccionada",
+    "cerrada": "Cerrada",  # la mascota fue adoptada por otra familia
+}
+
+# ---------------- Catálogo de los negocios
+TIPOS_PRODUCTO = {
+    "producto": ("Producto", "🛍️"),
+    "servicio": ("Servicio", "⭐"),
+}
+MAX_PRODUCTOS = 60  # por negocio
 # Cualquier entidad puede anunciar gratis estas campañas (deben ser gratuitas para el público)
 CAMPANAS_GRATIS_PARA_TODOS = {"campana_vacunacion", "campana_esterilizacion"}
 
@@ -211,6 +243,8 @@ ICONOS = {
     "chispas": '<path d="M12 3l1.9 5.8 5.8 1.9-5.8 1.9L12 18.4l-1.9-5.8-5.8-1.9 5.8-1.9z"/><path d="M19 3v4M17 5h4"/>',
     "alerta": '<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
     "cubiertos": '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+    "adopcion": '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M12 17.5s-3.5-2.1-3.5-4.4A1.9 1.9 0 0 1 12 12a1.9 1.9 0 0 1 3.5 1.1c0 2.3-3.5 4.4-3.5 4.4z"/>',
+    "bolsa": '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     "compartir": '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
     "menu": '<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>',
 }

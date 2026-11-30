@@ -33,7 +33,7 @@ $Espacio      = "log-pawibook-prod"
 $Disco        = "fotos"             # nombre del almacenamiento en el entorno (Azure Files)
 $BaseDatos    = "pawibook"
 $UsuarioBD    = "pawibook_app"
-$Dominios     = @("pawibook.com", "www.pawibook.com", "negocios.pawibook.com")
+$Dominios     = @("pawibook.com", "www.pawibook.com", "business.pawibook.com")
 $Credenciales = Join-Path $PSScriptRoot "credenciales.local.json"
 
 # =====================================================================  ayudas
@@ -114,8 +114,8 @@ function Mostrar-DNS {
         [pscustomobject]@{ Tipo = "TXT";   Host = "asuid";                 Valor = $verif },
         [pscustomobject]@{ Tipo = "CNAME"; Host = "www";                   Valor = $fqdn },
         [pscustomobject]@{ Tipo = "TXT";   Host = "asuid.www";             Valor = $verif },
-        [pscustomobject]@{ Tipo = "CNAME"; Host = "negocios";              Valor = $fqdn },
-        [pscustomobject]@{ Tipo = "TXT";   Host = "asuid.negocios";        Valor = $verif }
+        [pscustomobject]@{ Tipo = "CNAME"; Host = "business";              Valor = $fqdn },
+        [pscustomobject]@{ Tipo = "TXT";   Host = "asuid.business";        Valor = $verif }
     )
     $filas | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
     Aviso "  - Reemplaza el registro A de estacionamiento de Porkbun por el de arriba y desactiva el 'URL forwarding' si lo hay."
@@ -235,7 +235,7 @@ function Fase-App {
         "resend-api-key" = (Leer-Env "RESEND_API_KEY"); "openai-api-key" = (Leer-Env "OPENAI_API_KEY")
     }
     $variables = [ordered]@{
-        "PAWIBOOK_URL_PUBLICA" = "https://pawibook.com"; "PAWIBOOK_URL_NEGOCIOS" = "https://negocios.pawibook.com";
+        "PAWIBOOK_URL_PUBLICA" = "https://pawibook.com"; "PAWIBOOK_URL_NEGOCIOS" = "https://business.pawibook.com";
         "PAWIBOOK_PROXY" = "azure"; "PAWIBOOK_LOGS" = "consola"; "PAWIBOOK_UPLOADS" = "/datos/uploads";
         "PAWIBOOK_DEMO" = "0"; "PAWIBOOK_ADMIN_EMAIL" = $CorreoAdmin; "TZ" = "America/Lima";
         "RESEND_FROM" = (Leer-Env "RESEND_FROM"); "PAWIBOOK_MODELO" = (Leer-Env "PAWIBOOK_MODELO")

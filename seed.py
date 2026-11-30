@@ -8,10 +8,10 @@ import secrets
 from datetime import date, datetime, timedelta
 
 from models import (
-    Anuncio, Comentario, Evento, Lugar, MeGusta, Notificacion, Perfil, Publicacion, ReportePerdido, SessionLocal,
-    Seguimiento, Usuario,
+    Anuncio, Comentario, Evento, Lugar, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion,
+    ReportePerdido, SessionLocal, Seguimiento, SolicitudAdopcion, Usuario,
 )
-from utilidades import BASE_DIR, hash_password
+from utilidades import BASE_DIR, hash_password, nacimiento_desde_edad
 
 DEMO_EMAIL = "demo@pawibook.demo"
 # Las cuentas demo no tienen una contraseña conocida (el código es público): la cuenta demo se usa con el
@@ -40,6 +40,58 @@ RESTAURANTES_DEMO = [
 ]
 POST_CAFE = ("☕🐶 Este domingo: brunch pet friendly en nuestra terraza. Puppuccino gratis para los peludos que "
              "vengan con su familia.")
+
+# Mascotas en adopción del refugio demo "segunda-oportunidad" (edad en meses)
+REQUISITOS_DEMO = ("Mayor de edad con DNI. Visita al hogar y seguimiento los primeros meses. Compromiso de "
+                   "esterilización y vacunas al día.")
+ADOPCIONES_DEMO = [
+    dict(nombre="Chocolate", especie="perro", raza="Mestizo", sexo="macho", meses=30, tamano="mediano",
+         vacunado=True, desparasitado=True, esterilizado=True,
+         descripcion="Lo rescatamos de la calle en Chorrillos. Es tranquilo, ama las siestas al sol y se lleva bien "
+                     "con otros perros. Ideal para una familia que pueda sacarlo a pasear todos los días."),
+    dict(nombre="Nala", especie="gato", raza="Mestizo", sexo="hembra", meses=8, tamano="pequeno",
+         vacunado=True, desparasitado=True, esterilizado=False,
+         descripcion="Juguetona y curiosa. La encontramos con sus hermanos en un parque. Usa su arenero desde el "
+                     "primer día y le encanta perseguir pelotitas de papel."),
+    dict(nombre="Bruno", especie="perro", raza="Labrador mestizo", sexo="macho", meses=62, tamano="grande",
+         vacunado=True, desparasitado=True, esterilizado=True,
+         descripcion="Adulto noble y obediente: sabe sentarse y dar la pata. Busca una familia con tiempo para "
+                     "paseos largos. Los perros adultos son compañeros tranquilos y agradecidos."),
+    dict(nombre="Pelusa", especie="gato", raza="Angora mestizo", sexo="hembra", meses=38, tamano="pequeno",
+         vacunado=True, desparasitado=True, esterilizado=True,
+         descripcion="Tranquila y cariñosa, perfecta para departamento. Prefiere ser la única gata de la casa."),
+    dict(nombre="Toffee", especie="perro", raza="Mestizo", sexo="hembra", meses=4, tamano="mediano",
+         vacunado=True, desparasitado=True, esterilizado=False,
+         descripcion="Cachorrita llena de energía y de amor. Se entrega con compromiso de esterilización a los 6 "
+                     "meses."),
+    dict(nombre="Copito", especie="conejo", raza="Cabeza de León", sexo="macho", meses=12, tamano="pequeno",
+         vacunado=False, desparasitado=True, esterilizado=False,
+         descripcion="Rescatado de una venta ilegal. Come heno y verduras frescas y necesita espacio para saltar."),
+    dict(nombre="Canela", especie="perro", raza="Mestizo", sexo="hembra", meses=26, tamano="mediano",
+         vacunado=True, desparasitado=True, esterilizado=True, estado="adoptado", adoptada_hace_dias=365,
+         descripcion="Llegó al refugio muy asustada y hoy es la reina de su casa. ¡Gracias, familia!"),
+]
+# Catálogo demo: handle -> [(tipo, nombre, descripción, precio)]
+PRODUCTOS_DEMO = {
+    "patitas-sanas": [
+        ("servicio", "Consulta general", "Evaluación completa, peso y control de vacunas.", "S/ 60"),
+        ("servicio", "Vacuna antirrábica", "Incluye certificado de vacunación.", "S/ 45"),
+        ("servicio", "Desparasitación interna", "Según el peso de la mascota.", "Desde S/ 25"),
+        ("servicio", "Baño medicado", "Para piel sensible, alergias u hongos.", "S/ 70"),
+    ],
+    "croqueta-feliz": [
+        ("producto", "Alimento premium cachorro 3 kg", "Croquetas para razas pequeñas y medianas.", "S/ 89"),
+        ("producto", "Cama acolchada mediana", "Lavable y antideslizante.", "S/ 120"),
+        ("producto", "Mordedor de caucho", "Resistente, para perros medianos y grandes.", "S/ 35"),
+        ("servicio", "Delivery en Lima", "Gratis en pedidos desde S/ 120.", "S/ 10"),
+    ],
+    "segunda-oportunidad": [
+        ("producto", "Calendario solidario", "Con fotos de nuestros rescatados. Todo lo recaudado va al refugio.",
+         "S/ 30"),
+        ("servicio", "Voluntariado de fin de semana", "Paseos, baños y mucho cariño. Inscríbete por WhatsApp.",
+         "Gratis"),
+    ],
+}
 
 
 def _avisos_demo(P: dict, usuario_id: int, hoy: date, ahora: datetime) -> list:
@@ -208,7 +260,7 @@ def cargar_demo_si_vacio():
                 direccion="Miraflores y San Isidro", distrito="Miraflores", lat=-12.1150, lng=-77.0350,
                 horario="Lun–Vie 7:00–19:00", telefono="+51 999 000 105",
                 descripcion="Paseos grupales e individuales con reporte y fotos. Perfil de demostración.")
-        entidad("segunda-oportunidad", nombre="Refugio Segunda Oportunidad", categoria="centro_adopcion", verificada=True,
+        entidad("segunda-oportunidad", nombre="Refugio Segunda Oportunidad", categoria="refugio", verificada=True,
                 direccion="Av. Los Pinos 890, Chorrillos", distrito="Chorrillos", lat=-12.1700, lng=-77.0150,
                 horario="Visitas Sáb y Dom 10:00–16:00", telefono="+51 999 000 106",
                 email_contacto="adopciones@segundaoportunidad.demo",
@@ -344,19 +396,68 @@ def cargar_demo_si_vacio():
         db.flush()
         _notificar_avisos_demo(db, P["rocky"], avisos, ahora)
 
+        # ---------------- adopciones y catálogos
+        _adopciones_y_catalogo_demo(db, P, demo, vecinos, ahora)
+
         demo.perfil_activo_id = P["rocky"].id
         db.commit()
         print("  Datos de demostración cargados. Entra con el botón «Explorar con la cuenta demo».")
 
 
+def _adopciones_y_catalogo_demo(db, P: dict, demo: Usuario, vecinos: Usuario, ahora: datetime):
+    """Mascotas en adopción del refugio demo, dos solicitudes de ejemplo y catálogos de los negocios demo."""
+    refugio = P.get("segunda-oportunidad")
+    if refugio:
+        mascotas = {}
+        for datos in ADOPCIONES_DEMO:
+            datos = dict(datos)
+            meses, hace_dias = datos.pop("meses"), datos.pop("adoptada_hace_dias", None)
+            a = MascotaAdopcion(refugio_id=refugio.id, requisitos=REQUISITOS_DEMO,
+                                nacimiento_aprox=nacimiento_desde_edad(meses // 12, meses % 12),
+                                adoptado_en=ahora - timedelta(days=hace_dias) if hace_dias else None,
+                                creado=ahora - timedelta(days=len(mascotas) * 3 + 1), **datos)
+            db.add(a)
+            mascotas[a.nombre] = a
+        db.flush()
+        solicitudes = [
+            (vecinos, "Chocolate", "+51 999 000 201",
+             "Hola, vivimos en una casa con jardín en Surco y ya tenemos una perrita muy sociable (Lola). Trabajo "
+             "desde casa, así que Chocolate tendría compañía todo el día."),
+            (demo, "Nala", "+51 999 000 202",
+             "Vivo en un departamento con mallas en las ventanas y tengo experiencia con gatos. Me encantaría darle "
+             "un hogar a Nala."),
+        ]
+        for u, nombre, telefono, mensaje in solicitudes:
+            s = SolicitudAdopcion(adopcion_id=mascotas[nombre].id, usuario_id=u.id, telefono=telefono,
+                                  mensaje=mensaje, creado=ahora - timedelta(hours=5))
+            db.add(s)
+            db.flush()
+            db.add(Notificacion(perfil_id=refugio.id, tipo="adopcion", texto=f"🏡 {u.nombre} quiere adoptar a {nombre}.",
+                                enlace="/business/adopciones", clave=f"solicitud:{s.id}", creado=s.creado))
+    for clave, lista in PRODUCTOS_DEMO.items():
+        if clave in P:
+            for tipo, nombre, descripcion, precio in lista:
+                db.add(Producto(perfil_id=P[clave].id, tipo=tipo, nombre=nombre, descripcion=descripcion,
+                                precio=precio))
+
+
 def complementar_demo():
-    """Agrega a una base demo ya creada los datos de las secciones nuevas (restaurantes pet friendly y
-    perdidos/encontrados). Solo actúa si existen las cuentas demo y todavía no hay ningún restaurante ni aviso."""
+    """Agrega a una base demo ya creada los datos de las secciones nuevas. Solo actúa si existen las cuentas
+    demo y todavía no hay datos de esa sección."""
     with SessionLocal() as db:
         negocios = db.query(Usuario).filter(Usuario.email == "negocios@pawibook.demo").first()
         vecinos = db.query(Usuario).filter(Usuario.email == "vecinos@pawibook.demo").first()
         if not negocios or not vecinos:
             return
+        # Adopciones y catálogos (si el refugio demo existe y aún no hay ninguna adopción ni producto)
+        if not db.query(MascotaAdopcion.id).first() and not db.query(Producto.id).first():
+            P = {p.handle: p for p in db.query(Perfil).filter(Perfil.usuario_id == negocios.id)}
+            demo = db.query(Usuario).filter(Usuario.email == DEMO_EMAIL).first()
+            if "segunda-oportunidad" in P and demo:
+                P["segunda-oportunidad"].categoria = "refugio"
+                _adopciones_y_catalogo_demo(db, P, demo, vecinos, datetime.now())
+                db.commit()
+                print("  Datos demo agregados: mascotas en adopción y catálogos de productos.")
         if (db.query(Perfil.id).filter(Perfil.categoria == "restaurante").first()
                 or db.query(ReportePerdido.id).first()):
             return

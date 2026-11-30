@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Adopciones{% endblock %}
+{% block og_titulo %}Mascotas en adopción · Pawibook{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>Adopciones</h1>
+    <p>Perros, gatos y más mascotas de refugios que buscan una familia. Adoptar es gratis y les cambia la vida.</p>
+  </div>
+  {% if mis_negocios|selectattr('categoria', 'in', cat.ENTIDADES_ADOPCION)|list %}
+  <a class="btn btn-verde" href="{{ ir('negocios', '/adopciones') }}">{{ icono('adopcion', 18) }} Publicar mascotas de mi refugio</a>
+  {% endif %}
+</div>
+
+<nav class="pestanas" aria-label="Adopciones">
+  {% set qs = '&especie=' ~ (f.especie|urlencode) ~ '&sexo=' ~ (f.sexo|urlencode) ~ '&tamano=' ~ (f.tamano|urlencode) ~ '&distrito=' ~ (f.distrito|urlencode) ~ '&cerca=' ~ (f.cerca|urlencode) %}
+  <a href="/adopciones?tab=disponibles{{ qs }}" class="{% if tab == 'disponibles' %}activo{% endif %}">🏡 Buscan familia<span class="num">{{ conteos.disponibles }}</span></a>
+  <a href="/adopciones?tab=adoptados{{ qs }}" class="{% if tab == 'adoptados' %}activo{% endif %}">🎉 Adoptados<span class="num">{{ conteos.adoptados }}</span></a>
+  {% if usuario %}<a href="/adopciones?tab=solicitudes" class="{% if tab == 'solicitudes' %}activo{% endif %}">💌 Mis solicitudes<span class="num">{{ conteos.solicitudes }}</span></a>{% endif %}
+</nav>
+
+{% if tab == 'solicitudes' %}
+  {% if solicitudes %}
+  <section class="card">
+    {% for s in solicitudes %}
+    {% set a = s.adopcion %}
+    <div class="solicitud-fila" id="solicitud-{{ s.id }}">
+      <a class="solicitud-foto" href="/adopciones/{{ a.id }}">{% if a.foto %}<img src="{{ a.foto }}" alt="Foto de {{ a.nombre }}">{% else %}<span aria-hidden="true">{{ cat.ESPECIES.get(a.especie or 'otro', ('', '🐾'))[1] }}</span>{% endif %}</a>
+      <div class="info">
+        <a href="/adopciones/{{ a.id }}"><b>{{ a.nombre }}</b></a>
+        <span class="tenue">{{ a.refugio.nombre }} · enviada {{ s.creado|hace }}</span>
+        <span class="estado estado-solicitud-{{ s.estado }}">{{ cat.ESTADOS_SOLICITUD.get(s.estado, s.estado) }}</span>
+        {% if s.estado == 'aceptada' %}<span class="suave">¡{{ a.refugio.nombre }} aceptó tu solicitud! Te contactarán al {{ s.telefono }}.{% if a.refugio.telefono %} También puedes escribirles al {{ a.refugio.telefono }}.{% endif %}</span>{% endif %}
+      </div>
+      {% if s.estado == 'nueva' %}
+      <form method="post" action="/adopciones/solicitud/{{ s.id }}/retirar" data-confirmar="¿Retirar tu solicitud para adoptar a {{ a.nombre }}?">
+        <button class="btn btn-fantasma btn-chico">Retirar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+  {% else %}
+  <div class="card vacio"><div class="emoji">💌</div><p>Aún no enviaste solicitudes de adopción.</p><a class="btn btn-primario" href="/adopciones">Ver mascotas en adopción</a></div>
+  {% endif %}
+{% else %}
+<form class="card filtros" method="get" action="/adopciones">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <div class="rejilla">
+    <div class="campo">
+      <label for="especie">Especie</label>
+      <select id="especie" name="especie"><option value="">Todas</option>
+        {% for clave, (nombre, emoji) in cat.ESPECIES.items() %}<option value="{{ clave }}" {% if f.especie == clave %}selected{% endif %}>{{ emoji }} {{ nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="sexo">Sexo</label>
+      <select id="sexo" name="sexo"><option value="">Cualquiera</option>
+        {% for clave, (nombre, simbolo) in cat.SEXOS.items() %}<option value="{{ clave }}" {% if f.sexo == clave %}selected{% endif %}>{{ simbolo }} {{ nombre }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="tamano">Tamaño</label>
+      <select id="tamano" name="tamano"><option value="">Cualquiera</option>
+        {% for clave, (nombre, kilos) in cat.TAMANOS.items() %}<option value="{{ clave }}" {% if f.tamano == clave %}selected{% endif %}>{{ nombre }} ({{ kilos }})</option>{% endfor %}
+      </select>
+    </div>
+    <div class="campo">
+      <label for="distrito">Distrito</label>
+      <input id="distrito" type="text" name="distrito" list="lista-distritos" value="{{ f.distrito }}" placeholder="Cualquiera">
+      <datalist id="lista-distritos">{% for d in cat.DISTRITOS_LIMA %}<option value="{{ d }}">{% endfor %}</datalist>
+    </div>
+    {% if perfil %}
+    <div class="campo">
+      <label for="cerca">Cercanía</label>
+      <select id="cerca" name="cerca">
+        <option value="">Cualquier lugar</option>
+        <option value="distrito" {% if f.cerca == 'distrito' %}selected{% endif %}>Mi distrito{% if perfil.distrito %} ({{ perfil.distrito }}){% endif %}</option>
+        {% for km in ['3', '5', '10', '25'] %}<option value="{{ km }}" {% if f.cerca == km %}selected{% endif %}>A menos de {{ km }} km</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <button class="btn btn-primario" type="submit">{{ icono('buscar', 18) }} Filtrar</button>
+  </div>
+</form>
+
+{% if lista %}
+<div class="rejilla-avisos">
+  {% for a in lista %}{{ m.tarjeta_adopcion(a) }}{% endfor %}
+</div>
+{% if total > lista|length %}<p class="tenue mt">Mostrando {{ lista|length }} de {{ total }}. Usa los filtros para ver otras.</p>{% endif %}
+{% else %}
+<div class="card vacio">
+  <div class="emoji">{% if tab == 'adoptados' %}🎉{% else %}🏡{% endif %}</div>
+  <p>{% if tab == 'adoptados' %}Todavía no hay adopciones registradas con esos filtros.{% else %}No hay mascotas en adopción con esos filtros. Prueba con otros o vuelve pronto: los refugios publican seguido.{% endif %}</p>
+</div>
+{% endif %}
+{% endif %}
+
+{% if refugios %}
+<section class="card card-pad mt">
+  <div class="card-titulo"><h3>{{ icono('adopcion', 18) }} Refugios en Pawibook</h3><a href="/buscar?tipo=entidad&categoria=refugio">Ver todos</a></div>
+  <div class="refugios-lista">
+    {% for r in refugios %}
+    <a class="refugio-chip" href="/p/{{ r.handle }}">{{ avatar(r, 36) }}<span><b>{{ r.nombre }} {{ m.verificado(r, 14) }}</b><small>{{ m.subtitulo(r) }}</small></span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<details class="card card-pad consejos mt">
+  <summary><b>💡 Antes de adoptar</b></summary>
+  <ol>
+    <li><b>Piensa en el largo plazo</b>: un perro o gato vive 10 a 15 años o más. Asegúrate de que toda la familia esté de acuerdo.</li>
+    <li><b>Elige según tu espacio y tu ritmo</b>: el tamaño y la energía importan más que la raza. Pregúntale al refugio por su carácter.</li>
+    <li><b>Presupuesta</b> alimento, vacunas, desparasitación y visitas al veterinario.</li>
+    <li><b>Adoptar es gratis</b>: los refugios pueden pedir una visita o un compromiso de esterilización, pero desconfía si te piden pagar por la mascota.</li>
+  </ol>
+</details>
+{% endblock %}

@@ -3,10 +3,10 @@
 Como Uber y Uber Driver: una sola cuenta, dos experiencias, cada una con su URL y enlazadas entre sí.
 
 - Con dos nombres de host el portal Negocios tiene su propia dirección:
-      pawibook.com            -> Pawibook             negocios.pawibook.com          -> Pawibook Negocios
-      localhost:8001          -> Pawibook             negocios.localhost:8001        -> Pawibook Negocios
-  PortalPorHost traduce internamente negocios.host/anuncios -> /negocios/anuncios.
-- Con un solo nombre (p. ej. el dominio gratis de ngrok) Negocios vive en /negocios del mismo enlace.
+      pawibook.com            -> Pawibook             business.pawibook.com          -> Pawibook Negocios
+      localhost:8001          -> Pawibook             business.localhost:8001        -> Pawibook Negocios
+  PortalPorHost traduce internamente business.host/anuncios -> /business/anuncios.
+- Con un solo nombre (p. ej. el dominio gratis de ngrok) Negocios vive en /business del mismo enlace.
 
 Las cookies son de cada host, así que al saltar de un portal al otro se usa un "pase": un token firmado,
 de un solo uso, válido 60 segundos y solo desde la misma IP, que abre la sesión en el otro portal.
@@ -21,9 +21,9 @@ from urllib.parse import quote, urlsplit
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from starlette.responses import RedirectResponse
 
-PREFIJO = "/negocios"
-SUBDOMINIO = "negocios."
-# Rutas que sirven igual en los dos portales (no se traducen a /negocios/...)
+PREFIJO = "/business"
+SUBDOMINIO = "business."
+# Rutas que sirven igual en los dos portales (no se traducen a /business/...)
 RUTAS_COMPARTIDAS = ("/static/", "/uploads/", "/api/", "/favicon.ico", "/robots.txt", "/salud")
 HOSTS_LOCALES = {"localhost", "127.0.0.1", "[::1]"}
 SEGUNDOS_PASE = 60
@@ -70,7 +70,7 @@ def _cabecera(scope, nombre: bytes) -> str:
 
 
 class PortalPorHost:
-    """Decide el portal de cada petición y, en el host de Negocios, traduce las rutas a /negocios/..."""
+    """Decide el portal de cada petición y, en el host de Negocios, traduce las rutas a /business/..."""
 
     def __init__(self, app):
         self.app = app
@@ -92,7 +92,7 @@ class PortalPorHost:
             estado["portal"], estado["host_negocios"] = "negocios", True
             if es_ruta_negocios(path):
                 if scope.get("method") in ("GET", "HEAD"):
-                    # En su propio host Negocios no lleva /negocios en la URL: se redirige a la dirección limpia.
+                    # En su propio host Negocios no lleva /business en la URL: se redirige a la dirección limpia.
                     destino = path[len(PREFIJO):] or "/"
                     consulta = scope.get("query_string", b"").decode("latin-1")
                     respuesta = RedirectResponse(destino + (f"?{consulta}" if consulta else ""), status_code=308)
@@ -105,7 +105,7 @@ class PortalPorHost:
             estado["host_negocios"] = False
             base = url_negocios_configurada()
             if base and es_ruta_negocios(path) and scope.get("method") in ("GET", "HEAD"):
-                # Si Negocios tiene dirección propia, /negocios/... del sitio de personas lleva allá.
+                # Si Negocios tiene dirección propia, /business/... del sitio de personas lleva allá.
                 destino = base + (path[len(PREFIJO):] or "/")
                 consulta = scope.get("query_string", b"").decode("latin-1")
                 respuesta = RedirectResponse(destino + (f"?{consulta}" if consulta else ""), status_code=307)
@@ -124,7 +124,7 @@ def con_host_propio(request) -> bool:
 
 
 def rn(request, ruta: str = "/") -> str:
-    """Ruta dentro del portal Negocios: "/anuncios" o "/negocios/anuncios" según tenga host propio."""
+    """Ruta dentro del portal Negocios: "/anuncios" o "/business/anuncios" según tenga host propio."""
     ruta = ruta if ruta.startswith("/") else "/" + ruta
     return ruta if con_host_propio(request) else PREFIJO + ruta
 
@@ -152,7 +152,7 @@ def base_personas(request) -> str:
 
 
 def base_negocios(request) -> Optional[str]:
-    """Dirección propia del portal Negocios, o None si vive en /negocios del mismo host."""
+    """Dirección propia del portal Negocios, o None si vive en /business del mismo host."""
     configurada = url_negocios_configurada()
     if configurada:
         return configurada
@@ -169,7 +169,7 @@ def enlace_ir(request, portal: str, ruta: str = "/") -> str:
     """Enlace que lleva al otro portal conservando la sesión (pasa por /ir/... para emitir el pase)."""
     destino = quote(ruta, safe="/")
     if portal == "negocios":
-        return f"/ir/negocios?a={destino}" if not en_negocios(request) else rn(request, ruta)
+        return f"/ir/business?a={destino}" if not en_negocios(request) else rn(request, ruta)
     return rn(request, f"/ir/personas?a={destino}") if en_negocios(request) else ruta
 
 

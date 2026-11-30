@@ -1,0 +1,117 @@
+{% extends "negocios/base.html" %}
+{% set nuevo = not datos.id %}
+{% block titulo %}{% if nuevo %}Publicar mascota en adopción{% else %}Editar a {{ datos.nombre }}{% endif %}{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>{% if nuevo %}Publicar mascota en adopción{% else %}Editar a {{ datos.nombre }}{% endif %}</h1>
+    <p>Aparecerá en la zona de Adopciones de Pawibook y en el perfil de {{ negocio.nombre }}.</p>
+  </div>
+  <a class="btn btn-fantasma" href="{{ rp('/adopciones') }}">{{ icono('izq', 18) }} Volver</a>
+</div>
+
+{% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
+
+<form class="card" method="post" enctype="multipart/form-data" action="{{ rp('/adopciones/nueva' if nuevo else '/adopciones/' ~ datos.id ~ '/editar') }}">
+  <section class="seccion-form">
+    <h2>{{ icono('imagen', 20) }} Foto</h2>
+    <div class="subir-foto">
+      {% if datos.foto %}<img id="prev-foto" class="avatar" src="{{ datos.foto }}" alt="Foto actual" style="width:96px;height:96px;border-radius:16px">
+      {% else %}<span id="prev-foto" class="avatar avatar-emoji" style="width:96px;height:96px;font-size:48px;border-radius:16px;background:linear-gradient(135deg,#EEF3E2,#CFDDB4)">🐾</span>{% endif %}
+      <div class="campo" style="margin:0;flex:1">
+        <label for="foto">Foto de la mascota</label>
+        <input id="foto" type="file" name="foto" accept="image/*" data-preview="prev-foto">
+        <span class="ayuda">Una foto clara, con buena luz y a su altura. Es lo primero que ven las familias.</span>
+        {% if datos.foto %}<label class="check" style="font-weight:600"><input type="checkbox" name="quitar_foto" value="1"> Quitar foto actual</label>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="seccion-form">
+    <h2>🐾 Datos</h2>
+    <div class="campo">
+      <label for="nombre">Nombre</label>
+      <input id="nombre" type="text" name="nombre" required maxlength="120" value="{{ datos.nombre or '' }}" placeholder="Ej. Chocolate">
+    </div>
+    <div class="campo">
+      <span class="etiqueta">Especie</span>
+      <div class="opciones-radio">
+        {% for clave, (nombre_e, emoji) in cat.ESPECIES.items() %}
+        <label class="opcion-radio"><input type="radio" name="especie" value="{{ clave }}" {% if (datos.especie or 'perro') == clave %}checked{% endif %}><span>{{ emoji }} {{ nombre_e }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="rejilla-2">
+      <div class="campo">
+        <label for="raza">Raza</label>
+        <input id="raza" type="text" name="raza" list="lista-razas" maxlength="120" value="{{ datos.raza or '' }}" placeholder="Ej. Mestizo">
+        <datalist id="lista-razas"></datalist>
+      </div>
+      <div class="campo">
+        <span class="etiqueta">Sexo</span>
+        <div class="opciones-radio" style="grid-template-columns:1fr 1fr">
+          {% for clave, (nombre_s, simbolo) in cat.SEXOS.items() %}
+          <label class="opcion-radio"><input type="radio" name="sexo" value="{{ clave }}" {% if datos.sexo == clave %}checked{% endif %}><span>{{ simbolo }} {{ nombre_s }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="rejilla-2">
+      <div class="campo">
+        <span class="etiqueta">Edad aproximada</span>
+        <div class="fila">
+          <input class="input" type="number" name="anios" min="0" max="40" value="{{ datos.anios if datos.anios is not none else '' }}" aria-label="Años" placeholder="0" style="max-width:90px"> <span>años</span>
+          <input class="input" type="number" name="meses" min="0" max="11" value="{{ datos.meses if datos.meses is not none else '' }}" aria-label="Meses" placeholder="0" style="max-width:90px"> <span>meses</span>
+        </div>
+        <span class="ayuda">La edad se actualiza sola con el tiempo.</span>
+      </div>
+      <div class="campo">
+        <label for="tamano">Tamaño de adulto</label>
+        <select id="tamano" name="tamano">
+          <option value="">Sin indicar</option>
+          {% for clave, (nombre_t, kilos) in cat.TAMANOS.items() %}<option value="{{ clave }}" {% if datos.tamano == clave %}selected{% endif %}>{{ nombre_t }} ({{ kilos }})</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="campo">
+      <span class="etiqueta">Salud</span>
+      <div class="opciones-radio" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
+        <label class="opcion-radio"><input type="checkbox" name="vacunado" value="1" {% if datos.vacunado in (true, '1') %}checked{% endif %}><span>💉 Vacunas al día</span></label>
+        <label class="opcion-radio"><input type="checkbox" name="desparasitado" value="1" {% if datos.desparasitado in (true, '1') %}checked{% endif %}><span>💊 Desparasitado</span></label>
+        <label class="opcion-radio"><input type="checkbox" name="esterilizado" value="1" {% if datos.esterilizado in (true, '1') %}checked{% endif %}><span>✂️ Esterilizado</span></label>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="descripcion">Su historia y carácter</label>
+      <textarea id="descripcion" name="descripcion" rows="5" maxlength="2000" placeholder="¿Cómo llegó al refugio? ¿Es tranquilo o juguetón? ¿Se lleva bien con niños, perros o gatos?">{{ datos.descripcion or '' }}</textarea>
+    </div>
+    <div class="campo">
+      <label for="requisitos">Requisitos para adoptar <span class="tenue">(opcional)</span></label>
+      <textarea id="requisitos" name="requisitos" rows="3" maxlength="1000" style="min-height:80px" placeholder="Ej. Mayor de edad, visita al hogar, compromiso de esterilización…">{{ datos.requisitos or '' }}</textarea>
+      <span class="ayuda">En Pawibook la adopción es gratuita: no publiques mascotas en venta.</span>
+    </div>
+  </section>
+
+  <div class="modal-pie">
+    <a class="btn btn-fantasma" href="{{ rp('/adopciones') }}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% if nuevo %}Publicar{% else %}Guardar cambios{% endif %}</button>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts_previos %}<script>window.PAW_RAZAS = {{ cat.RAZAS|tojson }};</script>{% endblock %}
+{% block scripts %}
+<script>
+  (function () {
+    const lista = document.getElementById("lista-razas");
+    function llenar() {
+      const sel = document.querySelector("input[name=especie]:checked");
+      if (!lista || !sel) return;
+      lista.innerHTML = "";
+      (window.PAW_RAZAS[sel.value] || []).forEach((r) => { const o = document.createElement("option"); o.value = r; lista.appendChild(o); });
+    }
+    document.querySelectorAll("input[name=especie]").forEach((r) => r.addEventListener("change", llenar));
+    llenar();
+  })();
+</script>
+{% endblock %}

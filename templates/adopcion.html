@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% set est = cat.ESTADOS_ADOPCION.get(a.estado, ('', '🏡', '')) %}
+{% set especie_txt = cat.ESPECIES.get(a.especie or 'otro', ('Mascota', '🐾')) %}
+{% set fem = a.sexo == 'hembra' %}
+{% block titulo %}{{ a.nombre }} busca familia{% endblock %}
+{% block og_titulo %}🏡 {{ a.nombre }} busca familia · {{ a.refugio.nombre }} · Pawibook{% endblock %}
+{% block og_imagen %}{% if a.foto %}{{ a.foto[1:] }}{% else %}static/img/compartir.png{% endif %}{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+
+{% block contenido %}
+<a class="btn btn-fantasma btn-chico mb" href="/adopciones{% if a.estado == 'adoptado' %}?tab=adoptados{% endif %}">{{ icono('izq', 16) }} Todas las mascotas en adopción</a>
+
+{% if error and (es_mio or solicitud or not a.disponible) %}
+<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>
+{% endif %}
+
+{% if a.estado == 'adoptado' %}
+<div class="banner-aviso reunido mb"><span class="emoji">🎉</span><span>¡{{ a.nombre }} ya tiene hogar!{% if a.adoptado_en %} <span class="tenue">({{ a.adoptado_en|hace }})</span>{% endif %} Gracias a {{ a.refugio.nombre }} y a su nueva familia.</span></div>
+{% endif %}
+
+<article class="card aviso-detalle">
+  <div class="aviso-detalle-foto">
+    {% if a.foto %}<img src="{{ a.foto }}" alt="Foto de {{ a.nombre }}">
+    {% else %}<span class="emoji" aria-hidden="true">{{ especie_txt[1] }}</span>{% endif %}
+    {% if a.estado != 'disponible' %}<span class="sello sello-adopcion-{{ a.estado }}">{{ est[1] }} {{ est[2] }}</span>{% endif %}
+  </div>
+
+  <div class="aviso-detalle-info">
+    <h1>{{ a.nombre }}</h1>
+    <div class="perfil-datos" style="margin-top:6px">
+      <span>{{ especie_txt[1] }} {{ especie_txt[0] }}{% if a.raza %} · {{ a.raza }}{% endif %}</span>
+      {% if a.sexo %}<span>{{ cat.SEXOS[a.sexo][1] }} {{ cat.SEXOS[a.sexo][0] }}</span>{% endif %}
+      {% set e = meses_texto(a.edad_meses) %}{% if e %}<span>{{ icono('reloj', 16) }} {{ e }}</span>{% endif %}
+      {% if a.tamano %}<span>{{ cat.TAMANOS[a.tamano][0] }} ({{ cat.TAMANOS[a.tamano][1] }})</span>{% endif %}
+      {% if distancia is not none %}<span>a {{ '%.1f'|format(distancia) }} km de {{ perfil.nombre }}</span>{% endif %}
+    </div>
+
+    <div class="chips mb">
+      <span class="chip {% if a.vacunado %}chip-verde{% else %}chip-gris{% endif %}">💉 {% if a.vacunado %}Vacunad{{ 'a' if fem else 'o' }}{% else %}Vacunas pendientes{% endif %}</span>
+      <span class="chip {% if a.desparasitado %}chip-verde{% else %}chip-gris{% endif %}">💊 {% if a.desparasitado %}Desparasitad{{ 'a' if fem else 'o' }}{% else %}Sin desparasitar{% endif %}</span>
+      <span class="chip {% if a.esterilizado %}chip-verde{% else %}chip-gris{% endif %}">✂️ {% if a.esterilizado %}Esterilizad{{ 'a' if fem else 'o' }}{% else %}Sin esterilizar{% endif %}</span>
+    </div>
+
+    <a class="refugio-chip" href="/p/{{ a.refugio.handle }}">
+      {{ avatar(a.refugio, 44) }}
+      <span><b>{{ a.refugio.nombre }} {{ m.verificado(a.refugio, 14) }}</b><small>{{ m.subtitulo(a.refugio) }}{% if a.refugio.horario %} · {{ a.refugio.horario }}{% endif %}</small></span>
+    </a>
+
+    <div class="aviso-contacto">
+      {% if es_mio %}
+      <a class="btn btn-verde" href="{{ ir('negocios', '/adopciones/' ~ a.id ~ '/editar') }}">{{ icono('megafono', 18) }} Gestionar en Pawibook Negocios</a>
+      {% elif a.disponible and not solicitud %}
+      <a class="btn btn-primario" href="#postular">{{ icono('adopcion', 18) }} Quiero adoptar a {{ a.nombre }}</a>
+      {% endif %}
+      <button class="btn btn-suave" type="button" data-compartir="{{ enlace }}" data-titulo="{{ a.nombre }} busca familia">{{ icono('compartir', 18) }} Compartir</button>
+    </div>
+    <p class="tenue mt" style="margin-bottom:0">Publicado {{ a.creado|hace }}</p>
+  </div>
+</article>
+
+<div class="perfil-cuerpo">
+  <div class="pila">
+    <section class="card card-pad">
+      <h3>Sobre {{ a.nombre }}</h3>
+      {% if a.descripcion %}<div style="overflow-wrap:anywhere">{{ a.descripcion|enlazar }}</div>
+      {% else %}<p class="tenue" style="margin:0">El refugio aún no escribió una descripción. Pregúntales por su carácter al postular.</p>{% endif %}
+    </section>
+    {% if a.requisitos %}
+    <section class="card card-pad">
+      <h3>{{ icono('check', 18) }} Requisitos del refugio</h3>
+      <div style="overflow-wrap:anywhere">{{ a.requisitos|enlazar }}</div>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="pila">
+    {% if not es_mio %}
+    <section class="card card-pad" id="postular">
+      {% if solicitud %}
+        <h3>💌 Tu solicitud</h3>
+        <p><span class="estado estado-solicitud-{{ solicitud.estado }}">{{ cat.ESTADOS_SOLICITUD.get(solicitud.estado, solicitud.estado) }}</span> <span class="tenue">enviada {{ solicitud.creado|hace }}</span></p>
+        {% if solicitud.estado == 'nueva' %}<p class="suave" style="margin:0">{{ a.refugio.nombre }} revisará tu mensaje y te contactará al {{ solicitud.telefono }}.</p>
+        {% elif solicitud.estado == 'aceptada' %}<p class="suave" style="margin:0">¡Te eligieron! {{ a.refugio.nombre }} te contactará para coordinar.{% if a.refugio.telefono %} También puedes escribirles al {{ a.refugio.telefono }}.{% endif %}</p>
+        {% else %}<p class="suave" style="margin:0">Esta vez eligieron a otra familia. ¡Hay más mascotas esperando un hogar como el tuyo!</p>{% endif %}
+        <a class="btn btn-secundario btn-chico mt" href="/adopciones?tab=solicitudes">Ver mis solicitudes</a>
+      {% elif not a.disponible %}
+        <h3>{% if a.estado == 'adoptado' %}🎉 Ya tiene hogar{% else %}⏳ En proceso de adopción{% endif %}</h3>
+        <p class="suave" style="margin:0">{% if a.estado == 'adoptado' %}{{ a.nombre }} ya encontró familia.{% else %}{{ a.refugio.nombre }} ya está conversando con una familia para {{ a.nombre }}.{% endif %} Mira otras mascotas que buscan hogar.</p>
+      {% elif not usuario %}
+        <h3>🏡 ¿Quieres adoptar a {{ a.nombre }}?</h3>
+        <p class="suave">Crea tu cuenta gratis o inicia sesión para enviar tu solicitud al refugio.</p>
+        <div class="fila envolver">
+          <a class="btn btn-primario" href="/login?next=/adopciones/{{ a.id }}">Iniciar sesión</a>
+          <a class="btn btn-verde" href="/registro">Crear cuenta</a>
+        </div>
+      {% else %}
+        <h3>🏡 Quiero adoptar a {{ a.nombre }}</h3>
+        {% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
+        <form method="post" action="/adopciones/{{ a.id }}/solicitar">
+          <div class="campo">
+            <label for="mensaje">Cuéntale al refugio sobre ti</label>
+            <textarea id="mensaje" name="mensaje" rows="5" maxlength="1500" required minlength="20" placeholder="¿Dónde vives (casa o departamento)? ¿Quiénes viven contigo? ¿Tienes otras mascotas? ¿Por qué quieres adoptar a {{ a.nombre }}?">{{ datos.mensaje }}</textarea>
+          </div>
+          <div class="campo">
+            <label for="telefono">Teléfono o WhatsApp</label>
+            <input id="telefono" type="tel" name="telefono" maxlength="60" required value="{{ datos.telefono }}" placeholder="+51 999 999 999">
+          </div>
+          <p class="tenue">{{ a.refugio.nombre }} verá tu nombre ({{ usuario.nombre }}), tu correo, tu teléfono y tu mensaje para contactarte.</p>
+          <button class="btn btn-primario" type="submit">{{ icono('enviar', 18) }} Enviar solicitud</button>
+        </form>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if otras %}
+    <section class="card card-pad">
+      <div class="card-titulo"><h3>Más de {{ a.refugio.nombre }}</h3><a href="/p/{{ a.refugio.handle }}">Ver refugio</a></div>
+      <div class="rejilla-avisos compacta">
+        {% for x in otras %}{{ m.tarjeta_adopcion(x, compacta=True, con_refugio=False) }}{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

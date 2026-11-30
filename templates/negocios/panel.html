@@ -1,7 +1,7 @@
 {% extends "negocios/base.html" %}
 {% block titulo %}Panel de {{ negocio.nombre }}{% endblock %}
 {% macro enlace_aviso(enlace) -%}
-{%- if not enlace -%}#{%- elif enlace.startswith('/negocios') -%}{{ rp(enlace[9:] or '/') }}{%- else -%}{{ ir('personas', enlace) }}{%- endif -%}
+{%- if not enlace -%}#{%- elif enlace.startswith('/business') -%}{{ rp(enlace[9:] or '/') }}{%- else -%}{{ ir('personas', enlace) }}{%- endif -%}
 {%- endmacro %}
 {% block contenido %}
 {% set hechos = pendientes|selectattr(0)|list|length %}
@@ -17,7 +17,15 @@
   </div>
 </div>
 
+{% if stats.solicitudes_nuevas %}
+<a class="banner-aviso reunido mb" href="{{ rp('/adopciones') }}"><span class="emoji">💌</span><span>Tienes {{ stats.solicitudes_nuevas }} solicitud{{ 'es' if stats.solicitudes_nuevas > 1 }} de adopción por responder →</span></a>
+{% endif %}
+
 <div class="stats">
+  {% if stats.en_adopcion is defined %}
+  <a class="card stat stat-enlace" href="{{ rp('/adopciones') }}"><b>{{ stats.en_adopcion }}</b><span>En adopción</span><small>{{ stats.adoptados }} adoptad{{ 'o' if stats.adoptados == 1 else 'os' }}</small></a>
+  {% endif %}
+  <a class="card stat stat-enlace" href="{{ rp('/catalogo') }}"><b>{{ stats.productos }}</b><span>Productos y servicios</span>{% if not stats.productos %}<small>Agrega tu catálogo</small>{% endif %}</a>
   <div class="card stat"><b>{{ stats.seguidores }}</b><span>Seguidores</span>{% if stats.seguidores_30 %}<small class="sube">+{{ stats.seguidores_30 }} en 30 días</small>{% endif %}</div>
   <div class="card stat"><b>{{ stats.publicaciones }}</b><span>Publicaciones</span></div>
   <div class="card stat"><b>{{ stats.me_gusta }}</b><span>Me gusta</span></div>

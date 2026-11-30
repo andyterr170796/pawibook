@@ -1,15 +1,15 @@
 # Pawibook 🐾
 
-Red social para mascotas: perfiles, amigos, búsqueda, pareja, calendario con alertas, mapa, perdidos y encontrados, restaurantes pet friendly y el asistente **Pawi**.
+Red social para mascotas: perfiles, amigos, búsqueda, pareja, adopciones de refugios, calendario con alertas, mapa, perdidos y encontrados, restaurantes pet friendly y el asistente **Pawi**.
 
 Son **dos portales con una sola cuenta**, como Uber y Uber Driver:
 
 | Portal | Para quién | Dirección |
 |---|---|---|
 | **Pawibook** | Familias con mascotas | `pawibook.com` · local `http://localhost:8001` |
-| **Pawibook Negocios** | Veterinarias, tiendas, refugios, peluquerías, restaurantes… | `negocios.pawibook.com` · local `http://negocios.localhost:8001` |
+| **Pawibook Negocios** | Veterinarias, tiendas, refugios, peluquerías, restaurantes… | `business.pawibook.com` · local `http://business.localhost:8001` |
 
-Negocios tiene su panel con estadísticas, el perfil del negocio, sus publicaciones (y respuestas a comentarios) y los anuncios. Los portales se enlazan entre sí y al pasar de uno a otro la sesión se mantiene. Con un solo dominio (por ejemplo el gratuito de ngrok) Negocios se publica en `/negocios` del mismo enlace.
+Negocios tiene su panel con estadísticas, el perfil del negocio (con su ubicación en el mapa), sus publicaciones (y respuestas a comentarios), el catálogo de productos y servicios, los anuncios y, para refugios, centros de adopción y ONG, las mascotas en adopción y las solicitudes de las familias. Los portales se enlazan entre sí y al pasar de uno a otro la sesión se mantiene. Con un solo dominio (por ejemplo el gratuito de ngrok) Negocios se publica en `/business` del mismo enlace.
 
 FastAPI + SQLite + Jinja2, sin paso de compilación. Corre en una PC y se publica con ngrok.
 
@@ -17,15 +17,15 @@ FastAPI + SQLite + Jinja2, sin paso de compilación. Corre en una PC y se public
 
 1. Instala Python 3.11 o superior.
 2. Copia `.env.example` como `.env` y completa lo que uses (OpenAI para Pawi, Resend para correos).
-3. Doble clic en `iniciar_local.bat` (http://localhost:8001 y http://negocios.localhost:8001) o en `iniciar_ngrok.bat` (enlace público https; Negocios en `/negocios`).
+3. Doble clic en `iniciar_local.bat` (http://localhost:8001 y http://business.localhost:8001) o en `iniciar_ngrok.bat` (enlace público https; Negocios en `/business`).
 
 La primera vez instala las dependencias de `requirements.txt` y crea la base `pawibook.db` con una cuenta administradora (`credenciales_admin.txt`) y datos de demostración (`PAWIBOOK_DEMO=1`).
 
 ### Dos direcciones públicas
 
-ngrok gratis tiene un solo dominio, así que ahí Negocios queda en `/negocios`. Para tener `negocios.pawibook.com`:
+ngrok gratis tiene un solo dominio, así que ahí Negocios queda en `/business`. Para tener `business.pawibook.com`:
 
-- **Azure** (producción): agrega `pawibook.com` y `negocios.pawibook.com` como dominios del mismo servicio y define `PAWIBOOK_URL_PUBLICA` y `PAWIBOOK_URL_NEGOCIOS`.
+- **Azure** (producción): agrega `pawibook.com` y `business.pawibook.com` como dominios del mismo servicio y define `PAWIBOOK_URL_PUBLICA` y `PAWIBOOK_URL_NEGOCIOS`.
 - **Cloudflare Tunnel** (gratis, desde la PC): con el DNS de `pawibook.com` en Cloudflare, publica los dos nombres hacia `http://localhost:8001`.
 - **ngrok de pago** con dominios propios: `NGROK_DOMAIN` y `NGROK_DOMAIN_NEGOCIOS`.
 

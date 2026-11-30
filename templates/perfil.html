@@ -113,6 +113,28 @@
   </div>
 
   <div>
+    {% if en_adopcion %}
+    <section class="card card-pad mb">
+      <div class="card-titulo"><h3>{{ icono('adopcion', 18) }} Buscan familia <span class="tenue">({{ en_adopcion|length }})</span></h3><a href="/adopciones">Ver todas las adopciones</a></div>
+      <div class="rejilla-avisos compacta">
+        {% for a in en_adopcion %}{{ m.tarjeta_adopcion(a, compacta=True, con_refugio=False) }}{% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if productos or (es_mio and pf.es_entidad) %}
+    <section class="card card-pad mb">
+      <div class="card-titulo"><h3>{{ icono('bolsa', 18) }} Productos y servicios</h3>{% if es_mio %}<a href="{{ ir('negocios', '/catalogo') }}">Editar catálogo</a>{% endif %}</div>
+      {% if productos %}
+      <div class="rejilla-productos">
+        {% for pr in productos %}{{ m.tarjeta_producto(pr) }}{% endfor %}
+      </div>
+      {% else %}
+      <p class="tenue" style="margin:0">Aún no agregaste productos ni servicios. <a href="{{ ir('negocios', '/catalogo') }}">Agregar</a></p>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if es_mio and perfil and perfil.id == pf.id %}
     <form class="card compositor" method="post" action="/publicar" enctype="multipart/form-data">
       <div class="fila" style="align-items:flex-start;gap:12px">

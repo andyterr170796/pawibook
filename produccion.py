@@ -8,7 +8,7 @@ Obligatorias (secretos del Container App):
     PAWIBOOK_DATABASE_URL   postgresql+psycopg://pawibook_app:CLAVE@servidor:5432/pawibook?sslmode=require
     PAWIBOOK_SECRET_KEY     >= 32 caracteres aleatorios (firma las cookies: si cambia, se cierran las sesiones)
     PAWIBOOK_ADMIN_EMAIL / PAWIBOOK_ADMIN_PASSWORD   cuenta administradora del primer arranque
-    PAWIBOOK_URL_PUBLICA / PAWIBOOK_URL_NEGOCIOS     https://pawibook.com y https://negocios.pawibook.com
+    PAWIBOOK_URL_PUBLICA / PAWIBOOK_URL_NEGOCIOS     https://pawibook.com y https://business.pawibook.com
 Con valor por defecto aquí: PAWIBOOK_PROXY=azure, PAWIBOOK_LOGS=consola, PAWIBOOK_DEMO=0.
 Opcionales: RESEND_API_KEY, RESEND_FROM, OPENAI_API_KEY, PAWIBOOK_MODELO, PAWIBOOK_UPLOADS (/datos/uploads).
 """

@@ -144,7 +144,12 @@ async def guardar_imagen(upload, carpeta: str, max_lado: int = 1600, cuadrada: b
     """Valida y guarda una imagen subida como WebP (sin metadatos EXIF/GPS). Devuelve la ruta pública o None."""
     if upload is None or not getattr(upload, "filename", ""):
         return None
-    datos = await upload.read(MAX_BYTES_IMAGEN + 1)
+    try:
+        datos = await upload.read(MAX_BYTES_IMAGEN + 1)
+    finally:
+        cerrar = getattr(upload, "close", None)
+        if cerrar:
+            await cerrar()  # libera el archivo temporal de la subida
     if not datos:
         return None
     if len(datos) > MAX_BYTES_IMAGEN:
@@ -230,6 +235,31 @@ def edad_texto(perfil) -> str:
     if perfil.edad_aprox is not None:
         return f"~{perfil.edad_aprox} {'año' if perfil.edad_aprox == 1 else 'años'}"
     return ""
+
+
+def meses_texto(meses) -> str:
+    """Edad aproximada a partir de meses: '~4 meses', '~1 año', '~2 años y 6 meses'."""
+    if meses is None:
+        return ""
+    if meses < 1:
+        return "Menos de 1 mes"
+    if meses < 12:
+        return f"~{meses} {'mes' if meses == 1 else 'meses'}"
+    anios, resto = divmod(meses, 12)
+    texto = f"~{anios} {'año' if anios == 1 else 'años'}"
+    return texto + (f" y {resto} {'mes' if resto == 1 else 'meses'}" if resto and anios < 3 else "")
+
+
+def nacimiento_desde_edad(anios, meses, hoy: date = None):
+    """Fecha de nacimiento aproximada para una edad en años y meses (None si no se indicó edad)."""
+    anios = a_int(anios) or 0
+    meses = a_int(meses) or 0
+    if anios < 0 or meses < 0 or anios > 40 or meses > 11 or (anios == 0 and meses == 0):
+        return None
+    hoy = hoy or date.today()
+    total = hoy.year * 12 + (hoy.month - 1) - (anios * 12 + meses)
+    anio, mes = divmod(total, 12)
+    return date(anio, mes + 1, min(hoy.day, 28))
 
 
 def proximo_cumpleanos(fecha_nac: date, hoy: date = None):

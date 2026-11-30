@@ -1,0 +1,60 @@
+{% extends "negocios/base.html" %}
+{% import "_macros.html" as m with context %}
+{% set editando = datos.id %}
+{% block titulo %}Catálogo{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div><h1>Productos y servicios</h1><p>Lo que ofrece {{ negocio.nombre }}: aparece en tu perfil público para que las familias sepan qué tienes y cuánto cuesta.</p></div>
+  <a class="btn btn-fantasma" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 16) }} Ver en mi perfil</a>
+</div>
+
+<form class="card mb" method="post" action="{{ rp('/catalogo/guardar') }}" enctype="multipart/form-data" id="form-producto">
+  <section class="seccion-form">
+    <h2>{% if editando %}{{ icono('editar', 20) }} Editar «{{ datos.nombre }}»{% else %}{{ icono('mas', 20) }} Agregar al catálogo{% endif %}</h2>
+    {% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
+    {% if editando %}<input type="hidden" name="id" value="{{ datos.id }}">{% endif %}
+    <div class="tipo-switch" role="radiogroup" aria-label="Tipo">
+      {% for clave, (nombre_t, emoji) in cat.TIPOS_PRODUCTO.items() %}
+      <label><input type="radio" name="tipo" value="{{ clave }}" {% if (datos.tipo or 'producto') == clave %}checked{% endif %}><span>{{ emoji }} {{ nombre_t }}</span></label>
+      {% endfor %}
+    </div>
+    <div class="rejilla-2">
+      <div class="campo"><label for="nombre">Nombre</label><input id="nombre" type="text" name="nombre" required maxlength="120" value="{{ datos.nombre or '' }}" placeholder="{% if negocio.categoria == 'veterinaria' %}Ej. Consulta general{% elif negocio.categoria in cat.ENTIDADES_ADOPCION %}Ej. Kit de bienvenida para adoptantes{% else %}Ej. Alimento para cachorros 3 kg{% endif %}"></div>
+      <div class="campo"><label for="precio">Precio <span class="tenue">(opcional)</span></label><input id="precio" type="text" name="precio" maxlength="40" value="{{ datos.precio or '' }}" placeholder="Ej. S/ 45 · Desde S/ 30 · Gratis"><span class="ayuda">Si lo dejas vacío dirá «Consultar precio».</span></div>
+    </div>
+    <div class="campo"><label for="descripcion">Descripción <span class="tenue">(opcional)</span></label><textarea id="descripcion" name="descripcion" rows="2" maxlength="600" style="min-height:70px" placeholder="Qué incluye, tamaños, duración…">{{ datos.descripcion or '' }}</textarea></div>
+    <div class="rejilla-2">
+      <div class="campo">
+        <label for="imagen">Foto <span class="tenue">(opcional)</span></label>
+        <input id="imagen" type="file" name="imagen" accept="image/*">
+        {% if datos.imagen %}<label class="check" style="font-weight:600"><input type="checkbox" name="quitar_imagen" value="1"> Quitar foto actual</label>{% endif %}
+      </div>
+      <div class="campo" style="justify-content:flex-end">
+        <label class="check"><input type="checkbox" name="disponible" value="1" {% if datos.disponible in (true, '1') %}checked{% endif %}> <span>Disponible ahora</span></label>
+      </div>
+    </div>
+  </section>
+  <div class="modal-pie">
+    {% if editando %}<a class="btn btn-fantasma" href="{{ rp('/catalogo') }}">Cancelar</a>{% endif %}
+    <button class="btn btn-primario" type="submit">{% if editando %}Guardar cambios{% else %}Agregar{% endif %}</button>
+  </div>
+</form>
+
+{% if productos %}
+<div class="rejilla-productos">
+  {% for pr in productos %}
+  <div class="producto-gestion">
+    {{ m.tarjeta_producto(pr) }}
+    <div class="fila producto-acciones">
+      <a class="btn btn-fantasma btn-chico" href="{{ rp('/catalogo?editar=' ~ pr.id) }}#form-producto">{{ icono('editar', 14) }} Editar</a>
+      <form method="post" action="{{ rp('/catalogo/' ~ pr.id ~ '/disponible') }}"><button class="btn btn-fantasma btn-chico">{% if pr.disponible %}{{ icono('pausa', 14) }} Agotado{% else %}{{ icono('play', 14) }} Disponible{% endif %}</button></form>
+      <form method="post" action="{{ rp('/catalogo/' ~ pr.id ~ '/eliminar') }}" data-confirmar="¿Eliminar «{{ pr.nombre }}» del catálogo?"><button class="btn-icono" title="Eliminar" aria-label="Eliminar {{ pr.nombre }}">{{ icono('basura', 16) }}</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<p class="tenue mt">{{ productos|length }} de {{ cat.MAX_PRODUCTOS }} productos y servicios.</p>
+{% else %}
+<div class="card vacio"><div class="emoji">🛍️</div><p>Tu catálogo está vacío. Agrega tus productos o servicios más pedidos con su precio: es lo primero que buscan las familias.</p></div>
+{% endif %}
+{% endblock %}

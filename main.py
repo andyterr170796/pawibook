@@ -3,7 +3,7 @@
 Dos portales en el mismo servidor (ver portales.py): Pawibook para las familias y Pawibook Negocios
 (negocios.py) para veterinarias, tiendas, refugios y restaurantes.
 
-Ejecutar:  python main.py            (local: http://localhost:8001 y http://negocios.localhost:8001)
+Ejecutar:  python main.py            (local: http://localhost:8001 y http://business.localhost:8001)
            python main.py --ngrok    (además publica un enlace https con ngrok)
 """
 import hashlib
@@ -36,15 +36,15 @@ import negocios
 import portales
 import seguridad
 from models import (
-    Anuncio, Comentario, Evento, InteresPareja, Lugar, MeGusta, Notificacion, Perfil, Publicacion,
-    ReportePerdido, SessionLocal, Seguimiento, TokenRecuperacion, Usuario,
+    Anuncio, Comentario, Evento, InteresPareja, Lugar, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto,
+    Publicacion, ReportePerdido, SessionLocal, Seguimiento, SolicitudAdopcion, TokenRecuperacion, Usuario,
 )
 from seed import DEMO_EMAIL
 from utilidades import (
     BASE_DIR, UPLOADS_DIR, a_fecha, a_float, a_int, avatar, borrar_archivo, contar_palabras,
     coordenada_aproximada, cumple_en_fecha, dias_texto, distancia_km, edad_anios, edad_texto,
     emoji_perfil, enlazar_texto, fecha_corta, fecha_larga, gastar_verificacion, guardar_imagen, hace,
-    hash_password, icono, limpiar_tags, MESES, necesita_rehash, normalizar, obtener_secret_key,
+    hash_password, icono, limpiar_tags, MESES, meses_texto, necesita_rehash, normalizar, obtener_secret_key,
     proximo_cumpleanos, slugify, url_segura, verificar_password,
 )
 
@@ -69,13 +69,13 @@ app.add_middleware(seguridad.CookieSegura, nombre_cookie=SESION_COOKIE)
 
 # Orígenes aceptados además del propio host (se completa al abrir ngrok). Ver seguridad.es_origen_ajeno.
 ORIGENES_PERMITIDOS = {f"http://localhost:{PUERTO}", f"http://127.0.0.1:{PUERTO}",
-                       f"http://negocios.localhost:{PUERTO}"}
+                       f"http://business.localhost:{PUERTO}"}
 ORIGENES_PERMITIDOS.update(o.strip().rstrip("/").lower() for o in
                            (os.getenv("PAWIBOOK_ORIGENES", "") + "," + os.getenv("PAWIBOOK_URL_PUBLICA", "")
                             + "," + os.getenv("PAWIBOOK_URL_NEGOCIOS", "")).split(",") if o.strip())
 seguridad.instalar_protecciones(app, ORIGENES_PERMITIDOS)
 app.add_middleware(seguridad.LimiteCuerpo)
-# El más externo: decide el portal y traduce negocios.host/... -> /negocios/... antes que todo lo demás.
+# El más externo: decide el portal y traduce business.host/... -> /business/... antes que todo lo demás.
 app.add_middleware(portales.PortalPorHost)
 
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
@@ -85,14 +85,14 @@ templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 templates.env.globals.update(
     icono=icono, avatar=avatar, cat=cat, edad_texto=edad_texto, emoji_perfil=emoji_perfil,
     proximo_cumpleanos=proximo_cumpleanos, dias_texto=dias_texto, fecha_larga=fecha_larga,
-    fecha_corta=fecha_corta, MESES=MESES,
+    fecha_corta=fecha_corta, MESES=MESES, meses_texto=meses_texto,
 )
 templates.env.filters.update(hace=hace, enlazar=enlazar_texto, fecha_corta=fecha_corta, fecha_larga=fecha_larga)
 
 
 @pass_context
 def _rp(ctx, ruta="/"):
-    """Ruta dentro del portal actual (en Negocios con host propio: sin /negocios)."""
+    """Ruta dentro del portal actual (en Negocios con host propio: sin /business)."""
     return portales.rp(ctx["request"], ruta)
 
 
@@ -124,7 +124,7 @@ async def _no_encontrado(request: Request, exc):
     publica = getattr(request.state, "ruta_publica", "")
     if (portales.con_host_propio(request) and "endpoint" not in request.scope and request.method in ("GET", "HEAD")
             and portales.base_personas(request)):
-        # negocios.pawibook.com/p/rocky no existe en Negocios: es una página de Pawibook, se lleva allá.
+        # business.pawibook.com/p/rocky no existe en Negocios: es una página de Pawibook, se lleva allá.
         consulta = f"?{request.url.query}" if request.url.query else ""
         return RedirectResponse(portales.base_personas(request) + publica + consulta, status_code=307)
     with SessionLocal() as db:
@@ -217,7 +217,7 @@ URL_TUNEL = None  # enlace https de ngrok, se fija al abrir el túnel
 
 
 def url_publica_negocios() -> str:
-    """Base de Pawibook Negocios para los correos: su dirección propia o /negocios de la dirección pública."""
+    """Base de Pawibook Negocios para los correos: su dirección propia o /business de la dirección pública."""
     return portales.url_negocios_configurada() or f"{url_publica()}{portales.PREFIJO}"
 
 
@@ -524,7 +524,7 @@ def pagina_acceso(request: Request, db: Session, plantilla: str, **ctx):
 
 
 @app.get("/login", response_class=HTMLResponse)
-@app.get("/negocios/login", response_class=HTMLResponse)
+@app.get("/business/login", response_class=HTMLResponse)
 def login_form(request: Request, next: str = ""):
     db = obtener_db(request)
     if usuario_sesion(request, db):
@@ -549,7 +549,7 @@ def con_estado(respuesta, codigo: int):
 
 
 @app.post("/login")
-@app.post("/negocios/login")
+@app.post("/business/login")
 async def login(request: Request):
     db = obtener_db(request)
     form = await request.form()
@@ -580,7 +580,7 @@ async def login(request: Request):
 
 
 @app.post("/login/demo")
-@app.post("/negocios/login/demo")
+@app.post("/business/login/demo")
 def login_demo(request: Request):
     db = obtener_db(request)
     u = db.query(Usuario).filter(Usuario.email == email_demo(request)).first()
@@ -591,7 +591,7 @@ def login_demo(request: Request):
 
 
 @app.get("/registro", response_class=HTMLResponse)
-@app.get("/negocios/registro", response_class=HTMLResponse)
+@app.get("/business/registro", response_class=HTMLResponse)
 def registro_form(request: Request):
     db = obtener_db(request)
     if usuario_sesion(request, db):
@@ -603,7 +603,7 @@ CORREO_VALIDO = re.compile(r"^[^@\s<>\"',;]+@[^@\s<>\"',;]+\.[^@\s<>\"',;]{2,}$"
 
 
 @app.post("/registro")
-@app.post("/negocios/registro")
+@app.post("/business/registro")
 async def registro(request: Request):
     db = obtener_db(request)
     form = await request.form()
@@ -640,7 +640,7 @@ async def registro(request: Request):
 
 
 @app.post("/logout")
-@app.post("/negocios/logout")
+@app.post("/business/logout")
 def logout(request: Request):
     request.session.clear()
     return RedirectResponse(portales.rp(request, "/"), 303)
@@ -659,7 +659,7 @@ def saltar_a(request: Request, portal: str, a: str):
     ruta = siguiente_seguro(a)
     if portal == "negocios":
         base = portales.base_negocios(request)
-        if base is None:  # Negocios vive en /negocios de este mismo host: la sesión ya es la misma
+        if base is None:  # Negocios vive en /business de este mismo host: la sesión ya es la misma
             return RedirectResponse(portales.PREFIJO + ruta, 303)
     else:
         base = portales.base_personas(request)
@@ -673,18 +673,18 @@ def saltar_a(request: Request, portal: str, a: str):
     return RedirectResponse(f"{base}/entrar?pase={quote(pase)}", 303)
 
 
-@app.get("/ir/negocios")
+@app.get("/ir/business")
 def ir_a_negocios(request: Request, a: str = "/"):
     return saltar_a(request, "negocios", a)
 
 
-@app.get("/negocios/ir/personas")
+@app.get("/business/ir/personas")
 def ir_a_personas(request: Request, a: str = "/"):
     return saltar_a(request, "personas", a)
 
 
 @app.get("/entrar")
-@app.get("/negocios/entrar")
+@app.get("/business/entrar")
 def entrar_con_pase(request: Request, pase: str = ""):
     """Recibe el pase del otro portal: abre la sesión y lleva a la página pedida (sin el pase en la URL)."""
     db = obtener_db(request)
@@ -989,10 +989,15 @@ def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
     compatible = bool(p and not es_mio and es_compatible(p, perfil))
     interes_enviado = bool(compatible and db.query(InteresPareja.id).filter(
         InteresPareja.de_id == p.id, InteresPareja.para_id == perfil.id).first())
-    anuncios = []
+    anuncios, productos, en_adopcion = [], [], []
     if perfil.es_entidad:
         anuncios = (db.query(Anuncio).filter(Anuncio.perfil_id == perfil.id, Anuncio.estado == "activo")
                     .order_by(Anuncio.id.desc()).limit(3).all())
+        productos = (db.query(Producto).filter(Producto.perfil_id == perfil.id)
+                     .order_by(Producto.disponible.desc(), Producto.id.desc()).all())
+        en_adopcion = (db.query(MascotaAdopcion).filter(MascotaAdopcion.refugio_id == perfil.id,
+                                                        MascotaAdopcion.estado.in_(EN_ADOPCION))
+                       .order_by(MascotaAdopcion.id.desc()).all())
     distancia = distancia_km(p.lat, p.lng, perfil.lat, perfil.lng) if p and not es_mio else None
     aviso_perdido = None
     if perfil.es_mascota:
@@ -1003,7 +1008,8 @@ def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
     return render(request, db, "perfil.html", u, p, pf=perfil, posts=posts, seguidores=seguidores,
                   siguiendo_n=siguiendo_n, lo_sigo=lo_sigo, es_mio=es_mio, cumple=cumple, faltan=faltan,
                   compatible=compatible, interes_enviado=interes_enviado, anuncios=anuncios, distancia=distancia,
-                  aviso_perdido=aviso_perdido, mas_antiguo=posts[-1].id if len(posts) == 20 else None)
+                  aviso_perdido=aviso_perdido, mas_antiguo=posts[-1].id if len(posts) == 20 else None,
+                  productos=productos, en_adopcion=en_adopcion)
 
 
 @app.get("/mis-perfiles", response_class=HTMLResponse)
@@ -1195,6 +1201,11 @@ def borrar_perfil(db: Session, u: Usuario, pf: Perfil):
         borrar_archivo(post.imagen)
     for anuncio in db.query(Anuncio).filter(Anuncio.perfil_id == pf.id):
         borrar_archivo(anuncio.imagen)
+    # Catálogo y mascotas en adopción (sus filas y solicitudes las borra la base en cascada)
+    for (imagen,) in db.query(Producto.imagen).filter(Producto.perfil_id == pf.id):
+        borrar_archivo(imagen)
+    for (foto,) in db.query(MascotaAdopcion.foto).filter(MascotaAdopcion.refugio_id == pf.id):
+        borrar_archivo(foto)
     borrar_archivo(pf.foto)
     borrar_archivo(pf.portada)
     db.delete(pf)
@@ -1422,6 +1433,161 @@ def pareja_interes(request: Request, pid: int):
     return {"estado": "match" if mutuo else "enviado"}
 
 
+# =================================================================== adopciones
+# Los refugios publican sus mascotas desde Pawibook Negocios (negocios.py); aquí las familias las ven y postulan.
+
+EN_ADOPCION = ("disponible", "reservado")
+LIMITE_SOLICITUDES_HORA = 10
+
+
+def consulta_adopciones(db: Session):
+    return db.query(MascotaAdopcion).options(selectinload(MascotaAdopcion.refugio))
+
+
+def mascota_para_avisos(u: Usuario) -> Optional[int]:
+    """Perfil (mascota) donde dejar las notificaciones de una cuenta, o None si no tiene mascotas."""
+    mascotas = [x for x in u.perfiles if x.es_mascota]
+    elegida = next((x for x in mascotas if x.id == u.perfil_activo_id), None) or (mascotas[0] if mascotas else None)
+    return elegida.id if elegida else None
+
+
+@app.get("/adopciones", response_class=HTMLResponse)
+def adopciones(request: Request, tab: str = "disponibles", especie: str = "", sexo: str = "", tamano: str = "",
+               distrito: str = "", cerca: str = ""):
+    db = obtener_db(request)
+    u = usuario_sesion(request, db)
+    p = perfil_activo(u, db) if u else None
+    if tab not in ("disponibles", "adoptados", "solicitudes") or (tab == "solicitudes" and not u):
+        tab = "disponibles"
+    conteos = {
+        "disponibles": db.query(func.count(MascotaAdopcion.id)).filter(MascotaAdopcion.estado.in_(EN_ADOPCION)).scalar(),
+        "adoptados": db.query(func.count(MascotaAdopcion.id)).filter(MascotaAdopcion.estado == "adoptado").scalar(),
+    }
+    solicitudes = []
+    if u:
+        solicitudes = (db.query(SolicitudAdopcion)
+                       .options(selectinload(SolicitudAdopcion.adopcion).selectinload(MascotaAdopcion.refugio))
+                       .filter(SolicitudAdopcion.usuario_id == u.id).order_by(SolicitudAdopcion.id.desc()).all())
+        conteos["solicitudes"] = len(solicitudes)
+    lista = []
+    if tab != "solicitudes":
+        q = consulta_adopciones(db)
+        if tab == "adoptados":
+            q = q.filter(MascotaAdopcion.estado == "adoptado").order_by(MascotaAdopcion.adoptado_en.desc(),
+                                                                       MascotaAdopcion.id.desc())
+        else:
+            q = q.filter(MascotaAdopcion.estado.in_(EN_ADOPCION)).order_by(MascotaAdopcion.id.desc())
+        if especie in cat.ESPECIES:
+            q = q.filter(MascotaAdopcion.especie == especie)
+        if sexo in cat.SEXOS:
+            q = q.filter(MascotaAdopcion.sexo == sexo)
+        if tamano in cat.TAMANOS:
+            q = q.filter(MascotaAdopcion.tamano == tamano)
+        lista = q.limit(300).all()
+        if distrito:
+            lista = [a for a in lista if normalizar(distrito) in normalizar(a.refugio.distrito)]
+        for a in lista:
+            a.distancia = distancia_km(p.lat, p.lng, a.refugio.lat, a.refugio.lng) if p else None
+        radio = a_float(cerca)
+        if p and cerca == "distrito":
+            lista = [a for a in lista if p.distrito and normalizar(a.refugio.distrito) == normalizar(p.distrito)]
+        elif p and radio:
+            lista = [a for a in lista if a.distancia is not None and a.distancia <= radio]
+        if tab == "disponibles":  # primero las disponibles; con ubicación, las más cercanas
+            lista.sort(key=lambda a: (not a.disponible, a.distancia is None, a.distancia or 0))
+    refugios = (db.query(Perfil).filter(Perfil.tipo == "entidad", Perfil.categoria.in_(cat.ENTIDADES_ADOPCION))
+                .order_by(Perfil.verificada.desc(), Perfil.nombre).limit(12).all())
+    return render(request, db, "adopciones.html", u, p, lista=lista[:60], total=len(lista), tab=tab, conteos=conteos,
+                  solicitudes=solicitudes, refugios=refugios,
+                  f={"especie": especie, "sexo": sexo, "tamano": tamano, "distrito": distrito, "cerca": cerca})
+
+
+def pagina_adopcion(request: Request, db: Session, a: MascotaAdopcion, u, error: str = None, datos: dict = None,
+                    codigo: int = 200):
+    p = perfil_activo(u, db) if u else None
+    es_mio = bool(u and a.refugio.usuario_id == u.id)
+    solicitud = None
+    if u:
+        solicitud = db.query(SolicitudAdopcion).filter(SolicitudAdopcion.adopcion_id == a.id,
+                                                       SolicitudAdopcion.usuario_id == u.id).first()
+    if datos is None:
+        anterior = (db.query(SolicitudAdopcion.telefono).filter(SolicitudAdopcion.usuario_id == u.id)
+                    .order_by(SolicitudAdopcion.id.desc()).first()) if u else None
+        datos = {"telefono": anterior[0] if anterior else "", "mensaje": ""}
+    otras = (consulta_adopciones(db).filter(MascotaAdopcion.refugio_id == a.refugio_id, MascotaAdopcion.id != a.id,
+                                            MascotaAdopcion.estado.in_(EN_ADOPCION))
+             .order_by(MascotaAdopcion.id.desc()).limit(6).all())
+    respuesta = render(request, db, "adopcion.html", u, p, a=a, es_mio=es_mio, solicitud=solicitud, otras=otras,
+                       error=error, datos=datos, enlace=f"{str(request.base_url).rstrip('/')}/adopciones/{a.id}",
+                       distancia=distancia_km(p.lat, p.lng, a.refugio.lat, a.refugio.lng) if p and not es_mio else None)
+    respuesta.status_code = codigo
+    return respuesta
+
+
+@app.get("/adopciones/{aid}", response_class=HTMLResponse)
+def ver_adopcion(request: Request, aid: int):
+    db = obtener_db(request)
+    a = consulta_adopciones(db).filter(MascotaAdopcion.id == aid).first()
+    if not a:
+        raise HTTPException(404)
+    return pagina_adopcion(request, db, a, usuario_sesion(request, db))
+
+
+@app.post("/adopciones/{aid}/solicitar")
+async def solicitar_adopcion(request: Request, aid: int):
+    db = obtener_db(request)
+    u = requiere_usuario(request, db)
+    a = consulta_adopciones(db).filter(MascotaAdopcion.id == aid).first()
+    if not a:
+        raise HTTPException(404)
+    form = await request.form()
+    datos = {"telefono": (form.get("telefono") or "").strip()[:60], "mensaje": (form.get("mensaje") or "").strip()}
+    if a.refugio.usuario_id == u.id:
+        return pagina_adopcion(request, db, a, u, "Es una mascota de tu propio refugio.", datos, 400)
+    if not a.disponible:
+        return pagina_adopcion(request, db, a, u, f"{a.nombre} ya no está recibiendo solicitudes.", datos, 400)
+    if db.query(SolicitudAdopcion.id).filter(SolicitudAdopcion.adopcion_id == a.id,
+                                             SolicitudAdopcion.usuario_id == u.id).first():
+        flash(request, f"Ya enviaste tu solicitud para {a.nombre}.")
+        return RedirectResponse(f"/adopciones/{a.id}", 303)
+    if len(re.sub(r"\D", "", datos["telefono"])) < 6:
+        return pagina_adopcion(request, db, a, u, "Deja un teléfono o WhatsApp para que el refugio pueda contactarte.",
+                               datos, 400)
+    if len(datos["mensaje"]) < 20:
+        return pagina_adopcion(request, db, a, u, "Cuéntale al refugio un poco sobre ti y tu hogar (al menos 20 "
+                                                  "caracteres).", datos, 400)
+    if intentos_agotados(request, ("adopcion", f"u{u.id}", LIMITE_SOLICITUDES_HORA, 3600)):
+        return pagina_adopcion(request, db, a, u, "Enviaste muchas solicitudes en poco tiempo. Inténtalo más tarde.",
+                               datos, 429)
+    s = SolicitudAdopcion(adopcion_id=a.id, usuario_id=u.id, telefono=datos["telefono"],
+                          mensaje=datos["mensaje"][:1500])
+    db.add(s)
+    db.flush()
+    notificar(db, a.refugio_id, "adopcion", f"🏡 {u.nombre} quiere adoptar a {a.nombre}.",
+              f"{portales.PREFIJO}/adopciones#solicitud-{s.id}", clave=f"solicitud:{s.id}")
+    db.commit()
+    correos.enviar_en_segundo_plano(a.refugio.usuario.email, *correos.correo_solicitud_adopcion(
+        a.refugio.nombre, a.nombre, u.nombre, f"{url_publica_negocios()}/adopciones"))
+    flash(request, f"¡Solicitud enviada! {a.refugio.nombre} revisará tu mensaje y te contactará. "
+                   "Puedes ver su estado en «Mis solicitudes».")
+    return RedirectResponse(f"/adopciones/{a.id}", 303)
+
+
+@app.post("/adopciones/solicitud/{sid}/retirar")
+def retirar_solicitud(request: Request, sid: int):
+    db = obtener_db(request)
+    u = requiere_usuario(request, db)
+    s = db.get(SolicitudAdopcion, sid)
+    if not s or s.usuario_id != u.id:
+        raise HTTPException(404)
+    nombre = s.adopcion.nombre
+    db.query(Notificacion).filter(Notificacion.clave == f"solicitud:{s.id}").delete(synchronize_session=False)
+    db.delete(s)
+    db.commit()
+    flash(request, f"Retiraste tu solicitud para adoptar a {nombre}.")
+    return RedirectResponse("/adopciones?tab=solicitudes", 303)
+
+
 # =================================================================== calendario
 
 @app.get("/calendario", response_class=HTMLResponse)
@@ -1584,12 +1750,16 @@ def api_mapa(request: Request):
     db = obtener_db(request)
     u, p = requiere_api(request, db)
     marcadores = []
+    en_adopcion = dict(db.query(MascotaAdopcion.refugio_id, func.count(MascotaAdopcion.id))
+                       .filter(MascotaAdopcion.estado == "disponible").group_by(MascotaAdopcion.refugio_id).all())
     for e in db.query(Perfil).filter(Perfil.tipo == "entidad", Perfil.lat.isnot(None), Perfil.lng.isnot(None),
                                      Perfil.mostrar_en_mapa.is_(True)).all():
         nombre_cat, emoji = cat.CATEGORIAS_ENTIDAD.get(e.categoria or "otro", ("Otro", "⭐"))
+        n_adopcion = en_adopcion.get(e.id, 0)
         marcadores.append({
             "capa": cat.CATEGORIA_A_CAPA.get(e.categoria or "otro", "servicios"), "nombre": e.nombre,
-            "sub": nombre_cat + (" · " + e.direccion if e.direccion else ""), "horario": e.horario or "",
+            "sub": nombre_cat + (f" · 🐾 {n_adopcion} en adopción" if n_adopcion else "")
+                   + (" · " + e.direccion if e.direccion else ""), "horario": e.horario or "",
             "lat": e.lat, "lng": e.lng, "url": f"/p/{e.handle}", "emoji": emoji, "verificada": bool(e.verificada),
         })
     for l in db.query(Lugar).all():
@@ -2058,11 +2228,11 @@ def admin_anuncio(request: Request, aid: int, accion: str):
             a.fecha_fin = date.today() + timedelta(days=cat.PLANES_ANUNCIO.get(a.plan or "semana")[1])
         elif not a.fecha_fin or a.fecha_fin < date.today():
             a.fecha_fin = date.today() + timedelta(days=30)
-        notificar(db, a.perfil_id, "anuncio", f"✅ Tu anuncio “{a.titulo}” fue aprobado y ya está visible.", "/negocios/anuncios")
+        notificar(db, a.perfil_id, "anuncio", f"✅ Tu anuncio “{a.titulo}” fue aprobado y ya está visible.", "/business/anuncios")
     else:
         a.estado = "rechazado"
         notificar(db, a.perfil_id, "anuncio", f"Tu anuncio “{a.titulo}” no fue aprobado. Revisa las condiciones.",
-                  "/negocios/anuncios")
+                  "/business/anuncios")
     db.commit()
     return RedirectResponse("/admin", 303)
 
@@ -2174,7 +2344,7 @@ negocios.instalar(app, sys.modules[__name__])
 
 def iniciar_ngrok(puerto: int, variable: str = "NGROK_DOMAIN") -> Optional[str]:
     """Abre un túnel. Pawibook Negocios con URL propia necesita un segundo dominio (NGROK_DOMAIN_NEGOCIOS), que en
-    ngrok es de pago: el plan gratis tiene un solo dominio. Sin él, Negocios queda en <enlace público>/negocios."""
+    ngrok es de pago: el plan gratis tiene un solo dominio. Sin él, Negocios queda en <enlace público>/business."""
     try:
         from pyngrok import conf, ngrok
     except ImportError:
@@ -2252,18 +2422,18 @@ if __name__ == "__main__":
                 portales.TUNEL_NEGOCIOS = enlace_negocios
                 ORIGENES_PERMITIDOS.add(enlace_negocios.rstrip("/").lower())
             else:
-                print("   Pawibook Negocios queda en el mismo enlace, en /negocios.\n")
-    local_negocios = portales.url_negocios_configurada() or f"http://negocios.localhost:{PUERTO}"
+                print("   Pawibook Negocios queda en el mismo enlace, en /business.\n")
+    local_negocios = portales.url_negocios_configurada() or f"http://business.localhost:{PUERTO}"
 
     print("\n" + "=" * 70)
     print("  PAWIBOOK - red social para mascotas")
     print("=" * 70)
     print(f"  Pawibook (familias)  local:   {url_local}")
-    print(f"  Pawibook Negocios    local:   {local_negocios}  (o {url_local}/negocios)")
+    print(f"  Pawibook Negocios    local:   {local_negocios}  (o {url_local}/business)")
     if enlace_tunel:
         copiado = copiar_portapapeles(enlace_tunel)
         print(f"  Pawibook (familias)  público: {enlace_tunel}" + ("  (copiado)" if copiado else ""))
-        print(f"  Pawibook Negocios    público: {enlace_negocios or enlace_tunel.rstrip('/') + '/negocios'}")
+        print(f"  Pawibook Negocios    público: {enlace_negocios or enlace_tunel.rstrip('/') + '/business'}")
         print("  ngrok muestra un aviso la primera vez: pulsa 'Visit Site'.")
     print(f"  Asistente Pawi: {'activo' if asistente.disponible() else 'sin configurar (falta OPENAI_API_KEY en .env)'}")
     print(f"  Correos (Resend): {'activo · ' + correos.remitente() if correos.configurado() else 'sin configurar (falta RESEND_API_KEY en .env)'}")

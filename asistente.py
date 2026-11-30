@@ -11,9 +11,13 @@ import json
 import os
 from datetime import date, timedelta
 
+from sqlalchemy.orm import selectinload
+
 import catalogos as cat
-from models import Evento, Lugar, Perfil, ReportePerdido, SessionLocal, Usuario
-from utilidades import DIAS, MESES, a_fecha, a_int, edad_texto, fecha_larga, normalizar, proximo_cumpleanos
+from models import Evento, Lugar, MascotaAdopcion, Perfil, Producto, ReportePerdido, SessionLocal, Usuario
+from utilidades import (
+    DIAS, MESES, a_fecha, a_int, edad_texto, fecha_larga, meses_texto, normalizar, proximo_cumpleanos,
+)
 
 MAX_VUELTAS = 6
 _cliente = None
@@ -40,22 +44,23 @@ HERRAMIENTAS = [
         "type": "function",
         "name": "buscar_en_pawibook",
         "description": (
-            "Busca en Pawibook entidades (veterinarias, tiendas, centros de adopción, paseadores, entrenadores, "
-            "grooming, marcas, ONG, restaurantes y cafés pet friendly), lugares del mapa (parques, restaurantes), "
-            "perfiles públicos de mascotas o avisos activos de mascotas perdidas y encontradas. "
+            "Busca en Pawibook entidades (veterinarias, tiendas, refugios, centros de adopción, paseadores, "
+            "entrenadores, grooming, marcas, ONG, restaurantes y cafés pet friendly), lugares del mapa (parques, "
+            "restaurantes), perfiles públicos de mascotas, avisos activos de mascotas perdidas y encontradas, "
+            "mascotas en adopción de los refugios, o productos y servicios de los negocios (con precio). "
             "Devuelve hasta 15 resultados con su enlace dentro de Pawibook."
         ),
         "parameters": {
             "type": "object",
             "properties": {
-                "tipo": {"type": "string", "enum": ["entidad", "lugar", "mascota", "perdido"]},
+                "tipo": {"type": "string", "enum": ["entidad", "lugar", "mascota", "perdido", "adopcion", "producto"]},
                 "categoria": {
                     "type": ["string", "null"],
                     "description": (
-                        "entidad: centro_adopcion, veterinaria, tienda, entrenamiento, paseador, grooming, marca, "
-                        "caridad, restaurante, otro. lugar: parque, veterinaria, tienda, restaurante, otro. "
-                        "mascota y perdido: especie (perro, gato, conejo, ave, hamster, cuy, tortuga, pez, huron, otro). "
-                        "null = todas."
+                        "entidad: refugio, centro_adopcion, veterinaria, tienda, entrenamiento, paseador, grooming, "
+                        "marca, caridad, restaurante, otro. lugar: parque, veterinaria, tienda, restaurante, otro. "
+                        "mascota, perdido y adopcion: especie (perro, gato, conejo, ave, hamster, cuy, tortuga, pez, "
+                        "huron, otro). producto: producto o servicio. null = todas."
                     ),
                 },
                 "texto": {"type": ["string", "null"], "description": "Palabras a buscar (nombre, raza, dirección, descripción)"},
@@ -120,6 +125,43 @@ def _buscar(args: dict) -> dict:
                     "nombre": r.nombre or None, "especie": cat.ESPECIES.get(r.especie or "otro", ("Otro",))[0],
                     "raza": r.raza, "color_y_senas": r.color, "distrito": r.distrito, "referencia": r.referencia,
                     "fecha": r.fecha.isoformat() if r.fecha else None, "enlace": f"/perdidos/{r.id}",
+                })
+            return {"total": len(resultados), "resultados": resultados[:15]}
+        if tipo == "adopcion":
+            q = (db.query(MascotaAdopcion).options(selectinload(MascotaAdopcion.refugio))
+                 .filter(MascotaAdopcion.estado == "disponible"))
+            if categoria:
+                q = q.filter(MascotaAdopcion.especie == categoria)
+            for a in q.order_by(MascotaAdopcion.id.desc()).limit(300).all():
+                bolsa = normalizar(" ".join(filter(None, [a.nombre, a.raza, a.descripcion, a.refugio.nombre,
+                                                          cat.TAMANOS.get(a.tamano or "", ("",))[0]])))
+                if texto and not all(t in bolsa for t in texto.split()):
+                    continue
+                if distrito and distrito not in normalizar(f"{a.refugio.distrito} {a.refugio.direccion or ''}"):
+                    continue
+                resultados.append({
+                    "nombre": a.nombre, "especie": cat.ESPECIES.get(a.especie or "otro", ("Otro",))[0],
+                    "raza": a.raza, "sexo": a.sexo, "edad": meses_texto(a.edad_meses),
+                    "tamano": cat.TAMANOS.get(a.tamano or "", ("",))[0] or None, "vacunado": bool(a.vacunado),
+                    "esterilizado": bool(a.esterilizado), "refugio": a.refugio.nombre, "distrito": a.refugio.distrito,
+                    "enlace": f"/adopciones/{a.id}",
+                })
+            return {"total": len(resultados), "resultados": resultados[:15], "ver_todas": "/adopciones"}
+        if tipo == "producto":
+            q = db.query(Producto).options(selectinload(Producto.negocio)).filter(Producto.disponible.is_(True))
+            if categoria in cat.TIPOS_PRODUCTO:
+                q = q.filter(Producto.tipo == categoria)
+            for pr in q.limit(1000).all():
+                n = pr.negocio
+                bolsa = normalizar(" ".join(filter(None, [pr.nombre, pr.descripcion, n.nombre])))
+                if texto and not all(t in bolsa for t in texto.split()):
+                    continue
+                if distrito and distrito not in normalizar(f"{n.distrito} {n.ciudad} {n.direccion or ''}"):
+                    continue
+                resultados.append({
+                    "nombre": pr.nombre, "tipo": cat.TIPOS_PRODUCTO.get(pr.tipo, ("Producto",))[0],
+                    "precio": pr.precio or "consultar", "descripcion": (pr.descripcion or "")[:160],
+                    "negocio": n.nombre, "distrito": n.distrito, "enlace": f"/p/{n.handle}",
                 })
             return {"total": len(resultados), "resultados": resultados[:15]}
         if tipo == "lugar":
@@ -273,6 +315,12 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "- Amigos (/amigos): mascotas y entidades que sigues, y tus seguidores.\n"
         "- Pareja (/pareja): activa la búsqueda de pareja para ver mascotas compatibles (misma especie, sexo "
         "opuesto, mayores de 1 año) y enviar \"Me interesa\".\n"
+        "- Adopciones (/adopciones): mascotas de refugios que buscan familia, con filtros por especie, sexo, "
+        "tamaño y distrito. Cada una tiene su página (/adopciones/{id}) con el botón \"Quiero adoptar\": la familia "
+        "envía un mensaje y su teléfono y el refugio responde. Adoptar es gratis. Para recomendar mascotas usa "
+        "buscar_en_pawibook con tipo \"adopcion\".\n"
+        "- Productos y servicios: cada negocio muestra su catálogo con precios en su perfil; búscalos con "
+        "buscar_en_pawibook (tipo \"producto\").\n"
         "- Calendario (/calendario): citas veterinarias, vacunas, desparasitación, cumpleaños, con alertas.\n"
         "- Mapa (/mapa): veterinarias, tiendas, parques, restaurantes pet friendly, centros de adopción, avisos de "
         "mascotas perdidas y amigos cerca.\n"
@@ -280,9 +328,11 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "distrito y por lo que ofrecen (terraza, plato de agua, menú para mascotas, perros grandes...).\n"
         "- Perdidos y encontrados (/perdidos): avisos de mascotas perdidas y encontradas; se pueden compartir "
         "sin tener cuenta. Al publicar uno, Pawibook avisa a los vecinos y sugiere posibles coincidencias.\n"
-        "- Pawibook Negocios ([/ir/negocios](/ir/negocios)): portal aparte para veterinarias, tiendas, refugios, "
+        "- Pawibook Negocios ([/ir/business](/ir/business)): portal aparte para veterinarias, tiendas, refugios, "
         "restaurantes y demás negocios, con la misma cuenta. Ahí se crea el perfil del negocio, se publica como el "
-        "negocio, se ven estadísticas y se gestionan los anuncios: gratuitos para centros de adopción, caridades y "
+        "negocio, se arma el catálogo de productos y servicios, los refugios publican sus mascotas en adopción y "
+        "responden solicitudes, se ven estadísticas y se gestionan los anuncios: gratuitos para refugios, centros "
+        "de adopción, caridades y "
         "campañas gratuitas de vacunación o esterilización; pagados para veterinarias, marcas y tiendas. Todos "
         "pasan por revisión antes de publicarse.\n"
         "- Mis perfiles (/mis-perfiles): una cuenta puede tener varias mascotas; los negocios se manejan en "

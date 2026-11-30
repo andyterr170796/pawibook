@@ -5,7 +5,7 @@ En Azure: PostgreSQL con PAWIBOOK_DATABASE_URL, p. ej.
     postgresql+psycopg://usuario:clave@servidor.postgres.database.azure.com:5432/pawibook?sslmode=require
 """
 import os
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text,
@@ -298,6 +298,77 @@ class InteresPareja(Base):
     para_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
     creado = Column(DateTime, default=datetime.now)
     __table_args__ = (UniqueConstraint("de_id", "para_id"),)
+
+
+class MascotaAdopcion(Base):
+    """Mascota que un refugio (o centro de adopción u ONG) da en adopción. La publica desde Pawibook Negocios."""
+    __tablename__ = "adopciones"
+    # AUTOINCREMENT: los enlaces /adopciones/{id} y las claves de notificación nunca apuntan a otra mascota.
+    __table_args__ = {"sqlite_autoincrement": True}
+    id = Column(Integer, primary_key=True)
+    refugio_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    nombre = Column(String(120), nullable=False)
+    especie = Column(String(40), nullable=False)
+    raza = Column(String(120))
+    sexo = Column(String(10))
+    nacimiento_aprox = Column(Date)  # se calcula de la edad que indica el refugio; así la edad no queda vieja
+    tamano = Column(String(20))  # catalogos.TAMANOS
+    foto = Column(String(200))
+    descripcion = Column(Text, default="")
+    requisitos = Column(Text, default="")
+    vacunado = Column(Boolean, default=False)
+    desparasitado = Column(Boolean, default=False)
+    esterilizado = Column(Boolean, default=False)
+    estado = Column(String(20), default="disponible", index=True)  # disponible | reservado | adoptado
+    adoptado_en = Column(DateTime)
+    creado = Column(DateTime, default=datetime.now, index=True)
+
+    refugio = relationship("Perfil")
+
+    @property
+    def disponible(self):
+        return self.estado == "disponible"
+
+    @property
+    def edad_meses(self):
+        if not self.nacimiento_aprox:
+            return None
+        hoy = date.today()
+        n = self.nacimiento_aprox
+        return max(0, (hoy.year - n.year) * 12 + (hoy.month - n.month) - (1 if hoy.day < n.day else 0))
+
+
+class SolicitudAdopcion(Base):
+    """Una familia pide adoptar una mascota. El refugio la ve en Pawibook Negocios con sus datos de contacto."""
+    __tablename__ = "solicitudes_adopcion"
+    id = Column(Integer, primary_key=True)
+    adopcion_id = Column(Integer, ForeignKey("adopciones.id", ondelete="CASCADE"), index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    telefono = Column(String(60))
+    mensaje = Column(Text, default="")
+    estado = Column(String(20), default="nueva", index=True)  # nueva | aceptada | rechazada | cerrada
+    respondida = Column(DateTime)
+    creado = Column(DateTime, default=datetime.now)
+    __table_args__ = (UniqueConstraint("adopcion_id", "usuario_id"),)
+
+    adopcion = relationship("MascotaAdopcion")
+    usuario = relationship("Usuario")
+
+
+class Producto(Base):
+    """Producto o servicio del catálogo de un negocio (se ve en su perfil público)."""
+    __tablename__ = "productos"
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    tipo = Column(String(20), default="producto")  # catalogos.TIPOS_PRODUCTO
+    nombre = Column(String(120), nullable=False)
+    descripcion = Column(Text, default="")
+    precio = Column(String(40))  # texto libre: "S/ 45", "Desde S/ 30", "Consultar"
+    imagen = Column(String(200))
+    disponible = Column(Boolean, default=True)
+    creado = Column(DateTime, default=datetime.now)
+
+    negocio = relationship("Perfil")
 
 
 def crear_tablas():

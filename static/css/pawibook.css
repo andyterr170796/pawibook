@@ -650,7 +650,7 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
 
 /* ------------------------------------------------------------ perdidos y encontrados */
 .rejilla-avisos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 16px; }
-.rejilla-avisos.compacta { grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 12px; }
+.rejilla-avisos.compacta { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px; }
 .aviso-card { display: flex; flex-direction: column; overflow: hidden; color: inherit; text-decoration: none !important; transition: transform .15s, box-shadow .15s; }
 .aviso-card:hover { transform: translateY(-2px); box-shadow: var(--sombra-alta); }
 .aviso-foto { position: relative; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--azul-50), var(--verde-50)); display: grid; place-items: center; }
@@ -699,6 +699,64 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .lugar-card .nombre { font-family: var(--fuente-titulo); font-size: 1.1rem; font-weight: 600; color: var(--azul-900); }
 .lugar-card .dato-lista li { padding: 4px 0; font-size: .9rem; }
 .lugar-card .dato-lista li + li { border-top: 0; }
+
+/* ------------------------------------------------------------ adopciones */
+.pill { display: inline-block; background: var(--rojo); color: #fff; font-size: .72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; vertical-align: middle; }
+.mt-chica { margin-top: 6px; }
+.sello-adopcion-reservado { background: var(--arena-texto); }
+.sello-adopcion-adoptado { background: var(--verde-oscuro); }
+.refugio-chip {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 14px;
+  background: var(--superficie-2); color: inherit; text-decoration: none !important; min-width: 0;
+}
+.refugio-chip:hover { border-color: var(--azul-100); background: var(--azul-50); }
+.refugio-chip span { min-width: 0; }
+.refugio-chip b { color: var(--azul-900); display: flex; align-items: center; gap: 4px; }
+.refugio-chip small { display: block; color: var(--texto-3); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.refugios-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.solicitud-fila { display: flex; gap: 14px; padding: 16px 20px; align-items: flex-start; }
+.solicitud-fila + .solicitud-fila { border-top: 1px solid var(--borde); }
+.solicitud-fila.nueva { background: var(--arena-50); }
+.solicitud-fila .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.solicitud-fila .info a { color: var(--azul-900); }
+.solicitud-foto {
+  width: 64px; height: 64px; border-radius: 14px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--azul-50), var(--verde-50)); font-size: 30px; text-decoration: none !important;
+}
+.solicitud-foto img { width: 100%; height: 100%; object-fit: cover; }
+.solicitud-foto.chica { width: 44px; height: 44px; border-radius: 10px; font-size: 22px; }
+.solicitud-mensaje { white-space: pre-line; overflow-wrap: anywhere; color: var(--texto-2); background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; align-self: stretch; }
+.solicitud-acciones { display: flex; flex-direction: column; gap: 6px; }
+.estado-solicitud-nueva { background: var(--arena-50); color: var(--arena-texto); }
+.estado-solicitud-aceptada { background: var(--verde-50); color: var(--verde-oscuro); }
+.estado-solicitud-rechazada, .estado-solicitud-cerrada { background: #EFEDE6; color: var(--texto-2); }
+@media (max-width: 640px) {
+  .solicitud-fila { flex-wrap: wrap; padding: 14px 16px; }
+  .solicitud-acciones { flex-direction: row; width: 100%; }
+}
+
+/* ------------------------------------------------------------ catálogo de productos y servicios */
+.rejilla-productos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(210px, 100%), 1fr)); gap: 16px; }
+.producto-card { display: flex; flex-direction: column; overflow: hidden; height: 100%; }
+.producto-card.agotado { opacity: .6; }
+.producto-foto { aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--arena-50), var(--verde-50)); display: grid; place-items: center; }
+.producto-foto img { width: 100%; height: 100%; object-fit: cover; }
+.producto-foto .emoji { font-size: 44px; }
+.producto-foto.sin-foto { aspect-ratio: auto; height: 76px; }
+.producto-foto.sin-foto .emoji { font-size: 32px; }
+.aviso-cuerpo .meta-refugio { flex-wrap: nowrap; align-items: flex-start; }
+.meta-refugio .ico { flex-shrink: 0; margin-top: 2px; }
+.producto-cuerpo { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 3px; flex: 1; }
+.producto-cuerpo strong { font-family: var(--fuente-titulo); font-weight: 600; font-size: 1.02rem; color: var(--azul-900); overflow-wrap: anywhere; }
+.producto-cuerpo p { margin: 0; font-size: .85rem; color: var(--texto-2); overflow-wrap: anywhere; }
+.producto-tipo { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); }
+.producto-precio { margin-top: auto; padding-top: 6px; font-weight: 800; color: var(--verde-oscuro); }
+.producto-gestion { display: flex; flex-direction: column; gap: 6px; }
+.stat-enlace { color: inherit; text-decoration: none !important; transition: box-shadow .15s; }
+.stat-enlace:hover { box-shadow: var(--sombra-alta); }
+.producto-acciones { gap: 2px; flex-wrap: nowrap; }
+.producto-acciones .btn { padding-left: 8px; padding-right: 8px; }
+.producto-acciones form:last-child { margin-left: auto; }
 
 /* =====================================================================
    Pawibook Negocios (portal de veterinarias, tiendas, refugios, restaurantes)

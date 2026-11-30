@@ -1,0 +1,102 @@
+{% extends "negocios/base.html" %}
+{% block titulo %}Adopciones{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div><h1>Adopciones</h1><p>Publica a las mascotas de tu refugio: aparecen en la zona de Adopciones de Pawibook y en tu perfil, y las familias te envían solicitudes aquí.</p></div>
+  {% if da_en_adopcion %}<a class="btn btn-primario" href="{{ rp('/adopciones/nueva') }}">{{ icono('mas', 18) }} Publicar una mascota</a>{% endif %}
+</div>
+
+{% if not da_en_adopcion %}
+<div class="card vacio">
+  <div class="emoji">🏡</div>
+  <p>Las adopciones son para <b>refugios, centros de adopción y ONG</b>. Si {{ negocio.nombre }} es uno de ellos, cambia su tipo en el perfil del negocio.</p>
+  <a class="btn btn-primario" href="{{ rp('/perfil/' ~ negocio.id ~ '/editar') }}">Editar el perfil del negocio</a>
+</div>
+{% else %}
+
+{% set por_responder = solicitudes|selectattr('estado', 'equalto', 'nueva')|list %}
+<section class="card mb">
+  <div class="card-pad" style="padding-bottom:0"><div class="card-titulo"><h3>💌 Solicitudes{% if por_responder %} <span class="pill">{{ por_responder|length }} por responder</span>{% endif %}</h3></div></div>
+  {% if solicitudes %}
+  {% for s in solicitudes %}
+  <div class="solicitud-fila {% if s.estado == 'nueva' %}nueva{% endif %}" id="solicitud-{{ s.id }}">
+    <a class="solicitud-foto" href="{{ ir('personas', '/adopciones/' ~ s.adopcion.id) }}">{% if s.adopcion.foto %}<img src="{{ s.adopcion.foto }}" alt="Foto de {{ s.adopcion.nombre }}">{% else %}<span aria-hidden="true">{{ cat.ESPECIES.get(s.adopcion.especie or 'otro', ('', '🐾'))[1] }}</span>{% endif %}</a>
+    <div class="info">
+      <span><b>{{ s.usuario.nombre }}</b> quiere adoptar a <b>{{ s.adopcion.nombre }}</b> <span class="tenue">· {{ s.creado|hace }}</span></span>
+      <span class="estado estado-solicitud-{{ s.estado }}">{{ cat.ESTADOS_SOLICITUD.get(s.estado, s.estado) }}</span>
+      <div class="solicitud-mensaje">{{ s.mensaje }}</div>
+      {% set solo_num = (s.telefono or '')|replace(' ', '')|replace('+', '')|replace('-', '')|replace('(', '')|replace(')', '') %}
+      <div class="fila envolver" style="gap:6px">
+        {% if solo_num %}<a class="btn btn-suave btn-chico" href="https://wa.me/{{ solo_num }}?text={{ ('Hola ' ~ s.usuario.nombre.split()[0] ~ ', te escribimos de ' ~ negocio.nombre ~ ' por tu solicitud para adoptar a ' ~ s.adopcion.nombre ~ ' en Pawibook.')|urlencode }}" target="_blank" rel="noopener">{{ icono('comentario', 16) }} WhatsApp</a>
+        <a class="btn btn-fantasma btn-chico" href="tel:{{ s.telefono|replace(' ', '') }}">{{ icono('telefono', 16) }} {{ s.telefono }}</a>{% endif %}
+        <a class="btn btn-fantasma btn-chico" href="mailto:{{ s.usuario.email }}">{{ icono('correo', 16) }} {{ s.usuario.email }}</a>
+      </div>
+    </div>
+    {% if s.estado != 'cerrada' %}
+    <div class="solicitud-acciones">
+      {% if s.estado != 'aceptada' %}
+      <form method="post" action="{{ rp('/solicitudes/' ~ s.id ~ '/responder') }}" data-confirmar="¿Aceptar a {{ s.usuario.nombre }} para {{ s.adopcion.nombre }}? Le avisaremos por correo.">
+        <input type="hidden" name="accion" value="aceptar"><button class="btn btn-verde btn-chico">{{ icono('check', 16) }} Aceptar</button>
+      </form>
+      {% endif %}
+      {% if s.estado != 'rechazada' %}
+      <form method="post" action="{{ rp('/solicitudes/' ~ s.id ~ '/responder') }}" data-confirmar="¿Avisar a {{ s.usuario.nombre }} que eligieron a otra familia?">
+        <input type="hidden" name="accion" value="rechazar"><button class="btn btn-fantasma btn-chico">No seleccionar</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  {% else %}
+  <div class="vacio" style="padding:24px"><p>Cuando una familia quiera adoptar, verás aquí su mensaje y sus datos de contacto.</p></div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-pad" style="padding-bottom:0"><div class="card-titulo"><h3>{{ icono('adopcion', 18) }} Mascotas de {{ negocio.nombre }}</h3><a href="{{ ir('personas', '/adopciones') }}">Ver la zona de Adopciones</a></div></div>
+  {% if mascotas %}
+  <div class="tabla-contenedor">
+    <table class="tabla">
+      <thead><tr><th>Mascota</th><th>Estado</th><th>Solicitudes</th><th>Publicada</th><th></th></tr></thead>
+      <tbody>
+      {% for a in mascotas %}
+      <tr>
+        <td>
+          <a class="fila" style="gap:10px" href="{{ ir('personas', '/adopciones/' ~ a.id) }}">
+            <span class="solicitud-foto chica">{% if a.foto %}<img src="{{ a.foto }}" alt="">{% else %}<span aria-hidden="true">{{ cat.ESPECIES.get(a.especie or 'otro', ('', '🐾'))[1] }}</span>{% endif %}</span>
+            <span><b>{{ a.nombre }}</b><span class="tenue" style="display:block">{{ a.raza or cat.ESPECIES.get(a.especie or 'otro', ('Mascota', ''))[0] }}{% set e = meses_texto(a.edad_meses) %}{% if e %} · {{ e }}{% endif %}</span></span>
+          </a>
+        </td>
+        <td>
+          <form method="post" action="{{ rp('/adopciones/' ~ a.id ~ '/estado') }}">
+            <select class="input" name="estado" style="width:auto" onchange="this.form.submit()" aria-label="Estado de {{ a.nombre }}">
+              {% for clave, (nombre_e, emoji, _) in cat.ESTADOS_ADOPCION.items() %}<option value="{{ clave }}" {% if a.estado == clave %}selected{% endif %}>{{ emoji }} {{ nombre_e }}</option>{% endfor %}
+            </select>
+            <noscript><button class="btn btn-secundario btn-chico">Cambiar</button></noscript>
+          </form>
+        </td>
+        <td>{% if nuevas[a.id] %}<span class="pill">{{ nuevas[a.id] }} nueva{{ 's' if nuevas[a.id] > 1 }}</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+        <td class="tenue">{{ a.creado|hace }}</td>
+        <td>
+          <div class="fila" style="gap:4px;justify-content:flex-end">
+            <a class="btn-icono" href="{{ rp('/adopciones/' ~ a.id ~ '/editar') }}" title="Editar" aria-label="Editar a {{ a.nombre }}">{{ icono('editar', 16) }}</a>
+            <form method="post" action="{{ rp('/adopciones/' ~ a.id ~ '/eliminar') }}" data-confirmar="¿Quitar a {{ a.nombre }} de Adopciones? También se borran sus solicitudes."><button class="btn-icono" title="Eliminar" aria-label="Eliminar a {{ a.nombre }}">{{ icono('basura', 16) }}</button></form>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="vacio" style="padding:24px">
+    <div class="emoji">🐶🐱</div>
+    <p>Aún no publicaste mascotas. Con una buena foto y unas líneas sobre su carácter, las familias se animan mucho más.</p>
+    <a class="btn btn-primario" href="{{ rp('/adopciones/nueva') }}">{{ icono('mas', 18) }} Publicar la primera</a>
+  </div>
+  {% endif %}
+</section>
+<p class="tenue mt">Cuando aceptas una solicitud, la mascota pasa a «En proceso». Al marcarla como «Adoptado», avisamos a las demás familias que postularon y aparece en «Adoptados».</p>
+{% endif %}
+{% endblock %}

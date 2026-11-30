@@ -131,6 +131,38 @@
 </article>
 {%- endmacro %}
 
+{% macro tarjeta_adopcion(a, compacta=False, con_refugio=True) -%}
+{% set est = cat.ESTADOS_ADOPCION.get(a.estado, ('', '🏡', '')) %}
+<a class="card aviso-card {% if compacta %}compacta{% endif %}" href="/adopciones/{{ a.id }}">
+  <div class="aviso-foto">
+    {% if a.foto %}<img src="{{ a.foto }}" alt="Foto de {{ a.nombre }}" loading="lazy">
+    {% else %}<span class="emoji" aria-hidden="true">{{ cat.ESPECIES.get(a.especie or 'otro', ('', '🐾'))[1] }}</span>{% endif %}
+    {% if a.estado != 'disponible' %}<span class="sello sello-adopcion-{{ a.estado }}">{{ est[1] }} {{ est[2] }}</span>{% endif %}
+  </div>
+  <div class="aviso-cuerpo">
+    <strong>{{ a.nombre }}</strong>
+    <span class="sub">{{ a.raza or cat.ESPECIES.get(a.especie or 'otro', ('Mascota', ''))[0] }}{% if a.sexo %} · {{ cat.SEXOS[a.sexo][1] }}{% endif %}{% set e = meses_texto(a.edad_meses) %}{% if e %} · {{ e }}{% endif %}{% if a.tamano %} · {{ cat.TAMANOS[a.tamano][0] }}{% endif %}</span>
+    {% if con_refugio %}<span class="meta meta-refugio">{{ icono('adopcion', 14) }}<span>{{ a.refugio.nombre }}{% if a.refugio.distrito %} · {{ a.refugio.distrito }}{% endif %}{% if a.distancia is defined and a.distancia is not none %} · {{ '%.1f'|format(a.distancia) }} km{% endif %}</span></span>{% endif %}
+    {% if not compacta and (a.vacunado or a.esterilizado) %}<span class="chips mt-chica">{% if a.vacunado %}<span class="chip chip-verde">💉 Vacunad{{ 'a' if a.sexo == 'hembra' else 'o' }}</span>{% endif %}{% if a.esterilizado %}<span class="chip chip-verde">✂️ Esterilizad{{ 'a' if a.sexo == 'hembra' else 'o' }}</span>{% endif %}</span>{% endif %}
+  </div>
+</a>
+{%- endmacro %}
+
+{% macro tarjeta_producto(pr) -%}
+{% set tipo = cat.TIPOS_PRODUCTO.get(pr.tipo, ('Producto', '🛍️')) %}
+<div class="card producto-card {% if not pr.disponible %}agotado{% endif %}">
+  <div class="producto-foto {% if not pr.imagen %}sin-foto{% endif %}">
+    {% if pr.imagen %}<img src="{{ pr.imagen }}" alt="{{ pr.nombre }}" loading="lazy">{% else %}<span class="emoji" aria-hidden="true">{{ tipo[1] }}</span>{% endif %}
+  </div>
+  <div class="producto-cuerpo">
+    <span class="producto-tipo">{{ tipo[0] }}{% if not pr.disponible %} · No disponible{% endif %}</span>
+    <strong>{{ pr.nombre }}</strong>
+    {% if pr.descripcion %}<p>{{ pr.descripcion }}</p>{% endif %}
+    <span class="producto-precio">{{ pr.precio or 'Consultar precio' }}</span>
+  </div>
+</div>
+{%- endmacro %}
+
 {% macro tarjeta_aviso(r, compacta=False) -%}
 {% set sello = cat.TIPOS_AVISO.get(r.tipo, ('', '📍', '')) %}
 <a class="card aviso-card {% if compacta %}compacta{% endif %}" href="/perdidos/{{ r.id }}">

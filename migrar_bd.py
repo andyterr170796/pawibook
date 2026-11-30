@@ -26,6 +26,11 @@ COLUMNAS_NUEVAS = [
     ("usuarios", "version_sesion", "INTEGER NOT NULL DEFAULT 0"),  # cerrar sesiones al cambiar la contraseña
 ]
 
+# Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.
+RUTAS_RENOMBRADAS = [
+    ("/negocios", "/business"),  # el portal de negocios ahora es business.pawibook.com o /business
+]
+
 
 def pendientes() -> list:
     """Columnas que faltan en la base actual (las tablas que no existen las crea create_all)."""
@@ -46,25 +51,42 @@ def respaldar() -> str:
     return destino
 
 
+def actualizar_enlaces() -> int:
+    """Pasa los enlaces guardados con rutas antiguas a las nuevas. Devuelve cuántos cambió."""
+    if "notificaciones" not in inspect(engine).get_table_names():
+        return 0
+    cambiados = 0
+    with engine.begin() as con:
+        for antes, ahora in RUTAS_RENOMBRADAS:  # constantes de este archivo, no datos de usuarios
+            r = con.execute(text(f"UPDATE notificaciones SET enlace = :ahora || substr(enlace, {len(antes) + 1}) "
+                                 "WHERE enlace = :antes OR enlace LIKE :debajo"),
+                            {"ahora": ahora, "antes": antes, "debajo": antes + "/%"})
+            cambiados += r.rowcount or 0
+    return cambiados
+
+
 def migrar(silencioso: bool = False) -> bool:
     """Aplica lo pendiente. Devuelve True si cambió algo."""
     if ES_SQLITE and not os.path.exists(DB_PATH):
         crear_tablas()
         return False
     faltan = pendientes()
-    if not faltan:
-        crear_tablas()
-        return False
-    ruta = respaldar() if ES_SQLITE else None
-    with engine.begin() as con:
-        for tabla, columna, tipo in faltan:
-            con.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}"))
+    ruta = None
+    if faltan:
+        ruta = respaldar() if ES_SQLITE else None
+        with engine.begin() as con:
+            for tabla, columna, tipo in faltan:
+                con.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}"))
     crear_tablas()
+    enlaces = actualizar_enlaces()
     if not silencioso:
         if ruta:
             print(f"  [migración] Respaldo creado: {os.path.basename(ruta)}")
-        print(f"  [migración] Columnas agregadas: {', '.join(f'{t}.{c}' for t, c, _ in faltan)}")
-    return True
+        if faltan:
+            print(f"  [migración] Columnas agregadas: {', '.join(f'{t}.{c}' for t, c, _ in faltan)}")
+        if enlaces:
+            print(f"  [migración] Enlaces de notificaciones actualizados: {enlaces}")
+    return bool(faltan or enlaces)
 
 
 if __name__ == "__main__":

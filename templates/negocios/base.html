@@ -14,13 +14,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=5">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=6">
   {% block head %}{% endblock %}
 </head>
 <body class="portal-negocios">
 {% import "_macros.html" as m with context %}
 {% macro nav_n(ruta_portal, ico, texto, contador=0) -%}
-{% set activa = ruta == ('/negocios' ~ ruta_portal) or (ruta_portal == '/' and ruta == '/negocios/') %}
+{% set activa = ruta == ('/business' ~ ruta_portal) or (ruta_portal == '/' and ruta == '/business/') %}
 <a href="{{ rp(ruta_portal) }}" class="{% if activa %}activo{% endif %}" {% if activa %}aria-current="page"{% endif %}>
   {{ icono(ico, 20) }} {{ texto }}{% if contador %}<span class="pill">{{ contador }}</span>{% endif %}
 </a>
@@ -83,6 +83,8 @@
     <nav class="nav-lateral">
       {{ nav_n('/', 'barras', 'Panel', notif_sin_leer) }}
       {{ nav_n('/publicaciones', 'imagen', 'Publicaciones') }}
+      {% if negocio.categoria in cat.ENTIDADES_ADOPCION %}{{ nav_n('/adopciones', 'adopcion', 'Adopciones') }}{% endif %}
+      {{ nav_n('/catalogo', 'bolsa', 'Productos y servicios') }}
       {{ nav_n('/anuncios', 'megafono', 'Anuncios') }}
       {{ nav_n('/perfil/' ~ negocio.id ~ '/editar', 'editar', 'Perfil del negocio') }}
       <a href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 20) }} Ver perfil público</a>
@@ -98,10 +100,15 @@
 </div>
 
 <nav class="tabbar tabbar-negocios" aria-label="Navegación">
-  <a href="{{ rp('/') }}" class="{% if ruta == '/negocios/' %}activo{% endif %}">{{ icono('barras', 22) }}Panel</a>
-  <a href="{{ rp('/publicaciones') }}" class="{% if ruta == '/negocios/publicaciones' %}activo{% endif %}">{{ icono('imagen', 22) }}Publicar</a>
-  <a href="{{ rp('/anuncios') }}" class="{% if ruta == '/negocios/anuncios' %}activo{% endif %}">{{ icono('megafono', 22) }}Anuncios</a>
-  <a href="{{ rp('/perfil/' ~ negocio.id ~ '/editar') }}" class="{% if ruta.startswith('/negocios/perfil') %}activo{% endif %}">{{ icono('editar', 22) }}Perfil</a>
+  <a href="{{ rp('/') }}" class="{% if ruta == '/business/' %}activo{% endif %}">{{ icono('barras', 22) }}Panel</a>
+  <a href="{{ rp('/publicaciones') }}" class="{% if ruta == '/business/publicaciones' %}activo{% endif %}">{{ icono('imagen', 22) }}Publicar</a>
+  {% if negocio.categoria in cat.ENTIDADES_ADOPCION %}
+  <a href="{{ rp('/adopciones') }}" class="{% if ruta.startswith('/business/adopciones') %}activo{% endif %}">{{ icono('adopcion', 22) }}Adopciones</a>
+  {% else %}
+  <a href="{{ rp('/catalogo') }}" class="{% if ruta == '/business/catalogo' %}activo{% endif %}">{{ icono('bolsa', 22) }}Catálogo</a>
+  {% endif %}
+  <a href="{{ rp('/anuncios') }}" class="{% if ruta == '/business/anuncios' %}activo{% endif %}">{{ icono('megafono', 22) }}Anuncios</a>
+  <a href="{{ rp('/perfil/' ~ negocio.id ~ '/editar') }}" class="{% if ruta.startswith('/business/perfil') %}activo{% endif %}">{{ icono('editar', 22) }}Perfil</a>
   <a href="{{ ir('personas', '/') }}">{{ icono('huella', 22) }}Pawibook</a>
 </nav>
 {% else %}

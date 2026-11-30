@@ -281,6 +281,50 @@ def correo_password_cambiada(nombre: str, url_base: str) -> tuple:
                               preencabezado="La contraseña de tu cuenta acaba de cambiar."), texto
 
 
+def correo_solicitud_adopcion(refugio: str, mascota: str, solicitante: str, enlace: str) -> tuple:
+    """Al refugio: una familia quiere adoptar (enlace = página de Adopciones en Pawibook Negocios)."""
+    asunto = f"🏡 Nueva solicitud para adoptar a {mascota}"
+    cuerpo = (
+        _p(f"Hola, equipo de <b>{html.escape(refugio)}</b>:")
+        + _p(f"<b>{html.escape(solicitante)}</b> quiere adoptar a <b>{html.escape(mascota)}</b> y te dejó un mensaje "
+             "con sus datos de contacto.")
+        + _boton("Ver la solicitud", enlace)
+        + _nota("Cuando decidas, marca la solicitud como aceptada o no seleccionada: Pawibook le avisará a la familia.")
+    )
+    texto = (f"{solicitante} quiere adoptar a {mascota}. Revisa la solicitud en Pawibook Negocios:\n{enlace}")
+    return asunto, _plantilla("Nueva solicitud de adopción", cuerpo, enlace,
+                              preencabezado=f"{solicitante} quiere adoptar a {mascota}."), texto
+
+
+def correo_respuesta_adopcion(nombre: str, mascota: str, refugio: str, aceptada: bool, enlace: str) -> tuple:
+    """A la familia: el refugio respondió su solicitud (enlace = sus solicitudes en Pawibook)."""
+    if aceptada:
+        asunto = f"🎉 {refugio} aceptó tu solicitud para adoptar a {mascota}"
+        cuerpo = (
+            _p(f"Hola <b>{html.escape(nombre)}</b>, ¡buenas noticias!")
+            + _p(f"<b>{html.escape(refugio)}</b> aceptó tu solicitud para adoptar a <b>{html.escape(mascota)}</b>. "
+                 "Te contactarán al teléfono que dejaste para coordinar los siguientes pasos.")
+            + _boton("Ver mi solicitud", enlace)
+            + _nota("Adoptar es gratis: desconfía si te piden pagar por la mascota. Los refugios pueden pedir una "
+                    "visita o un compromiso de esterilización y vacunas.")
+        )
+        texto = (f"Hola {nombre}, {refugio} aceptó tu solicitud para adoptar a {mascota}. "
+                 f"Te contactarán pronto.\n{enlace}")
+    else:
+        asunto = f"Sobre tu solicitud para adoptar a {mascota}"
+        cuerpo = (
+            _p(f"Hola <b>{html.escape(nombre)}</b>, gracias por querer darle un hogar a "
+               f"<b>{html.escape(mascota)}</b>.")
+            + _p(f"Esta vez <b>{html.escape(refugio)}</b> eligió a otra familia, pero hay muchas mascotas esperando "
+                 "una oportunidad como la que ofreces.")
+            + _boton("Ver mascotas en adopción", enlace)
+        )
+        texto = (f"Hola {nombre}, esta vez {refugio} eligió a otra familia para {mascota}. "
+                 f"Mira otras mascotas en adopción:\n{enlace}")
+    return asunto, _plantilla("Tu solicitud de adopción", cuerpo, enlace,
+                              preencabezado=f"{refugio} respondió tu solicitud."), texto
+
+
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
          "noviembre", "diciembre"]
 FUNCIONES = [
