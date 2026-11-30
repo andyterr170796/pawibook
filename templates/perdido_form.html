@@ -30,7 +30,7 @@
     <div class="campo" data-solo="perdido">
       <label for="mascota_id">¿Cuál de tus mascotas?</label>
       <select id="mascota_id" name="mascota_id">
-        <option value="">Otra (no tiene perfil en Pawbook)</option>
+        <option value="">Otra (no tiene perfil en Pawibook)</option>
         {% for mm in mascotas %}
         <option value="{{ mm.id }}" data-nombre="{{ mm.nombre }}" data-especie="{{ mm.especie or '' }}" data-raza="{{ mm.raza or '' }}" data-sexo="{{ mm.sexo or '' }}" data-distrito="{{ mm.distrito or '' }}" {% if datos.mascota_id|string == mm.id|string %}selected{% endif %}>{{ emoji_perfil(mm) }} {{ mm.nombre }}</option>
         {% endfor %}
@@ -167,7 +167,7 @@
       const sexo = form.querySelector(`input[name=sexo][value="${o.dataset.sexo || ""}"]`);
       if (sexo) sexo.checked = true;
       if (o.dataset.distrito && !form.distrito.value) form.distrito.value = o.dataset.distrito;
-      form.especie.dispatchEvent(new Event("change"));  // pawbook.js actualiza las razas sugeridas
+      form.especie.dispatchEvent(new Event("change"));  // pawibook.js actualiza las razas sugeridas
     });
 
     window.pawMapaSelector("mapa-aviso", "lat", "lng", {{ cat.CENTRO_MAPA|list|tojson }});

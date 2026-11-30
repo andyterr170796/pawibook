@@ -1,32 +1,30 @@
-"""Actualiza una base pawbook.db existente a la versión con las protecciones de seguridad.
+"""Mantiene al día la estructura de la base (SQLite en tu PC, PostgreSQL en Azure).
 
-Uso:  python migrar_bd.py      (también lo ejecuta main.py al iniciar; si no hay nada pendiente no hace nada)
+Uso:  python migrar_bd.py      (también lo ejecuta main.py / produccion.py al iniciar; si no hay nada pendiente
+                                no hace nada)
 
-Antes de cambiar algo crea un respaldo pawbook.db-respaldo-AAAA-MM-DD-HHMMSS junto a la base.
-Cambios:
-  1. usuarios.version_sesion (ALTER TABLE): permite cerrar las sesiones al cambiar la contraseña.
-  2. Tablas nuevas (tokens_recuperacion): las crea create_all().
-  3. Cuentas de demostración que aún tienen la contraseña de ejemplo publicada en el código: reciben una
-     contraseña aleatoria. La cuenta demo se sigue usando con el botón "Explorar con la cuenta demo".
+- Tablas nuevas: las crea create_all().
+- Columnas nuevas (COLUMNAS_NUEVAS): se agregan con ALTER TABLE.
+- SQLite: antes de cambiar algo crea un respaldo pawibook.db-respaldo-AAAA-MM-DD-HHMMSS junto a la base.
+  PostgreSQL (Azure): no hay archivo que copiar; Azure guarda copias automáticas del servidor.
 """
 import os
-import secrets
 import sqlite3
 from contextlib import closing
 from datetime import datetime
 
 from utilidades import cargar_env
 
-cargar_env()  # PAWBOOK_DB puede venir del .env
+cargar_env()  # PAWIBOOK_DB o PAWIBOOK_DATABASE_URL pueden venir del .env
 
 from sqlalchemy import inspect, text  # noqa: E402
 
-from models import DB_PATH, Usuario, SessionLocal, crear_tablas, engine  # noqa: E402
+from models import DB_PATH, ES_SQLITE, crear_tablas, engine  # noqa: E402
 
+# (tabla, columna, tipo SQL) agregadas después de la primera versión de la base
 COLUMNAS_NUEVAS = [
-    ("usuarios", "version_sesion", "INTEGER NOT NULL DEFAULT 0"),
+    ("usuarios", "version_sesion", "INTEGER NOT NULL DEFAULT 0"),  # cerrar sesiones al cambiar la contraseña
 ]
-PASSWORD_DEMO_ANTIGUA = "pawbook123"
 
 
 def pendientes() -> list:
@@ -41,50 +39,31 @@ def pendientes() -> list:
 
 
 def respaldar() -> str:
-    """Copia consistente (API de respaldo de SQLite, incluye lo que esté en el WAL)."""
+    """Copia consistente de SQLite (API de respaldo, incluye lo que esté en el WAL)."""
     destino = f"{DB_PATH}-respaldo-{datetime.now():%Y-%m-%d-%H%M%S}"
     with closing(sqlite3.connect(DB_PATH)) as origen, closing(sqlite3.connect(destino)) as copia:
         origen.backup(copia)
     return destino
 
 
-def _asegurar_cuentas_demo():
-    from seed import DEMO_EMAIL
-    from utilidades import hash_password, verificar_password
-
-    with SessionLocal() as db:
-        cuentas = db.query(Usuario).filter(
-            (Usuario.email == DEMO_EMAIL) | (Usuario.email.like("%@pawbook.demo"))).all()
-        cambiadas = 0
-        for u in cuentas:
-            if verificar_password(PASSWORD_DEMO_ANTIGUA, u.password_hash):
-                u.password_hash = hash_password(secrets.token_urlsafe(24))
-                u.version_sesion = (u.version_sesion or 0) + 1
-                cambiadas += 1
-        db.commit()
-    return cambiadas
-
-
 def migrar(silencioso: bool = False) -> bool:
     """Aplica lo pendiente. Devuelve True si cambió algo."""
-    if not os.path.exists(DB_PATH):
+    if ES_SQLITE and not os.path.exists(DB_PATH):
         crear_tablas()
         return False
     faltan = pendientes()
     if not faltan:
         crear_tablas()
         return False
-    ruta = respaldar()
+    ruta = respaldar() if ES_SQLITE else None
     with engine.begin() as con:
         for tabla, columna, tipo in faltan:
             con.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}"))
     crear_tablas()
-    demo = _asegurar_cuentas_demo()
     if not silencioso:
-        print(f"  [migración] Respaldo creado: {os.path.basename(ruta)}")
+        if ruta:
+            print(f"  [migración] Respaldo creado: {os.path.basename(ruta)}")
         print(f"  [migración] Columnas agregadas: {', '.join(f'{t}.{c}' for t, c, _ in faltan)}")
-        if demo:
-            print(f"  [migración] {demo} cuenta(s) demo con la contraseña de ejemplo recibieron una aleatoria.")
     return True
 
 

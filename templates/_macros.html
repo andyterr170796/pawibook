@@ -19,7 +19,7 @@
 {%- endmacro %}
 
 {% macro verificado(pf, tam=16) -%}
-{% if pf.verificada %}<span class="verificado" title="Entidad verificada por Pawbook" aria-label="Verificada">{{ icono('check', tam) }}</span>{% endif %}
+{% if pf.verificada %}<span class="verificado" title="Entidad verificada por Pawibook" aria-label="Verificada">{{ icono('check', tam) }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro boton_seguir(pf, siguiendo, chico=False) -%}
@@ -35,7 +35,7 @@
   <a class="nombre" href="/p/{{ pf.handle }}">{{ pf.nombre }}</a>
   <div class="sub">{{ subtitulo(pf) }} {{ verificado(pf, 14) }}</div>
   {% if pf.es_mascota and pf.lista_tags %}
-  <div class="chips">{% for t in pf.lista_tags[:3] %}<span class="chip chip-ambar">#{{ t }}</span>{% endfor %}</div>
+  <div class="chips">{% for t in pf.lista_tags[:3] %}<span class="chip chip-verde">#{{ t }}</span>{% endfor %}</div>
   {% elif pf.es_entidad and pf.horario %}
   <div class="tenue">{{ pf.horario }}</div>
   {% endif %}
@@ -144,7 +144,7 @@
     <span class="sub">{{ cat.ESPECIES.get(r.especie or 'otro', ('Mascota', ''))[0] }}{% if r.raza %} · {{ r.raza }}{% endif %}{% if r.sexo %} · {{ cat.SEXOS[r.sexo][1] }}{% endif %}</span>
     {% if not compacta and r.color %}<span class="sub">{{ r.color|truncate(70) }}</span>{% endif %}
     <span class="meta">{{ icono('pin', 14) }} {{ r.distrito or 'Ubicación en el mapa' }}{% if r.distancia is defined and r.distancia is not none %} · {{ '%.1f'|format(r.distancia) }} km{% endif %} · {{ fecha_corta(r.fecha) }}</span>
-    {% if r.recompensa and r.activo and not compacta %}<span class="chip chip-ambar">💰 Recompensa: {{ r.recompensa }}</span>{% endif %}
+    {% if r.recompensa and r.activo and not compacta %}<span class="chip chip-arena">💰 Recompensa: {{ r.recompensa }}</span>{% endif %}
   </div>
 </a>
 {%- endmacro %}

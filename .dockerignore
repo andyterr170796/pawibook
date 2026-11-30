@@ -1,0 +1,34 @@
+# Nada de secretos, datos locales ni archivos de trabajo dentro de la imagen
+.env
+*.env
+.secret_key
+credenciales_admin.txt
+*.db
+pawibook.db*
+*.sqlite3
+uploads/
+logs/
+
+# Desarrollo
+.git
+.github
+.vscode
+.idea
+**/__pycache__/
+**/*.py[cod]
+venv/
+.venv/
+pruebas/
+azure/
+*.bat
+CLAUDE.md
+.claude
+
+# Archivos sueltos de diseño y notas
+*.pptx
+*.docx
+*.jpeg
+*.jpg
+d.png
+c.png
+tema.txt

@@ -1,29 +1,32 @@
-{% extends "base.html" %}
+{% extends layout or "base.html" %}
 {% import "_macros.html" as m with context %}
 {% set es_mascota = datos.tipo == 'mascota' %}
-{% block titulo %}{% if nuevo %}Nuevo perfil{% else %}Editar perfil{% endif %}{% endblock %}
+{# Pawibook (mascotas) usa las rutas por defecto; Pawibook Negocios pasa accion_form, accion_eliminar y url_cancelar. #}
+{% set accion = accion_form or ('/perfil/nuevo' if nuevo else '/perfil/' ~ datos.id ~ '/editar') %}
+{% set accion_borrar = accion_eliminar or '/perfil/' ~ datos.id ~ '/eliminar' %}
+{% block titulo %}{% if nuevo %}{% if es_mascota %}Nuevo perfil{% else %}Nuevo negocio{% endif %}{% else %}Editar perfil{% endif %}{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block head %}<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">{% endblock %}
 
 {% block contenido %}
 <div class="encabezado-pagina">
   <div>
-    <h1>{% if nuevo %}{% if es_mascota %}Crea el perfil de tu mascota{% else %}Crea el perfil de tu entidad{% endif %}{% else %}Editar {{ datos.nombre }}{% endif %}</h1>
-    <p>{% if es_mascota %}Cuéntale a Pawbook quién es tu compañero.{% else %}Veterinarias, tiendas, refugios, paseadores, marcas y más.{% endif %}</p>
+    <h1>{% if nuevo %}{% if es_mascota %}Crea el perfil de tu mascota{% elif bienvenida %}¡Bienvenido, {{ usuario.nombre.split()[0] }}! Crea el perfil de tu negocio{% else %}Crea el perfil de tu negocio{% endif %}{% else %}Editar {{ datos.nombre }}{% endif %}</h1>
+    <p>{% if es_mascota %}Cuéntale a Pawibook quién es tu compañero.{% else %}Veterinarias, tiendas, refugios, paseadores, peluquerías, restaurantes pet friendly, marcas y más.{% endif %}</p>
   </div>
-  {% if nuevo %}<a class="btn btn-fantasma" href="/perfil/nuevo">{{ icono('izq', 18) }} Cambiar tipo</a>{% endif %}
+  {% if nuevo and es_mascota %}<a class="btn btn-fantasma" href="/perfil/nuevo">{{ icono('izq', 18) }} Volver</a>{% endif %}
 </div>
 
 {% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
 
-<form class="card" method="post" enctype="multipart/form-data" action="{% if nuevo %}/perfil/nuevo{% else %}/perfil/{{ datos.id }}/editar{% endif %}">
+<form class="card" method="post" enctype="multipart/form-data" action="{{ accion }}">
   <input type="hidden" name="tipo" value="{{ datos.tipo }}">
 
   <section class="seccion-form">
     <h2>{{ icono('imagen', 20) }} Fotos</h2>
     <div class="subir-foto mb">
       {% if datos.foto %}<img id="prev-foto" class="avatar" src="{{ datos.foto }}" alt="Foto actual" style="width:96px;height:96px">
-      {% else %}<span id="prev-foto" class="avatar avatar-emoji" style="width:96px;height:96px;font-size:48px;background:linear-gradient(135deg,#E7F0FF,#BFD5FF)">{% if es_mascota %}{{ cat.ESPECIES.get(datos.especie or 'perro', ('', '🐾'))[1] }}{% else %}⭐{% endif %}</span>{% endif %}
+      {% else %}<span id="prev-foto" class="avatar avatar-emoji" style="width:96px;height:96px;font-size:48px;background:linear-gradient(135deg,#EEF3E2,#CFDDB4)">{% if es_mascota %}{{ cat.ESPECIES.get(datos.especie or 'perro', ('', '🐾'))[1] }}{% else %}⭐{% endif %}</span>{% endif %}
       <div class="campo" style="margin:0;flex:1">
         <label for="foto">Foto de perfil</label>
         <input id="foto" type="file" name="foto" accept="image/*" data-preview="prev-foto">
@@ -157,7 +160,7 @@
       <div id="mapa-sel" class="mapa-selector"></div>
       <input type="hidden" id="lat" name="lat" value="{{ datos.lat if datos.lat is not none else '' }}">
       <input type="hidden" id="lng" name="lng" value="{{ datos.lng if datos.lng is not none else '' }}">
-      <span class="ayuda">{% if es_mascota %}Haz clic en el mapa cerca de tu zona. Por privacidad guardamos la ubicación redondeada (~100 m) y nunca mostramos tu dirección.{% else %}Haz clic en el mapa donde está tu local para aparecer en el mapa de Pawbook.{% endif %}</span>
+      <span class="ayuda">{% if es_mascota %}Haz clic en el mapa cerca de tu zona. Por privacidad guardamos la ubicación redondeada (~100 m) y nunca mostramos tu dirección.{% else %}Haz clic en el mapa donde está tu local para aparecer en el mapa de Pawibook.{% endif %}</span>
     </div>
     <label class="check"><input type="checkbox" name="mostrar_en_mapa" value="1" {% if datos.mostrar_en_mapa in (true, '1') %}checked{% endif %}>
       <span>{% if es_mascota %}Mostrar a {{ datos.nombre or 'mi mascota' }} en el mapa de “Amigos cerca”{% else %}Mostrar mi local en el mapa{% endif %}</span></label>
@@ -172,8 +175,8 @@
   {% endif %}
 
   <div class="modal-pie">
-    <a class="btn btn-fantasma" href="{% if nuevo %}/{% else %}/p/{{ (mis_perfiles|selectattr('id', 'equalto', datos.id)|first).handle }}{% endif %}">Cancelar</a>
-    <button class="btn btn-primario" type="submit">{% if nuevo %}Crear perfil{% else %}Guardar cambios{% endif %}</button>
+    <a class="btn btn-fantasma" href="{{ url_cancelar or ('/' if nuevo else '/p/' ~ (mis_perfiles|selectattr('id', 'equalto', datos.id)|first).handle) }}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">{% if nuevo %}{% if es_mascota %}Crear perfil{% else %}Crear el perfil del negocio{% endif %}{% else %}Guardar cambios{% endif %}</button>
   </div>
 </form>
 
@@ -181,7 +184,7 @@
 <section class="card card-pad zona-peligro mt">
   <h3 style="color:var(--rojo)">Eliminar perfil</h3>
   <p class="suave">Se borrarán sus publicaciones, comentarios, eventos y seguidores. Esta acción no se puede deshacer.</p>
-  <form method="post" action="/perfil/{{ datos.id }}/eliminar" class="fila envolver" data-confirmar="¿Seguro que quieres eliminar este perfil para siempre?">
+  <form method="post" action="{{ accion_borrar }}" class="fila envolver" data-confirmar="¿Seguro que quieres eliminar este perfil para siempre?">
     <input class="input" style="max-width:280px" type="text" name="confirmar" placeholder="Escribe “{{ datos.nombre }}” para confirmar" aria-label="Confirma escribiendo el nombre del perfil" required>
     <button class="btn btn-peligro">{{ icono('basura', 16) }} Eliminar perfil</button>
   </form>

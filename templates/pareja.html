@@ -27,10 +27,10 @@
 </section>
 
 {% if edad is not none and edad < 1 %}
-<div class="alerta alerta-ambar">{{ perfil.nombre }} aún no cumple 1 año. Podrá ver candidatos cuando sea adulto.</div>
+<div class="alerta alerta-arena">{{ perfil.nombre }} aún no cumple 1 año. Podrá ver candidatos cuando sea adulto.</div>
 {% endif %}
 {% if not perfil.sexo %}
-<div class="alerta alerta-ambar">Indica el sexo de {{ perfil.nombre }} en <a href="/perfil/{{ perfil.id }}/editar">su perfil</a> para encontrar parejas compatibles.</div>
+<div class="alerta alerta-arena">Indica el sexo de {{ perfil.nombre }} en <a href="/perfil/{{ perfil.id }}/editar">su perfil</a> para encontrar parejas compatibles.</div>
 {% endif %}
 
 {% if perfil.busca_pareja %}
@@ -65,7 +65,7 @@
       <a href="/p/{{ c.handle }}">{{ avatar(c, 84) }}</a>
       <a class="nombre" href="/p/{{ c.handle }}">{{ c.nombre }}</a>
       <div class="sub">{{ m.subtitulo(c) }}</div>
-      <div class="chips">{% if c.misma_raza %}<span class="chip chip-verde">Misma raza</span>{% endif %}{% for t in c.lista_tags[:2] %}<span class="chip chip-ambar">#{{ t }}</span>{% endfor %}</div>
+      <div class="chips">{% if c.misma_raza %}<span class="chip chip-verde">Misma raza</span>{% endif %}{% for t in c.lista_tags[:2] %}<span class="chip chip-verde">#{{ t }}</span>{% endfor %}</div>
       {% if c.id in matches %}
       <span class="chip chip-rosa">🎉 ¡Es un match!</span>
       {% else %}
@@ -79,6 +79,6 @@
   {% endif %}
 {% endif %}
 
-<p class="tenue mt">Pawbook promueve la crianza responsable: antes de cruzar, consulta con tu veterinario, verifica vacunas y salud de ambas mascotas, y considera la esterilización si no planeas cuidar camadas. Hay muchas mascotas esperando adopción 💛</p>
+<p class="tenue mt">Pawibook promueve la crianza responsable: antes de cruzar, consulta con tu veterinario, verifica vacunas y salud de ambas mascotas, y considera la esterilización si no planeas cuidar camadas. Hay muchas mascotas esperando adopción 💛</p>
 {% endif %}
 {% endblock %}

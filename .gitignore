@@ -6,8 +6,8 @@
 credenciales_admin.txt
 
 # Base de datos, respaldos y archivos subidos por los usuarios
-pawbook.db
-pawbook.db-*
+pawibook.db
+pawibook.db-*
 *.db
 *.sqlite3
 uploads/
@@ -27,3 +27,6 @@ tema.txt
 # Editores
 .vscode/
 .idea/
+
+# Lanzamiento en Azure: nombres de recursos y claves generadas (solo en tu PC)
+azure/*.local.*

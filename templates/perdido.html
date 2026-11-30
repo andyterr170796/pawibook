@@ -3,8 +3,8 @@
 {% set sello = cat.TIPOS_AVISO.get(r.tipo, ('', '📍', '')) %}
 {% set especie_txt = cat.ESPECIES.get(r.especie or 'otro', ('Mascota', '🐾')) %}
 {% block titulo %}{{ titulo_aviso(r) }}{% endblock %}
-{% block og_titulo %}{% if r.activo %}{{ sello[1] }} {% endif %}{{ titulo_aviso(r) }}{% if r.distrito %} · {{ r.distrito }}{% endif %} · Pawbook{% endblock %}
-{% block og_imagen %}{% if r.foto_mostrar %}{{ r.foto_mostrar[1:] }}{% else %}static/img/logo.png{% endif %}{% endblock %}
+{% block og_titulo %}{% if r.activo %}{{ sello[1] }} {% endif %}{{ titulo_aviso(r) }}{% if r.distrito %} · {{ r.distrito }}{% endif %} · Pawibook{% endblock %}
+{% block og_imagen %}{% if r.foto_mostrar %}{{ r.foto_mostrar[1:] }}{% else %}static/img/compartir.png{% endif %}{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block head %}{% if r.lat is not none %}<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">{% endif %}{% endblock %}
 
@@ -32,19 +32,19 @@
       {% if r.sexo %}<span>{{ cat.SEXOS[r.sexo][1] }} {{ cat.SEXOS[r.sexo][0] }}</span>{% endif %}
       {% if distancia is not none %}<span>a {{ '%.1f'|format(distancia) }} km de {{ perfil.nombre }}</span>{% endif %}
     </div>
-    {% if r.recompensa and r.activo %}<div class="chip chip-ambar mb" style="font-size:.9rem">💰 Recompensa: {{ r.recompensa }}</div>{% endif %}
+    {% if r.recompensa and r.activo %}<div class="chip chip-arena mb" style="font-size:.9rem">💰 Recompensa: {{ r.recompensa }}</div>{% endif %}
 
     <ul class="dato-lista">
       {% if not r.es_perdido and r.nombre %}<li>{{ icono('huella', 18) }}<div><small>Responde al nombre / placa</small>{{ r.nombre }}</div></li>{% endif %}
       {% if r.color %}<li>{{ icono('ubicar', 18) }}<div><small>Color y señas</small>{{ r.color }}</div></li>{% endif %}
       <li>{{ icono('calendario', 18) }}<div><small>{% if r.es_perdido %}Visto por última vez{% else %}Encontrada el{% endif %}</small>{{ fecha_larga(r.fecha)|capitalize }}{% if r.hora %} · {{ r.hora }}{% endif %}</div></li>
       <li>{{ icono('pin', 18) }}<div><small>Lugar</small>{{ [r.referencia, r.distrito]|select|join(', ') or 'Ver mapa' }}</div></li>
-      {% if r.mascota and r.es_perdido %}<li>{{ icono('usuario', 18) }}<div><small>Perfil en Pawbook</small><a href="/p/{{ r.mascota.handle }}">@{{ r.mascota.handle }}</a></div></li>{% endif %}
+      {% if r.mascota and r.es_perdido %}<li>{{ icono('usuario', 18) }}<div><small>Perfil en Pawibook</small><a href="/p/{{ r.mascota.handle }}">@{{ r.mascota.handle }}</a></div></li>{% endif %}
     </ul>
 
     {% if r.activo %}
     {% set solo_num = r.telefono|replace(' ', '')|replace('+', '')|replace('-', '')|replace('(', '')|replace(')', '') %}
-    {% set msj = 'Hola, vi en Pawbook el aviso ' ~ ('de ' ~ r.nombre if r.es_perdido else 'de la mascota encontrada en ' ~ (r.distrito or 'tu zona')) ~ ': ' ~ enlace %}
+    {% set msj = 'Hola, vi en Pawibook el aviso ' ~ ('de ' ~ r.nombre if r.es_perdido else 'de la mascota encontrada en ' ~ (r.distrito or 'tu zona')) ~ ': ' ~ enlace %}
     <div class="aviso-contacto">
       <a class="btn btn-primario" href="https://wa.me/{{ solo_num }}?text={{ msj|urlencode }}" target="_blank" rel="noopener">{{ icono('comentario', 18) }} WhatsApp</a>
       <a class="btn btn-secundario" href="tel:{{ r.telefono|replace(' ', '') }}">{{ icono('telefono', 18) }} {{ r.telefono }}</a>
@@ -80,7 +80,7 @@
       <div class="fila envolver">
         {% if es_mio %}
         <form method="post" action="/perdidos/{{ r.id }}/resolver" {% if r.activo %}data-confirmar="{% if r.es_perdido %}¿{{ r.nombre }} ya volvió a casa?{% else %}¿La mascota ya volvió con su familia?{% endif %}"{% endif %}>
-          {% if r.activo %}<button class="btn btn-ambar btn-chico">🎉 {% if r.es_perdido %}¡Ya apareció!{% else %}Ya volvió con su familia{% endif %}</button>
+          {% if r.activo %}<button class="btn btn-verde btn-chico">🎉 {% if r.es_perdido %}¡Ya apareció!{% else %}Ya volvió con su familia{% endif %}</button>
           {% else %}<button class="btn btn-secundario btn-chico">Reactivar aviso</button>{% endif %}
         </form>
         <a class="btn btn-secundario btn-chico" href="/perdidos/{{ r.id }}/editar">{{ icono('editar', 14) }} Editar</a>
@@ -115,7 +115,7 @@
         <li><b>Si es tuya</b>, ten a mano fotos o su carnet de vacunas para confirmar que es ella.</li>
         {% endif %}
       </ul>
-      {% if not usuario %}<a class="btn btn-ambar btn-chico mt" href="/registro">Únete a Pawbook para recibir alertas de tu zona</a>{% endif %}
+      {% if not usuario %}<a class="btn btn-verde btn-chico mt" href="/registro">Únete a Pawibook para recibir alertas de tu zona</a>{% endif %}
     </section>
     {% endif %}
   </div>

@@ -1,6 +1,6 @@
 {% extends "_acceso.html" %}
 {% block titulo %}La red social de tu mascota{% endblock %}
-{% block arte_pie %}{{ n_mascotas }} mascotas y {{ n_entidades }} entidades ya están en Pawbook.{% endblock %}
+{% block arte_pie %}{{ n_mascotas }} mascotas y {{ n_entidades }} entidades ya están en Pawibook.{% endblock %}
 {% block formulario %}
 <div class="card">
   <h2 style="margin-bottom:4px">Inicia sesión</h2>
@@ -12,12 +12,13 @@
     <button class="btn btn-primario btn-bloque" type="submit">Entrar</button>
     <p class="enlace-olvido"><a href="/recuperar">¿Olvidaste tu contraseña?</a></p>
   </form>
-  <div class="divisor">¿Nuevo en Pawbook?</div>
-  <a class="btn btn-ambar btn-bloque" href="/registro">Crear una cuenta gratis</a>
+  <div class="divisor">¿Nuevo en Pawibook?</div>
+  <a class="btn btn-verde btn-bloque" href="/registro">Crear una cuenta gratis</a>
   {% if hay_demo %}
   <form method="post" action="/login/demo" class="mt">
     <button class="btn btn-fantasma btn-bloque" type="submit">{{ icono('huella', 18) }} Explorar con la cuenta demo</button>
   </form>
   {% endif %}
 </div>
+<p class="cambio-portal">¿Tienes una veterinaria, tienda o refugio? <a href="{{ ir('negocios', '/') }}">Pawibook Negocios</a></p>
 {% endblock %}

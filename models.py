@@ -1,4 +1,9 @@
-"""Modelos de datos de Pawbook (SQLAlchemy + SQLite)."""
+"""Modelos de datos de Pawibook (SQLAlchemy).
+
+En tu PC: SQLite (pawibook.db, o la ruta de PAWIBOOK_DB).
+En Azure: PostgreSQL con PAWIBOOK_DATABASE_URL, p. ej.
+    postgresql+psycopg://usuario:clave@servidor.postgres.database.azure.com:5432/pawibook?sslmode=require
+"""
 import os
 from datetime import datetime
 
@@ -9,17 +14,30 @@ from sqlalchemy import (
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.getenv("PAWBOOK_DB") or os.path.join(BASE_DIR, "pawbook.db")
+DB_PATH = os.getenv("PAWIBOOK_DB") or os.path.join(BASE_DIR, "pawibook.db")
+DATABASE_URL = os.getenv("PAWIBOOK_DATABASE_URL", "").strip()
+ES_SQLITE = not DATABASE_URL
 
-engine = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
+if ES_SQLITE:
+    engine = create_engine(f"sqlite:///{DB_PATH}", connect_args={"check_same_thread": False})
 
-
-@event.listens_for(engine, "connect")
-def _sqlite_pragmas(dbapi_conn, _):
-    cur = dbapi_conn.cursor()
-    cur.execute("PRAGMA foreign_keys=ON")
-    cur.execute("PRAGMA journal_mode=WAL")
-    cur.close()
+    @event.listens_for(engine, "connect")
+    def _sqlite_pragmas(dbapi_conn, _):
+        cur = dbapi_conn.cursor()
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.execute("PRAGMA journal_mode=WAL")
+        cur.close()
+else:
+    # Pocas conexiones y reutilizadas: la base puede ser compartida (p. ej. el servidor de Zoria, que deja
+    # 35 conexiones para todas las apps). Cada visita usa una solo unos milisegundos.
+    engine = create_engine(
+        DATABASE_URL,
+        pool_size=int(os.getenv("PAWIBOOK_DB_CONEXIONES", "5")),
+        max_overflow=int(os.getenv("PAWIBOOK_DB_CONEXIONES_EXTRA", "5")),
+        pool_timeout=10,      # si todas están ocupadas, espera hasta 10 s y luego da error (no cuelga)
+        pool_pre_ping=True,   # descarta conexiones que la base cerró (reinicios, mantenimiento)
+        pool_recycle=1800,
+    )
 
 
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)

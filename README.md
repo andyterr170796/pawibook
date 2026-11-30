@@ -1,6 +1,15 @@
-# Pawbook 🐾
+# Pawibook 🐾
 
-Red social para mascotas y entidades (veterinarias, tiendas, refugios, restaurantes pet friendly…): perfiles, amigos, búsqueda, pareja, calendario con alertas, mapa, perdidos y encontrados, anuncios y el asistente **Pawi**.
+Red social para mascotas: perfiles, amigos, búsqueda, pareja, calendario con alertas, mapa, perdidos y encontrados, restaurantes pet friendly y el asistente **Pawi**.
+
+Son **dos portales con una sola cuenta**, como Uber y Uber Driver:
+
+| Portal | Para quién | Dirección |
+|---|---|---|
+| **Pawibook** | Familias con mascotas | `pawibook.com` · local `http://localhost:8001` |
+| **Pawibook Negocios** | Veterinarias, tiendas, refugios, peluquerías, restaurantes… | `negocios.pawibook.com` · local `http://negocios.localhost:8001` |
+
+Negocios tiene su panel con estadísticas, el perfil del negocio, sus publicaciones (y respuestas a comentarios) y los anuncios. Los portales se enlazan entre sí y al pasar de uno a otro la sesión se mantiene. Con un solo dominio (por ejemplo el gratuito de ngrok) Negocios se publica en `/negocios` del mismo enlace.
 
 FastAPI + SQLite + Jinja2, sin paso de compilación. Corre en una PC y se publica con ngrok.
 
@@ -8,20 +17,42 @@ FastAPI + SQLite + Jinja2, sin paso de compilación. Corre en una PC y se public
 
 1. Instala Python 3.11 o superior.
 2. Copia `.env.example` como `.env` y completa lo que uses (OpenAI para Pawi, Resend para correos).
-3. Doble clic en `iniciar_local.bat` (http://localhost:8001) o en `iniciar_ngrok.bat` (enlace público https).
+3. Doble clic en `iniciar_local.bat` (http://localhost:8001 y http://negocios.localhost:8001) o en `iniciar_ngrok.bat` (enlace público https; Negocios en `/negocios`).
 
-La primera vez instala las dependencias de `requirements.txt` y crea la base `pawbook.db` con una cuenta administradora (`credenciales_admin.txt`) y datos de demostración (`PAWBOOK_DEMO=1`).
+La primera vez instala las dependencias de `requirements.txt` y crea la base `pawibook.db` con una cuenta administradora (`credenciales_admin.txt`) y datos de demostración (`PAWIBOOK_DEMO=1`).
+
+### Dos direcciones públicas
+
+ngrok gratis tiene un solo dominio, así que ahí Negocios queda en `/negocios`. Para tener `negocios.pawibook.com`:
+
+- **Azure** (producción): agrega `pawibook.com` y `negocios.pawibook.com` como dominios del mismo servicio y define `PAWIBOOK_URL_PUBLICA` y `PAWIBOOK_URL_NEGOCIOS`.
+- **Cloudflare Tunnel** (gratis, desde la PC): con el DNS de `pawibook.com` en Cloudflare, publica los dos nombres hacia `http://localhost:8001`.
+- **ngrok de pago** con dominios propios: `NGROK_DOMAIN` y `NGROK_DOMAIN_NEGOCIOS`.
+
+## Producción en Azure
+
+Una imagen Docker (`Dockerfile` → `produccion.py`) en Azure Container Apps, con PostgreSQL (`PAWIBOOK_DATABASE_URL`) y las fotos en Azure Files. El lanzamiento va por fases con `azure/lanzar.ps1`:
+
+```powershell
+.\azure\lanzar.ps1                    # plan: revisa y muestra qué hará (no cambia nada)
+.\azure\lanzar.ps1 -Fase base         # base de datos y su usuario
+.\azure\lanzar.ps1 -Fase app          # infraestructura, imagen y app (desde aquí Azure cobra)
+.\azure\lanzar.ps1 -Fase dominios     # después de crear los registros DNS: dominios y HTTPS gratis
+.\azure\lanzar.ps1 -Fase actualizar   # publicar una nueva versión del código
+```
+
+Antes hay que copiar `azure/config.ejemplo.ps1` como `azure/config.local.ps1` y completarlo (no se sube a GitHub).
 
 ## Correos con Resend
 
-Pawbook envía la recuperación de contraseña, la bienvenida y el aviso de "tu contraseña cambió".
+Pawibook envía la recuperación de contraseña, la bienvenida y el aviso de "tu contraseña cambió".
 
 1. Crea una API key en [resend.com/api-keys](https://resend.com/api-keys) y ponla en `.env` como `RESEND_API_KEY`.
-2. Verifica tu dominio en Resend (Domains) y define el remitente: `RESEND_FROM=Pawbook <notificaciones@tu-dominio.com>`.
+2. Verifica tu dominio en Resend (Domains) y define el remitente: `RESEND_FROM=Pawibook <notificaciones@pawibook.com>`.
    Sin dominio verificado se usa `onboarding@resend.dev`, que solo entrega al correo dueño de la cuenta de Resend.
 3. Prueba el envío: `python correos.py tu@correo.com`.
 
-Los enlaces de los correos apuntan al túnel de ngrok activo o a `PAWBOOK_URL_PUBLICA`; nunca se arman con la cabecera `Host` de la petición.
+Los enlaces de los correos apuntan al túnel de ngrok activo o a `PAWIBOOK_URL_PUBLICA`; nunca se arman con la cabecera `Host` de la petición.
 
 ## Seguridad
 
@@ -37,4 +68,4 @@ Pruebas: `python -m unittest discover -s pruebas -v` (también corren en GitHub 
 
 ## Archivos que nunca van al repositorio
 
-`.env`, `.secret_key`, `credenciales_admin.txt`, `pawbook.db*`, `uploads/` y `logs/` (ver `.gitignore`).
+`.env`, `.secret_key`, `credenciales_admin.txt`, `pawibook.db*`, `uploads/` y `logs/` (ver `.gitignore`).

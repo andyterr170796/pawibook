@@ -1,0 +1,49 @@
+{% extends "negocios/base.html" %}
+{% block titulo %}Publicaciones{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div><h1>Publicaciones</h1><p>Lo que publiques llega al inicio de quienes siguen a {{ negocio.nombre }}.</p></div>
+</div>
+
+<form class="card compositor" method="post" action="{{ rp('/publicar') }}" enctype="multipart/form-data">
+  <div class="fila" style="align-items:flex-start">
+    {{ avatar(negocio, 44) }}
+    <textarea name="texto" rows="3" maxlength="3000" placeholder="Promociones, campañas, horarios especiales, consejos… ¿Qué quieres contarle a las familias?" aria-label="Texto de la publicación"></textarea>
+  </div>
+  <div class="compositor-pie">
+    <label class="btn btn-fantasma btn-chico" style="cursor:pointer">{{ icono('imagen', 18) }} Foto
+      <input type="file" name="imagen" accept="image/*" hidden>
+    </label>
+    <button class="btn btn-primario" type="submit">Publicar como {{ negocio.nombre }}</button>
+  </div>
+</form>
+
+{% for post in posts %}
+<article class="card card-pad post-negocio" id="post-{{ post.id }}">
+  <div class="fila-entre">
+    <span class="tenue">{{ post.creado|hace }} · {{ post.n_likes }} me gusta · {{ post.comentarios|length }} comentario{{ '' if post.comentarios|length == 1 else 's' }}</span>
+    <form method="post" action="{{ rp('/publicacion/' ~ post.id ~ '/eliminar') }}" data-confirmar="¿Eliminar esta publicación?">
+      <button class="btn-icono" title="Eliminar" aria-label="Eliminar publicación">{{ icono('basura', 16) }}</button>
+    </form>
+  </div>
+  {% if post.texto %}<p style="margin:8px 0">{{ post.texto|enlazar }}</p>{% endif %}
+  {% if post.imagen %}<img class="pub-imagen" src="{{ post.imagen }}" alt="" loading="lazy">{% endif %}
+  {% if post.comentarios %}
+  <div class="comentarios-negocio">
+    {% for c in post.comentarios %}
+    <div class="comentario {% if c.perfil_id == negocio.id %}del-negocio{% endif %}">
+      {{ avatar(c.autor, 32) }}
+      <div class="comentario-burbuja"><b>{{ c.autor.nombre }}</b>{% if c.perfil_id == negocio.id %} <span class="chip chip-verde">Tu negocio</span>{% endif %}<p>{{ c.texto }}</p></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <form class="fila responder" method="post" action="{{ rp('/publicacion/' ~ post.id ~ '/responder') }}">
+    <input class="input" type="text" name="texto" maxlength="1000" placeholder="Responder como {{ negocio.nombre }}…" aria-label="Responder" required>
+    <button class="btn btn-secundario btn-chico" type="submit">Responder</button>
+  </form>
+</article>
+{% else %}
+<div class="card vacio"><div class="emoji">📣</div><p>Todavía no publicaste nada. Tu primera publicación ayuda a que las familias te conozcan.</p></div>
+{% endfor %}
+{% endblock %}

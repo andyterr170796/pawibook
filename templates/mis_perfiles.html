@@ -4,13 +4,13 @@
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
-  <div><h1>Mis perfiles</h1><p>Elige con qué perfil quieres publicar, seguir y comentar.</p></div>
-  <a class="btn btn-primario" href="/perfil/nuevo">{{ icono('mas', 18) }} Nuevo perfil</a>
+  <div><h1>Mis mascotas</h1><p>Elige con qué mascota quieres publicar, seguir y comentar.</p></div>
+  <a class="btn btn-primario" href="/perfil/nuevo?tipo=mascota">{{ icono('mas', 18) }} Nueva mascota</a>
 </div>
 <div class="mis-perfiles">
   {% for pf in mis_perfiles %}
   <div class="card mi-perfil {% if perfil and pf.id == perfil.id %}actual{% endif %}">
-    {% if perfil and pf.id == perfil.id %}<span class="chip chip-ambar" style="position:absolute;top:14px;right:14px">En uso</span>{% endif %}
+    {% if perfil and pf.id == perfil.id %}<span class="chip chip-verde" style="position:absolute;top:14px;right:14px">En uso</span>{% endif %}
     {{ avatar(pf, 64) }}
     <div>
       <h3 style="margin:0">{{ pf.nombre }}</h3>
@@ -26,8 +26,21 @@
     </div>
   </div>
   {% endfor %}
-  <a class="card nuevo-perfil" href="/perfil/nuevo">
-    <div><div style="font-size:34px">＋</div><b>Agregar mascota o entidad</b></div>
+  <a class="card nuevo-perfil" href="/perfil/nuevo?tipo=mascota">
+    <div><div style="font-size:34px">＋</div><b>Agregar una mascota</b></div>
   </a>
 </div>
+
+<section class="card card-pad mt bloque-negocios">
+  <div class="fila-entre envolver">
+    <div>
+      <h2 style="margin:0 0 4px">{{ icono('megafono', 20) }} Mis negocios</h2>
+      <p class="suave" style="margin:0">{% if mis_negocios %}Se gestionan en Pawibook Negocios: panel con estadísticas, publicaciones y anuncios.{% else %}¿Tienes una veterinaria, tienda, refugio o restaurante pet friendly? Regístralo gratis con esta misma cuenta.{% endif %}</p>
+    </div>
+    <a class="btn btn-verde" href="{{ ir('negocios', '/' if mis_negocios else '/perfil/nuevo') }}">{% if mis_negocios %}Ir a Pawibook Negocios{% else %}Registrar mi negocio{% endif %}</a>
+  </div>
+  {% if mis_negocios %}
+  <div class="chips mt">{% for n in mis_negocios %}<a class="chip" href="/p/{{ n.handle }}">{{ n.nombre }}</a>{% endfor %}</div>
+  {% endif %}
+</section>
 {% endblock %}

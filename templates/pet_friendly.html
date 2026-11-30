@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block titulo %}Restaurantes pet friendly{% endblock %}
-{% block og_titulo %}Restaurantes y cafés pet friendly · Pawbook{% endblock %}
+{% block og_titulo %}Restaurantes y cafés pet friendly · Pawibook{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
@@ -11,7 +11,7 @@
   </div>
   <div class="fila envolver">
     {% if usuario %}<a class="btn btn-secundario" href="/mapa?solo=petfriendly">{{ icono('mapa', 18) }} Ver en el mapa</a>{% endif %}
-    <a class="btn btn-primario" href="{% if usuario %}/perfil/nuevo?tipo=entidad&categoria=restaurante{% else %}/registro{% endif %}">{{ icono('mas', 18) }} Registrar mi local</a>
+    <a class="btn btn-primario" href="{{ ir('negocios', '/perfil/nuevo?categoria=restaurante' if usuario else '/registro') }}">{{ icono('mas', 18) }} Registrar mi local</a>
   </div>
 </div>
 
@@ -77,9 +77,9 @@
 <div class="card vacio">
   <div class="emoji">🍽️</div>
   <p>{% if f.q or f.distrito or f.amenidad %}No encontramos lugares con esos filtros.{% else %}Todavía no hay restaurantes pet friendly registrados.{% endif %}</p>
-  <a class="btn btn-primario" href="{% if usuario %}/perfil/nuevo?tipo=entidad&categoria=restaurante{% else %}/registro{% endif %}">Registra el primero</a>
+  <a class="btn btn-primario" href="{{ ir('negocios', '/perfil/nuevo?categoria=restaurante' if usuario else '/registro') }}">Registra el primero</a>
 </div>
 {% endif %}
 
-<p class="tenue mt">¿Conoces un lugar pet friendly que no está aquí? Cuéntaselo a sus dueños para que creen su perfil gratis en Pawbook.</p>
+<p class="tenue mt">¿Conoces un lugar pet friendly que no está aquí? Cuéntaselo a sus dueños para que creen su perfil gratis en Pawibook.</p>
 {% endblock %}

@@ -17,7 +17,7 @@ from PIL import Image, ImageOps
 from catalogos import CATEGORIAS_ENTIDAD, ESPECIES, ICONOS
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UPLOADS_DIR = os.path.abspath(os.getenv("PAWBOOK_UPLOADS") or os.path.join(BASE_DIR, "uploads"))
+UPLOADS_DIR = os.path.abspath(os.getenv("PAWIBOOK_UPLOADS") or os.path.join(BASE_DIR, "uploads"))
 MAX_BYTES_IMAGEN = 10 * 1024 * 1024  # 10 MB
 # Solo formatos de foto comunes. Pillow sabe abrir muchos más (EPS llama a Ghostscript, PSD, TGA...),
 # cada uno con su propio historial de fallos: no se le pasa nada que no sea una foto normal.
@@ -45,12 +45,12 @@ def cargar_env():
 
 def obtener_secret_key():
     """Clave de sesión: de .env o generada una vez y guardada en .secret_key."""
-    clave = os.getenv("PAWBOOK_SECRET_KEY", "").strip()
+    clave = os.getenv("PAWIBOOK_SECRET_KEY", "").strip()
     if clave:
         # Con una clave corta o de ejemplo cualquiera podría firmar una cookie de sesión ajena.
         if len(clave) < 32:
-            raise RuntimeError("PAWBOOK_SECRET_KEY es demasiado corta: usa al menos 32 caracteres aleatorios "
-                               "o bórrala del .env para que Pawbook genere una.")
+            raise RuntimeError("PAWIBOOK_SECRET_KEY es demasiado corta: usa al menos 32 caracteres aleatorios "
+                               "o bórrala del .env para que Pawibook genere una.")
         return clave
     ruta = os.path.join(BASE_DIR, ".secret_key")
     if os.path.exists(ruta):
@@ -346,9 +346,10 @@ def a_fecha(valor):
 
 # ---------------------------------------------------------------- HTML
 
+# Fondos de avatares sin foto: tonos claros de la paleta (verdes, cremas y azules).
 COLORES_AVATAR = [
-    ("#E7F0FF", "#BFD5FF"), ("#FFF3D6", "#FFD98A"), ("#E6F7EC", "#B5E3C3"),
-    ("#FDE8EC", "#F8C2CD"), ("#EFE8FD", "#D3C2F8"), ("#E3F6F8", "#B0E2E8"),
+    ("#EEF3E2", "#CFDDB4"), ("#F8F0D6", "#E6D39E"), ("#EBF0F6", "#C9D6E8"),
+    ("#E4EFE4", "#B9D3BA"), ("#F6F4E9", "#DDD5BC"), ("#E8ECF6", "#C6CEE6"),
 ]
 
 

@@ -1,10 +1,10 @@
 @echo off
-title Pawbook - servidor local
+title Pawibook - servidor local
 cd /d "%~dp0"
 chcp 65001 >nul
 
 echo ==========================================
-echo   PAWBOOK - iniciando en modo LOCAL
+echo   PAWIBOOK - iniciando en modo LOCAL
 echo ==========================================
 echo.
 
@@ -18,10 +18,10 @@ if errorlevel 1 (
   exit /b 1
 )
 
-REM Instalar dependencias solo si falta alguna
-python -c "import fastapi, uvicorn, sqlalchemy, jinja2, multipart, itsdangerous, PIL, openai" >nul 2>&1
+REM Instalar o actualizar dependencias si falta alguna o hay una version mas vieja que la de requirements.txt
+python verificar_dependencias.py
 if errorlevel 1 (
-  echo Instalando dependencias, solo la primera vez...
+  echo Instalando o actualizando dependencias...
   python -m pip install -r requirements.txt
   if errorlevel 1 (
     echo [ERROR] No se pudieron instalar las dependencias.

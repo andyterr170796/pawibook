@@ -1,6 +1,6 @@
-"""Pawi: asistente conversacional de Pawbook (OpenAI Responses API, streaming NDJSON).
+"""Pawi: asistente conversacional de Pawibook (OpenAI Responses API, streaming NDJSON).
 
-Mismo patrón que UFIto: el modelo puede llamar herramientas (buscar en Pawbook, agendar eventos)
+Mismo patrón que UFIto: el modelo puede llamar herramientas (buscar en Pawibook, agendar eventos)
 antes de dar la respuesta final, y el frontend recibe una línea JSON por evento:
   {"tipo": "estado", "texto": ...}   qué está haciendo
   {"tipo": "texto", "delta": ...}    fragmento de la respuesta
@@ -13,14 +13,14 @@ from datetime import date, timedelta
 
 import catalogos as cat
 from models import Evento, Lugar, Perfil, ReportePerdido, SessionLocal, Usuario
-from utilidades import DIAS, MESES, a_fecha, edad_texto, fecha_larga, normalizar, proximo_cumpleanos
+from utilidades import DIAS, MESES, a_fecha, a_int, edad_texto, fecha_larga, normalizar, proximo_cumpleanos
 
 MAX_VUELTAS = 6
 _cliente = None
 
 
 def modelo():
-    return os.getenv("PAWBOOK_MODELO", "gpt-6.1-terra")
+    return os.getenv("PAWIBOOK_MODELO", "gpt-6.1-terra")
 
 
 def disponible() -> bool:
@@ -38,12 +38,12 @@ def cliente():
 HERRAMIENTAS = [
     {
         "type": "function",
-        "name": "buscar_en_pawbook",
+        "name": "buscar_en_pawibook",
         "description": (
-            "Busca en Pawbook entidades (veterinarias, tiendas, centros de adopción, paseadores, entrenadores, "
+            "Busca en Pawibook entidades (veterinarias, tiendas, centros de adopción, paseadores, entrenadores, "
             "grooming, marcas, ONG, restaurantes y cafés pet friendly), lugares del mapa (parques, restaurantes), "
             "perfiles públicos de mascotas o avisos activos de mascotas perdidas y encontradas. "
-            "Devuelve hasta 15 resultados con su enlace dentro de Pawbook."
+            "Devuelve hasta 15 resultados con su enlace dentro de Pawibook."
         ),
         "parameters": {
             "type": "object",
@@ -172,7 +172,7 @@ def _buscar(args: dict) -> dict:
 
 def _agendar(args: dict, usuario_id: int) -> dict:
     with SessionLocal() as db:
-        mascota = db.get(Perfil, args.get("mascota_id"))
+        mascota = db.get(Perfil, a_int(args.get("mascota_id")) or 0)  # el modelo puede mandarlo como texto
         if not mascota or mascota.usuario_id != usuario_id or mascota.tipo != "mascota":
             return {"ok": False, "error": "La mascota no pertenece al usuario."}
         fecha = a_fecha(args.get("fecha"))
@@ -246,16 +246,16 @@ def _contexto_usuario(usuario_id: int, perfil_activo_id) -> str:
 def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
     hoy = date.today()
     return (
-        "Eres Pawi, el asistente de Pawbook, la red social para mascotas. Ayudas a los dueños con el cuidado de "
+        "Eres Pawi, el asistente de Pawibook, la red social para mascotas. Ayudas a los dueños con el cuidado de "
         "sus mascotas (alimentación, paseos, vacunas, higiene, comportamiento, adopción responsable), a usar "
-        "Pawbook y a encontrar servicios publicados en la plataforma.\n\n"
+        "Pawibook y a encontrar servicios publicados en la plataforma.\n\n"
         "REGLAS:\n"
         "1. Salud: da orientación general; NO diagnostiques ni indiques dosis de medicamentos. Ante síntomas, "
         "recomienda ir al veterinario. Ante señales de emergencia (dificultad para respirar, convulsiones, "
         "posible intoxicación, sangrado abundante, golpe fuerte, golpe de calor, no puede orinar, abdomen "
         "hinchado) indica ir de inmediato a una veterinaria de urgencias; puedes buscar veterinarias con "
-        "buscar_en_pawbook.\n"
-        "2. Para recomendar servicios o lugares usa buscar_en_pawbook y comparte los enlaces que devuelve en "
+        "buscar_en_pawibook.\n"
+        "2. Para recomendar servicios o lugares usa buscar_en_pawibook y comparte los enlaces que devuelve en "
         "formato Markdown, p. ej. [Nombre](/p/handle). No inventes negocios, direcciones ni teléfonos.\n"
         "3. Para agendar usa agendar_evento con el mascota_id correcto. Si falta la mascota o la fecha, "
         "pregunta. Interpreta fechas relativas (\"el viernes\", \"en 2 semanas\") a partir de la fecha de hoy. "
@@ -263,11 +263,11 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "4. No compartas datos personales de dueños; solo información pública de perfiles.\n"
         "5. Responde en español, cálido y breve, con Markdown (listas y negritas). Máximo 1 o 2 emojis.\n"
         "6. Si alguien perdió a su mascota: muestra empatía, invítalo a publicar un aviso en "
-        "[/perdidos/nuevo](/perdidos/nuevo) (Pawbook avisa a los vecinos de la zona y a sus amigos), revisa con "
-        "buscar_en_pawbook (tipo \"perdido\") si hay mascotas encontradas parecidas, y sugiere avisar a "
+        "[/perdidos/nuevo](/perdidos/nuevo) (Pawibook avisa a los vecinos de la zona y a sus amigos), revisa con "
+        "buscar_en_pawibook (tipo \"perdido\") si hay mascotas encontradas parecidas, y sugiere avisar a "
         "veterinarias y refugios cercanos. Si encontró una, sugiere llevarla a una veterinaria para leer su "
         "microchip y publicar el aviso de \"Encontré una mascota\".\n\n"
-        "GUÍA DE PAWBOOK (rutas):\n"
+        "GUÍA DE PAWIBOOK (rutas):\n"
         "- Inicio (/): publicaciones de amigos y entidades seguidas.\n"
         "- Buscar (/buscar): mascotas por raza, especie, edad y cercanía; entidades por categoría.\n"
         "- Amigos (/amigos): mascotas y entidades que sigues, y tus seguidores.\n"
@@ -279,11 +279,14 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "- Restaurantes pet friendly (/pet-friendly): restaurantes y cafés que aceptan mascotas, con filtros por "
         "distrito y por lo que ofrecen (terraza, plato de agua, menú para mascotas, perros grandes...).\n"
         "- Perdidos y encontrados (/perdidos): avisos de mascotas perdidas y encontradas; se pueden compartir "
-        "sin tener cuenta. Al publicar uno, Pawbook avisa a los vecinos y sugiere posibles coincidencias.\n"
-        "- Anuncios (/anuncios): solo para perfiles de entidad. Gratuitos para centros de adopción, caridades y "
+        "sin tener cuenta. Al publicar uno, Pawibook avisa a los vecinos y sugiere posibles coincidencias.\n"
+        "- Pawibook Negocios ([/ir/negocios](/ir/negocios)): portal aparte para veterinarias, tiendas, refugios, "
+        "restaurantes y demás negocios, con la misma cuenta. Ahí se crea el perfil del negocio, se publica como el "
+        "negocio, se ven estadísticas y se gestionan los anuncios: gratuitos para centros de adopción, caridades y "
         "campañas gratuitas de vacunación o esterilización; pagados para veterinarias, marcas y tiendas. Todos "
         "pasan por revisión antes de publicarse.\n"
-        "- Mis perfiles (/mis-perfiles): una cuenta puede tener varias mascotas y entidades.\n\n"
+        "- Mis perfiles (/mis-perfiles): una cuenta puede tener varias mascotas; los negocios se manejan en "
+        "Pawibook Negocios.\n\n"
         f"Hoy es {DIAS[hoy.weekday()]} {hoy.isoformat()} ({hoy.day} de {MESES[hoy.month - 1]}).\n\n"
         f"--- DATOS DEL USUARIO ---\n{_contexto_usuario(usuario_id, perfil_activo_id)}"
     )
@@ -299,7 +302,7 @@ def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_act
     if cli is None:
         yield evento(tipo="texto", delta=(
             "Pawi aún no está configurado. Agrega tu `OPENAI_API_KEY` en el archivo `.env` "
-            "de la carpeta de Pawbook y reinicia el servidor."))
+            "de la carpeta de Pawibook y reinicia el servidor."))
         yield evento(tipo="fin")
         return
 
@@ -325,7 +328,7 @@ def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_act
                     elif ev.type == "response.output_item.added" and getattr(ev.item, "type", "") == "function_call":
                         nombre = getattr(ev.item, "name", "")
                         yield evento(tipo="estado", texto="Agendando en tu calendario…" if nombre == "agendar_evento"
-                                     else "Buscando en Pawbook…")
+                                     else "Buscando en Pawibook…")
                 respuesta = stream.get_final_response()
 
             llamadas = [o for o in respuesta.output if o.type == "function_call"]
@@ -342,7 +345,7 @@ def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_act
                     if resultado.get("ok"):
                         yield evento(tipo="accion", texto=f"Agendado para {resultado['mascota']}: {resultado['fecha']}",
                                      enlace=resultado["enlace"])
-                elif llamada.name == "buscar_en_pawbook":
+                elif llamada.name == "buscar_en_pawibook":
                     resultado = _buscar(args)
                 else:
                     resultado = {"error": "Herramienta desconocida"}

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Panel{% endblock %} · Pawibook Negocios</title>
+  <meta name="description" content="Pawibook Negocios: que las familias con mascotas de tu zona encuentren tu veterinaria, tienda, refugio o restaurante pet friendly.">
+  <meta name="theme-color" content="#172B53">
+  <meta property="og:title" content="{% block og_titulo %}Pawibook Negocios · para veterinarias, tiendas y refugios{% endblock %}">
+  <meta property="og:image" content="{{ request.base_url }}static/img/compartir.png">
+  <link rel="icon" href="/static/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/static/img/icono.png">
+  <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=5">
+  {% block head %}{% endblock %}
+</head>
+<body class="portal-negocios">
+{% import "_macros.html" as m with context %}
+{% macro nav_n(ruta_portal, ico, texto, contador=0) -%}
+{% set activa = ruta == ('/negocios' ~ ruta_portal) or (ruta_portal == '/' and ruta == '/negocios/') %}
+<a href="{{ rp(ruta_portal) }}" class="{% if activa %}activo{% endif %}" {% if activa %}aria-current="page"{% endif %}>
+  {{ icono(ico, 20) }} {{ texto }}{% if contador %}<span class="pill">{{ contador }}</span>{% endif %}
+</a>
+{%- endmacro %}
+{% block cuerpo %}
+
+<header class="topbar topbar-negocios">
+  <div class="topbar-in">
+    <a class="marca marca-negocios" href="{{ rp('/') }}" aria-label="Pawibook Negocios, ir al panel">
+      <img src="/static/img/logo-claro.png" alt="Pawibook" width="144" height="40"><span class="sello-negocios">Negocios</span>
+    </a>
+    <div class="espaciador"></div>
+    <div class="acciones-top">
+      <a class="btn btn-chico btn-portal solo-escritorio" href="{{ ir('personas', '/') }}" title="Ir a Pawibook, la red de las familias">{{ icono('huella', 16) }} Ir a Pawibook</a>
+      {% if usuario and negocio %}
+      <div class="selector">
+        <button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Cambiar de negocio">
+          {{ avatar(negocio, 34) }}<span class="nombre">{{ negocio.nombre }}</span>{{ icono('abajo', 16) }}
+        </button>
+        <div class="menu oculto">
+          <div class="menu-titulo">Gestionar</div>
+          {% for n in mis_negocios %}
+          <form method="post" action="{{ rp('/activar/' ~ n.id) }}">
+            <button class="menu-item {% if n.id == negocio.id %}actual{% endif %}">
+              {{ avatar(n, 36) }}
+              <span><b>{{ n.nombre }}</b><small>{{ m.tipo_corto(n) }}</small></span>
+              {% if n.id == negocio.id %}<span style="margin-left:auto;color:var(--verde-oscuro)">{{ icono('check', 18) }}</span>{% endif %}
+            </button>
+          </form>
+          {% endfor %}
+          <a class="menu-item" href="{{ rp('/perfil/nuevo') }}">{{ icono('mas', 18) }} Agregar otro negocio</a>
+          <hr>
+          <a class="menu-item" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 18) }} Ver perfil público</a>
+          <a class="menu-item" href="{{ ir('personas', '/') }}">{{ icono('huella', 18) }} Ir a Pawibook</a>
+          <a class="menu-item" href="{{ ir('personas', '/cuenta') }}">{{ icono('escudo', 18) }} Mi cuenta y contraseña</a>
+          <form method="post" action="{{ rp('/logout') }}">
+            <button class="menu-item" type="submit">{{ icono('salir', 18) }} Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+      {% elif usuario %}
+      <form method="post" action="{{ rp('/logout') }}" class="form-en-linea">
+        <button class="btn btn-chico btn-portal" type="submit">{{ icono('salir', 16) }} Salir</button>
+      </form>
+      {% else %}
+      <a class="btn btn-chico btn-portal" href="{{ rp('/login') }}">Iniciar sesión</a>
+      <a class="btn btn-verde btn-chico" href="{{ rp('/registro') }}">Registrar mi negocio</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% if usuario and negocio %}
+<div class="shell {% block shell_clase %}sin-derecha{% endblock %}">
+  <aside class="lateral" aria-label="Navegación de Pawibook Negocios">
+    <a class="card mini-perfil" href="{{ rp('/') }}" style="text-decoration:none">
+      {{ avatar(negocio, 46, 'avatar-borde') }}
+      <span style="min-width:0"><strong>{{ negocio.nombre }}{{ m.verificado(negocio) }}</strong><span class="tenue">{{ m.tipo_corto(negocio) }}</span></span>
+    </a>
+    <nav class="nav-lateral">
+      {{ nav_n('/', 'barras', 'Panel', notif_sin_leer) }}
+      {{ nav_n('/publicaciones', 'imagen', 'Publicaciones') }}
+      {{ nav_n('/anuncios', 'megafono', 'Anuncios') }}
+      {{ nav_n('/perfil/' ~ negocio.id ~ '/editar', 'editar', 'Perfil del negocio') }}
+      <a href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 20) }} Ver perfil público</a>
+      <div class="sep"></div>
+      <a href="{{ ir('personas', '/') }}">{{ icono('huella', 20) }} Ir a Pawibook</a>
+      {% if usuario.es_admin %}<a href="{{ ir('personas', '/admin') }}">{{ icono('escudo', 20) }} Administración{% if pendientes_admin %}<span class="pill">{{ pendientes_admin }}</span>{% endif %}</a>{% endif %}
+    </nav>
+    <p class="pie-pagina">Pawibook Negocios · {{ hoy.year }}</p>
+  </aside>
+  <main class="principal" id="contenido">
+    {% block contenido %}{% endblock %}
+  </main>
+</div>
+
+<nav class="tabbar tabbar-negocios" aria-label="Navegación">
+  <a href="{{ rp('/') }}" class="{% if ruta == '/negocios/' %}activo{% endif %}">{{ icono('barras', 22) }}Panel</a>
+  <a href="{{ rp('/publicaciones') }}" class="{% if ruta == '/negocios/publicaciones' %}activo{% endif %}">{{ icono('imagen', 22) }}Publicar</a>
+  <a href="{{ rp('/anuncios') }}" class="{% if ruta == '/negocios/anuncios' %}activo{% endif %}">{{ icono('megafono', 22) }}Anuncios</a>
+  <a href="{{ rp('/perfil/' ~ negocio.id ~ '/editar') }}" class="{% if ruta.startswith('/negocios/perfil') %}activo{% endif %}">{{ icono('editar', 22) }}Perfil</a>
+  <a href="{{ ir('personas', '/') }}">{{ icono('huella', 22) }}Pawibook</a>
+</nav>
+{% else %}
+<div class="shell publico">
+  <main class="principal" id="contenido">
+    {% block contenido_publico %}{{ self.contenido() }}{% endblock %}
+  </main>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% if flash %}
+<div class="toast {% if flash.tipo == 'error' %}error{% endif %}" data-flash role="status">
+  <span>{{ flash.texto }}</span>
+  <button type="button" aria-label="Cerrar aviso">{{ icono('cerrar', 16) }}</button>
+</div>
+{% endif %}
+
+{% block scripts_previos %}{% endblock %}
+<script src="/static/js/pawibook.js?v=3"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

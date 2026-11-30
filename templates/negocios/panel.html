@@ -1,0 +1,82 @@
+{% extends "negocios/base.html" %}
+{% block titulo %}Panel de {{ negocio.nombre }}{% endblock %}
+{% macro enlace_aviso(enlace) -%}
+{%- if not enlace -%}#{%- elif enlace.startswith('/negocios') -%}{{ rp(enlace[9:] or '/') }}{%- else -%}{{ ir('personas', enlace) }}{%- endif -%}
+{%- endmacro %}
+{% block contenido %}
+{% set hechos = pendientes|selectattr(0)|list|length %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>{{ negocio.nombre }}{{ m.verificado(negocio, 20) }}</h1>
+    <p>{{ m.subtitulo(negocio) }}{% if not negocio.verificada %} · <span class="chip chip-arena">Verificación pendiente</span>{% endif %}</p>
+  </div>
+  <div class="fila envolver" style="gap:8px">
+    <a class="btn btn-primario" href="{{ rp('/publicaciones') }}">{{ icono('mas', 18) }} Publicar</a>
+    <a class="btn btn-secundario" href="{{ rp('/anuncios') }}">{{ icono('megafono', 18) }} Anunciar</a>
+    <a class="btn btn-fantasma" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 16) }} Ver como lo ven las familias</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="card stat"><b>{{ stats.seguidores }}</b><span>Seguidores</span>{% if stats.seguidores_30 %}<small class="sube">+{{ stats.seguidores_30 }} en 30 días</small>{% endif %}</div>
+  <div class="card stat"><b>{{ stats.publicaciones }}</b><span>Publicaciones</span></div>
+  <div class="card stat"><b>{{ stats.me_gusta }}</b><span>Me gusta</span></div>
+  <div class="card stat"><b>{{ stats.comentarios }}</b><span>Comentarios</span></div>
+  <div class="card stat"><b>{{ stats.anuncios_activos }}</b><span>Anuncios activos</span>{% if stats.anuncios_pendientes %}<small>{{ stats.anuncios_pendientes }} en revisión</small>{% endif %}</div>
+  <div class="card stat"><b>{{ stats.impresiones }}</b><span>Vistas de anuncios</span>{% if stats.impresiones %}<small>{{ stats.clics }} clics · {{ '%.1f'|format(100 * stats.clics / stats.impresiones) }} %</small>{% endif %}</div>
+</div>
+
+<div class="panel-columnas">
+  <div class="pila">
+    {% if hechos < pendientes|length %}
+    <section class="card card-pad">
+      <div class="card-titulo"><h3>{{ icono('check', 18) }} Completa tu perfil</h3><span class="tenue">{{ hechos }} de {{ pendientes|length }}</span></div>
+      <div class="barra-progreso" role="progressbar" aria-valuemin="0" aria-valuemax="{{ pendientes|length }}" aria-valuenow="{{ hechos }}"><span style="width:{{ (100 * hechos / pendientes|length)|round|int }}%"></span></div>
+      <ul class="lista-pendientes">
+        {% for hecho, texto in pendientes %}<li class="{% if hecho %}hecho{% endif %}">{{ icono('check' if hecho else 'mas', 16) }} {{ texto }}</li>{% endfor %}
+      </ul>
+      <a class="btn btn-verde btn-chico" href="{{ rp('/perfil/' ~ negocio.id ~ '/editar') }}">Completar perfil</a>
+    </section>
+    {% endif %}
+
+    <section class="card card-pad">
+      <div class="card-titulo"><h3>{{ icono('comentario', 18) }} Comentarios recientes</h3><a href="{{ rp('/publicaciones') }}">Responder</a></div>
+      {% for c in comentarios %}
+      <div class="fila" style="align-items:flex-start;margin-bottom:12px">
+        {{ avatar(c.autor, 36) }}
+        <div><b>{{ c.autor.nombre }}</b> <span class="tenue">{{ c.creado|hace }}</span><div>{{ c.texto }}</div></div>
+      </div>
+      {% else %}
+      <p class="tenue" style="margin:0">Cuando las familias comenten tus publicaciones, aparecerán aquí.</p>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="pila">
+    <section class="card" style="overflow:hidden">
+      <div class="card-pad" style="padding-bottom:6px"><div class="card-titulo"><h3>{{ icono('campana', 18) }} Actividad</h3></div></div>
+      {% for n in avisos %}
+      <a class="notif {% if n.id in nuevas %}nueva{% endif %}" href="{{ enlace_aviso(n.enlace) }}">
+        {% if n.actor %}{{ avatar(n.actor, 40) }}{% else %}<span class="icono-tipo">{% if n.tipo == 'anuncio' %}📣{% else %}🐾{% endif %}</span>{% endif %}
+        <span class="texto"><span>{{ n.texto }}</span><span class="tenue" style="display:block">{{ n.creado|hace }}</span></span>
+      </a>
+      {% else %}
+      <p class="tenue card-pad" style="margin:0">Aquí verás nuevos seguidores, comentarios y el estado de tus anuncios.</p>
+      {% endfor %}
+    </section>
+
+    <section class="card card-pad">
+      <div class="card-titulo"><h3>{{ icono('megafono', 18) }} Tus anuncios</h3><a href="{{ rp('/anuncios') }}">Ver todos</a></div>
+      {% for a in anuncios %}
+      <div class="fila-entre" style="margin-bottom:10px">
+        <span><b>{{ a.titulo }}</b><span class="tenue" style="display:block">{{ a.impresiones or 0 }} vistas · {{ a.clics or 0 }} clics</span></span>
+        <span class="estado estado-{{ a.estado }}">{{ a.estado }}</span>
+      </div>
+      {% else %}
+      <p class="tenue">Aún no tienes anuncios. Aparecen como “Patrocinado” en el inicio de las familias de tu zona.</p>
+      <a class="btn btn-secundario btn-chico" href="{{ rp('/anuncios') }}">Crear un anuncio</a>
+      {% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

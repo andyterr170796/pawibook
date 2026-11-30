@@ -1,4 +1,4 @@
-"""Protecciones HTTP de Pawbook (mismo esquema que la Suite Zoria).
+"""Protecciones HTTP de Pawibook (mismo esquema que la Suite Zoria).
 
 - Cabeceras de seguridad en todas las respuestas (nosniff, marco, referer, CSP, HSTS en HTTPS).
 - Rechazo de peticiones que cambian datos y vienen de otro sitio (CSRF): la cookie de sesión ya es
@@ -26,19 +26,19 @@ from starlette.responses import HTMLResponse, JSONResponse
 
 METODOS_QUE_CAMBIAN = {"POST", "PUT", "PATCH", "DELETE"}
 
-# Los scripts en línea siguen permitidos (las plantillas los usan); esto impide incrustar Pawbook en otros
+# Los scripts en línea siguen permitidos (las plantillas los usan); esto impide incrustar Pawibook en otros
 # sitios, plugins, <base> ajeno y formularios que envíen a otro dominio.
 CONTENT_SECURITY_POLICY = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 # La ubicación la usan el mapa y los formularios ("usar mi ubicación"); lo demás no se necesita.
 PERMISSIONS_POLICY = "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
 
-MAX_CUERPO_MB = int(os.getenv("PAWBOOK_MAX_SUBIDA_MB", "25"))
+MAX_CUERPO_MB = int(os.getenv("PAWIBOOK_MAX_SUBIDA_MB", "25"))
 
 
 # =================================================================== registro de seguridad
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-_log = logging.getLogger("pawbook.seguridad")
+_log = logging.getLogger("pawibook.seguridad")
 
 
 def _configurar_log():
@@ -46,8 +46,11 @@ def _configurar_log():
         return
     _log.setLevel(logging.INFO)
     _log.propagate = False
+    carpeta = os.getenv("PAWIBOOK_LOGS") or os.path.join(BASE_DIR, "logs")
     try:
-        carpeta = os.getenv("PAWBOOK_LOGS") or os.path.join(BASE_DIR, "logs")
+        if carpeta.strip().lower() == "consola":
+            # En Azure: a la consola, que Container Apps envía a Log Analytics (el disco del contenedor se borra).
+            raise OSError
         os.makedirs(carpeta, exist_ok=True)
         manejador = RotatingFileHandler(os.path.join(carpeta, "seguridad.log"), maxBytes=1024 * 1024,
                                         backupCount=3, encoding="utf-8")
@@ -78,12 +81,23 @@ def registrar(evento: str, request: Optional[Request] = None, **datos):
 
 # =================================================================== IP y límite de intentos
 
+def detras_de_proxy() -> bool:
+    return os.getenv("PAWIBOOK_PROXY", "").strip().lower() in ("azure", "si", "sí", "1", "true")
+
+
 def ip_cliente(request: Request) -> str:
     """IP de quien hace la petición.
 
-    Uvicorn solo confía en X-Forwarded-For cuando la conexión viene del propio equipo (el agente de
-    ngrok), así que request.client ya trae la IP real del visitante y no un valor inventado por él.
+    - En tu PC / ngrok: uvicorn solo confía en X-Forwarded-For cuando la conexión viene del propio equipo
+      (el agente de ngrok), así que request.client ya trae la IP real.
+    - En Azure (PAWIBOOK_PROXY=azure): se toma la ÚLTIMA IP de X-Forwarded-For, la que agrega el proxy de
+      Azure. La primera la puede inventar el visitante para saltarse los límites de intentos.
     """
+    if detras_de_proxy():
+        reenviada = request.headers.get("x-forwarded-for", "")
+        ultima = reenviada.rsplit(",", 1)[-1].strip() if reenviada else ""
+        if ultima:
+            return ultima[:64]
     return (request.client.host if request.client else "desconocida")[:64]
 
 
@@ -101,7 +115,7 @@ class Regla:
 
 class LimitadorEnMemoria:
     """Ventana fija por (ámbito, clave). Sirve para una sola instancia del servidor, que es como corre
-    Pawbook (un proceso local publicado con ngrok)."""
+    Pawibook (un proceso local publicado con ngrok)."""
 
     def __init__(self) -> None:
         self._cubetas: dict[tuple[str, str, int, int], int] = {}
@@ -256,11 +270,11 @@ class LimiteCuerpo:
             respuesta = HTMLResponse(
                 '<!doctype html><html lang="es"><meta charset="utf-8">'
                 '<meta name="viewport" content="width=device-width, initial-scale=1">'
-                "<title>Envío demasiado grande · Pawbook</title>"
-                '<body style="font-family:system-ui,sans-serif;color:#162034;max-width:560px;margin:60px auto;'
-                'padding:0 16px"><h1 style="color:#023E90">El envío es demasiado grande</h1>'
+                "<title>Envío demasiado grande · Pawibook</title>"
+                '<body style="font-family:system-ui,sans-serif;color:#1B2A42;background:#F8F5EC;max-width:560px;margin:60px auto;'
+                'padding:0 16px"><h1 style="color:#013A6F">El envío es demasiado grande</h1>'
                 f"<p>{self._texto()}</p>"
-                '<p><a href="/" style="color:#023E90;font-weight:700">Volver al inicio</a></p></body></html>',
+                '<p><a href="/" style="color:#013A6F;font-weight:700">Volver al inicio</a></p></body></html>',
                 status_code=413)
         respuesta.headers["Connection"] = "close"
         await respuesta(scope, receive, send)
@@ -269,7 +283,7 @@ class LimiteCuerpo:
 class CookieSegura:
     """Agrega `Secure` a la cookie de sesión cuando la visita llega por HTTPS.
 
-    Starlette solo permite fijarlo para siempre (https_only); Pawbook se usa a la vez en
+    Starlette solo permite fijarlo para siempre (https_only); Pawibook se usa a la vez en
     http://localhost y por ngrok (https), así que se decide en cada respuesta.
     """
 

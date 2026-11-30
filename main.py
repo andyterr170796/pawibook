@@ -1,6 +1,9 @@
-"""Pawbook — red social para mascotas (FastAPI + SQLite + Jinja2).
+"""Pawibook — red social para mascotas (FastAPI + SQLite + Jinja2).
 
-Ejecutar:  python main.py            (local, http://localhost:8001)
+Dos portales en el mismo servidor (ver portales.py): Pawibook para las familias y Pawibook Negocios
+(negocios.py) para veterinarias, tiendas, refugios y restaurantes.
+
+Ejecutar:  python main.py            (local: http://localhost:8001 y http://negocios.localhost:8001)
            python main.py --ngrok    (además publica un enlace https con ngrok)
 """
 import hashlib
@@ -21,13 +24,16 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func
+from jinja2 import pass_context
+from sqlalchemy import func, text
 from sqlalchemy.orm import Session, selectinload
 from starlette.middleware.sessions import SessionMiddleware
 
 import asistente
 import catalogos as cat
 import correos
+import negocios
+import portales
 import seguridad
 from models import (
     Anuncio, Comentario, Evento, InteresPareja, Lugar, MeGusta, Notificacion, Perfil, Publicacion,
@@ -42,29 +48,35 @@ from utilidades import (
     proximo_cumpleanos, slugify, url_segura, verificar_password,
 )
 
-PUERTO = int(os.getenv("PAWBOOK_PUERTO", "8001"))
+PUERTO = int(os.getenv("PAWIBOOK_PUERTO", "8001"))
 os.makedirs(UPLOADS_DIR, exist_ok=True)
 
-SESION_COOKIE = "pawbook_sesion"
-LIMITE_LOGIN_POR_MINUTO = int(os.getenv("PAWBOOK_LIMITE_LOGIN", "5"))
-LIMITE_PAWI_POR_MINUTO = int(os.getenv("PAWBOOK_LIMITE_PAWI_MINUTO", "10"))
-LIMITE_PAWI_POR_DIA = int(os.getenv("PAWBOOK_LIMITE_PAWI_DIA", "100"))
+SESION_COOKIE = "pawibook_sesion"
+LIMITE_LOGIN_POR_MINUTO = int(os.getenv("PAWIBOOK_LIMITE_LOGIN", "5"))
+LIMITE_PAWI_POR_MINUTO = int(os.getenv("PAWIBOOK_LIMITE_PAWI_MINUTO", "10"))
+LIMITE_PAWI_POR_DIA = int(os.getenv("PAWIBOOK_LIMITE_PAWI_DIA", "100"))
 MINUTOS_RECUPERACION = 60
 
-app = FastAPI(title="Pawbook", docs_url=None, redoc_url=None, openapi_url=None)
+CLAVE_SECRETA = obtener_secret_key()
+portales.configurar(CLAVE_SECRETA)
+
+app = FastAPI(title="Pawibook", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
-    SessionMiddleware, secret_key=obtener_secret_key(), session_cookie=SESION_COOKIE,
+    SessionMiddleware, secret_key=CLAVE_SECRETA, session_cookie=SESION_COOKIE,
     max_age=60 * 60 * 24 * 30, same_site="lax",
 )
 app.add_middleware(seguridad.CookieSegura, nombre_cookie=SESION_COOKIE)
 
 # Orígenes aceptados además del propio host (se completa al abrir ngrok). Ver seguridad.es_origen_ajeno.
-ORIGENES_PERMITIDOS = {f"http://localhost:{PUERTO}", f"http://127.0.0.1:{PUERTO}"}
+ORIGENES_PERMITIDOS = {f"http://localhost:{PUERTO}", f"http://127.0.0.1:{PUERTO}",
+                       f"http://negocios.localhost:{PUERTO}"}
 ORIGENES_PERMITIDOS.update(o.strip().rstrip("/").lower() for o in
-                           (os.getenv("PAWBOOK_ORIGENES", "") + "," + os.getenv("PAWBOOK_URL_PUBLICA", "")).split(",")
-                           if o.strip())
+                           (os.getenv("PAWIBOOK_ORIGENES", "") + "," + os.getenv("PAWIBOOK_URL_PUBLICA", "")
+                            + "," + os.getenv("PAWIBOOK_URL_NEGOCIOS", "")).split(",") if o.strip())
 seguridad.instalar_protecciones(app, ORIGENES_PERMITIDOS)
 app.add_middleware(seguridad.LimiteCuerpo)
+# El más externo: decide el portal y traduce negocios.host/... -> /negocios/... antes que todo lo demás.
+app.add_middleware(portales.PortalPorHost)
 
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
@@ -76,6 +88,21 @@ templates.env.globals.update(
     fecha_corta=fecha_corta, MESES=MESES,
 )
 templates.env.filters.update(hace=hace, enlazar=enlazar_texto, fecha_corta=fecha_corta, fecha_larga=fecha_larga)
+
+
+@pass_context
+def _rp(ctx, ruta="/"):
+    """Ruta dentro del portal actual (en Negocios con host propio: sin /negocios)."""
+    return portales.rp(ctx["request"], ruta)
+
+
+@pass_context
+def _ir(ctx, portal, ruta="/"):
+    """Enlace al otro portal que conserva la sesión: ir('negocios', '/anuncios'), ir('personas', '/p/rocky')."""
+    return portales.enlace_ir(ctx["request"], portal, ruta)
+
+
+templates.env.globals.update(rp=_rp, ir=_ir)
 
 
 # =================================================================== infraestructura
@@ -94,6 +121,12 @@ async def _redirigir(request: Request, exc: RedirigirA):
 async def _no_encontrado(request: Request, exc):
     if request.url.path.startswith("/api/"):
         return JSONResponse({"detail": "No encontrado"}, status_code=404)
+    publica = getattr(request.state, "ruta_publica", "")
+    if (portales.con_host_propio(request) and "endpoint" not in request.scope and request.method in ("GET", "HEAD")
+            and portales.base_personas(request)):
+        # negocios.pawibook.com/p/rocky no existe en Negocios: es una página de Pawibook, se lleva allá.
+        consulta = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(portales.base_personas(request) + publica + consulta, status_code=307)
     with SessionLocal() as db:
         u = usuario_sesion(request, db)
         p = perfil_activo(u, db) if u else None
@@ -121,6 +154,16 @@ async def _limite(request: Request, exc):
 
 def obtener_db(request: Request) -> Session:
     return request.state.db
+
+
+@app.get("/salud", include_in_schema=False)
+def salud(request: Request):
+    """Para las sondas de Azure: 200 si la app y la base responden, 503 si no."""
+    try:
+        obtener_db(request).execute(text("SELECT 1"))
+    except Exception:
+        return JSONResponse({"ok": False}, status_code=503)
+    return {"ok": True}
 
 
 @app.middleware("http")
@@ -164,7 +207,7 @@ def url_publica() -> str:
     Nunca se arma con la cabecera Host de la petición: alguien podría pedir la recuperación de una cuenta
     ajena con "Host: sitio-malicioso" y el enlace con el token llegaría apuntando a su sitio.
     """
-    for candidata in (os.getenv("PAWBOOK_URL_PUBLICA"), URL_TUNEL):
+    for candidata in (os.getenv("PAWIBOOK_URL_PUBLICA"), URL_TUNEL):
         if candidata and candidata.strip():
             return candidata.strip().rstrip("/")
     return f"http://localhost:{PUERTO}"
@@ -173,9 +216,14 @@ def url_publica() -> str:
 URL_TUNEL = None  # enlace https de ngrok, se fija al abrir el túnel
 
 
+def url_publica_negocios() -> str:
+    """Base de Pawibook Negocios para los correos: su dirección propia o /negocios de la dirección pública."""
+    return portales.url_negocios_configurada() or f"{url_publica()}{portales.PREFIJO}"
+
+
 def es_cuenta_demo(u: Usuario) -> bool:
     """Cuentas compartidas o ficticias: no cambian contraseña ni reciben correos."""
-    return u.email == DEMO_EMAIL or u.email.endswith("@pawbook.demo")
+    return u.email == DEMO_EMAIL or u.email.endswith("@pawibook.demo")  # demo, vecinos y negocios
 
 
 def iniciar_sesion(request: Request, u: Usuario):
@@ -199,21 +247,22 @@ def usuario_sesion(request: Request, db: Session) -> Optional[Usuario]:
 def requiere_usuario(request: Request, db: Session) -> Usuario:
     u = usuario_sesion(request, db)
     if not u:
-        raise RedirigirA("/login?next=" + quote(str(request.url.path)))
+        raise RedirigirA(portales.rp(request, "/login") + "?next=" + quote(str(request.url.path)))
     return u
 
 
 def perfil_activo(u: Optional[Usuario], db: Session) -> Optional[Perfil]:
+    """Mascota con la que se usa el portal de familias. Los negocios se manejan en Pawibook Negocios."""
     if not u:
         return None
-    if u.perfil_activo_id:
-        p = db.get(Perfil, u.perfil_activo_id)
-        if p and p.usuario_id == u.id:
-            return p
-    if u.perfiles:
-        u.perfil_activo_id = u.perfiles[0].id
+    mascotas = [x for x in u.perfiles if x.es_mascota]
+    actual = next((x for x in mascotas if x.id == u.perfil_activo_id), None)
+    if actual:
+        return actual
+    if mascotas:
+        u.perfil_activo_id = mascotas[0].id
         db.commit()
-        return u.perfiles[0]
+        return mascotas[0]
     return None
 
 
@@ -237,17 +286,22 @@ def requiere_api(request: Request, db: Session):
 
 
 def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx):
+    en_negocios = portales.en_negocios(request)
+    mascotas = [x for x in u.perfiles if x.es_mascota] if u else []
+    entidades = [x for x in u.perfiles if x.es_entidad] if u else []
     sin_leer = 0
     pendientes_admin = 0
     if u:
-        ids = [x.id for x in u.perfiles]
+        # Cada portal avisa de lo suyo: familias -> sus mascotas; Negocios -> sus negocios.
+        ids = [x.id for x in (entidades if en_negocios else mascotas)]
         if ids:
             sin_leer = db.query(func.count(Notificacion.id)).filter(
                 Notificacion.perfil_id.in_(ids), Notificacion.leida.is_(False)).scalar()
         if u.es_admin:
             pendientes_admin = db.query(func.count(Anuncio.id)).filter(Anuncio.estado == "pendiente").scalar()
     datos = {
-        "usuario": u, "perfil": p, "mis_perfiles": list(u.perfiles) if u else [],
+        "usuario": u, "perfil": p, "mis_perfiles": mascotas, "mis_negocios": entidades,
+        "portal": "negocios" if en_negocios else "personas",
         "notif_sin_leer": sin_leer, "pendientes_admin": pendientes_admin,
         "flash": request.session.pop("flash", None), "hoy": date.today(),
         "asistente_activo": asistente.disponible(), "ruta": request.url.path,
@@ -456,13 +510,26 @@ def sugerir_perfiles(db: Session, u: Usuario, p: Perfil, seguidos: set, limite: 
     return candidatos[:limite]
 
 
+# Inicio de sesión y registro sirven a los dos portales (misma cuenta, misma seguridad): cambian la
+# apariencia, la cuenta demo y a dónde se llega después.
+
+def email_demo(request: Request) -> str:
+    return negocios.DEMO_NEGOCIOS_EMAIL if portales.en_negocios(request) else DEMO_EMAIL
+
+
+def pagina_acceso(request: Request, db: Session, plantilla: str, **ctx):
+    hay_demo = db.query(Usuario.id).filter(Usuario.email == email_demo(request)).first() is not None
+    base = "negocios/_acceso.html" if portales.en_negocios(request) else "_acceso.html"
+    return render(request, db, plantilla, acceso_base=base, hay_demo=hay_demo, **ctx)
+
+
 @app.get("/login", response_class=HTMLResponse)
-def login_form(request: Request, next: str = "/"):
+@app.get("/negocios/login", response_class=HTMLResponse)
+def login_form(request: Request, next: str = ""):
     db = obtener_db(request)
     if usuario_sesion(request, db):
-        return RedirectResponse("/", 303)
-    hay_demo = db.query(Usuario.id).filter(Usuario.email == DEMO_EMAIL).first() is not None
-    return render(request, db, "login.html", next=siguiente_seguro(next), hay_demo=hay_demo)
+        return RedirectResponse(portales.rp(request, "/"), 303)
+    return pagina_acceso(request, db, "login.html", next=siguiente_seguro(next or portales.rp(request, "/")))
 
 
 def intentos_agotados(request: Request, *reglas) -> bool:
@@ -482,17 +549,17 @@ def con_estado(respuesta, codigo: int):
 
 
 @app.post("/login")
+@app.post("/negocios/login")
 async def login(request: Request):
     db = obtener_db(request)
     form = await request.form()
     email = (form.get("email") or "").strip().lower()[:200]
     password = (form.get("password") or "")[:1024]
-    destino = siguiente_seguro(form.get("next"))
-    hay_demo = db.query(Usuario.id).filter(Usuario.email == DEMO_EMAIL).first() is not None
+    destino = siguiente_seguro(form.get("next") or portales.rp(request, "/"))
     if intentos_agotados(request, ("login-ip", seguridad.ip_cliente(request), LIMITE_LOGIN_POR_MINUTO, 60),
                          ("login-cuenta", seguridad.huella(email), LIMITE_LOGIN_POR_MINUTO, 60)):
-        return con_estado(render(request, db, "login.html", next=destino, error=seguridad.MENSAJE_LIMITE,
-                                 email=email, hay_demo=hay_demo), 429)
+        return con_estado(pagina_acceso(request, db, "login.html", next=destino, error=seguridad.MENSAJE_LIMITE,
+                                        email=email), 429)
     u = db.query(Usuario).filter(Usuario.email == email).first()
     if u:
         correcta = verificar_password(password, u.password_hash)
@@ -502,8 +569,8 @@ async def login(request: Request):
     if not correcta:
         seguridad.registrar("login_fallido", request, email=seguridad.ocultar_email(email),
                             cuenta="si" if u else "no")
-        return con_estado(render(request, db, "login.html", next=destino, error="Correo o contraseña incorrectos.",
-                                 email=email, hay_demo=hay_demo), 401)
+        return con_estado(pagina_acceso(request, db, "login.html", next=destino,
+                                        error="Correo o contraseña incorrectos.", email=email), 401)
     if necesita_rehash(u.password_hash):
         u.password_hash = hash_password(password)
         db.commit()
@@ -513,27 +580,30 @@ async def login(request: Request):
 
 
 @app.post("/login/demo")
+@app.post("/negocios/login/demo")
 def login_demo(request: Request):
     db = obtener_db(request)
-    u = db.query(Usuario).filter(Usuario.email == DEMO_EMAIL).first()
+    u = db.query(Usuario).filter(Usuario.email == email_demo(request)).first()
     if not u:
         raise HTTPException(404)
     iniciar_sesion(request, u)
-    return RedirectResponse("/", 303)
+    return RedirectResponse(portales.rp(request, "/"), 303)
 
 
 @app.get("/registro", response_class=HTMLResponse)
+@app.get("/negocios/registro", response_class=HTMLResponse)
 def registro_form(request: Request):
     db = obtener_db(request)
     if usuario_sesion(request, db):
-        return RedirectResponse("/", 303)
-    return render(request, db, "registro.html", datos={})
+        return RedirectResponse(portales.rp(request, "/"), 303)
+    return pagina_acceso(request, db, "registro.html", datos={})
 
 
 CORREO_VALIDO = re.compile(r"^[^@\s<>\"',;]+@[^@\s<>\"',;]+\.[^@\s<>\"',;]{2,}$")
 
 
 @app.post("/registro")
+@app.post("/negocios/registro")
 async def registro(request: Request):
     db = obtener_db(request)
     form = await request.form()
@@ -541,7 +611,8 @@ async def registro(request: Request):
              "email": (form.get("email") or "").strip().lower()[:200]}
     password = form.get("password") or ""
     if intentos_agotados(request, ("registro-ip", seguridad.ip_cliente(request), 5, 3600)):
-        return con_estado(render(request, db, "registro.html", datos=datos, error=seguridad.MENSAJE_LIMITE), 429)
+        return con_estado(pagina_acceso(request, db, "registro.html", datos=datos, error=seguridad.MENSAJE_LIMITE),
+                          429)
     error = None
     if len(datos["nombre"]) < 2:
         error = "Escribe tu nombre."
@@ -554,27 +625,82 @@ async def registro(request: Request):
     elif db.query(Usuario.id).filter(Usuario.email == datos["email"]).first():
         error = "Ya existe una cuenta con ese correo. Si es tuya, usa «¿Olvidaste tu contraseña?»."
     if error:
-        return render(request, db, "registro.html", datos=datos, error=error)
+        return pagina_acceso(request, db, "registro.html", datos=datos, error=error)
     u = Usuario(nombre=datos["nombre"], email=datos["email"], password_hash=hash_password(password))
     db.add(u)
     db.commit()
-    seguridad.registrar("registro", request, usuario=u.id)
-    base = url_publica()
-    correos.enviar_en_segundo_plano(u.email, *correos.correo_bienvenida(u.nombre, base))
+    seguridad.registrar("registro", request, usuario=u.id, portal=request.state.portal)
+    if portales.en_negocios(request):
+        correo = correos.correo_bienvenida_negocio(u.nombre, url_publica_negocios())
+    else:
+        correo = correos.correo_bienvenida(u.nombre, url_publica())
+    correos.enviar_en_segundo_plano(u.email, *correo)
     iniciar_sesion(request, u)
-    return RedirectResponse("/perfil/nuevo?bienvenida=1", 303)
+    return RedirectResponse(portales.rp(request, "/perfil/nuevo?bienvenida=1"), 303)
 
 
 @app.post("/logout")
+@app.post("/negocios/logout")
 def logout(request: Request):
     request.session.clear()
-    return RedirectResponse("/", 303)
+    return RedirectResponse(portales.rp(request, "/"), 303)
 
 
 @app.get("/logout")
 def logout_get():
     # Cerrar sesión cambia datos: solo por POST (un enlace en otra web no puede sacarte de tu cuenta).
     return RedirectResponse("/", 303)
+
+
+# =================================================================== salto entre portales
+
+def saltar_a(request: Request, portal: str, a: str):
+    """Lleva al otro portal. Si tiene otra dirección, abre la sesión allá con un pase de un solo uso."""
+    ruta = siguiente_seguro(a)
+    if portal == "negocios":
+        base = portales.base_negocios(request)
+        if base is None:  # Negocios vive en /negocios de este mismo host: la sesión ya es la misma
+            return RedirectResponse(portales.PREFIJO + ruta, 303)
+    else:
+        base = portales.base_personas(request)
+        if not base:
+            return RedirectResponse(ruta, 303)
+    db = obtener_db(request)
+    u = usuario_sesion(request, db)
+    if not u:
+        return RedirectResponse(base + ruta, 303)
+    pase = portales.crear_pase(u.id, u.version_sesion or 0, seguridad.ip_cliente(request), ruta)
+    return RedirectResponse(f"{base}/entrar?pase={quote(pase)}", 303)
+
+
+@app.get("/ir/negocios")
+def ir_a_negocios(request: Request, a: str = "/"):
+    return saltar_a(request, "negocios", a)
+
+
+@app.get("/negocios/ir/personas")
+def ir_a_personas(request: Request, a: str = "/"):
+    return saltar_a(request, "personas", a)
+
+
+@app.get("/entrar")
+@app.get("/negocios/entrar")
+def entrar_con_pase(request: Request, pase: str = ""):
+    """Recibe el pase del otro portal: abre la sesión y lleva a la página pedida (sin el pase en la URL)."""
+    db = obtener_db(request)
+    datos = portales.canjear_pase(pase, seguridad.ip_cliente(request))
+    destino = "/"
+    if datos:
+        u = db.get(Usuario, datos.get("u"))
+        if u and (u.version_sesion or 0) == datos.get("v"):
+            iniciar_sesion(request, u)
+            destino = siguiente_seguro(datos.get("a"))
+            seguridad.registrar("cambio_de_portal", request, usuario=u.id, portal=request.state.portal)
+    else:
+        seguridad.registrar("pase_rechazado", request)
+    respuesta = RedirectResponse(portales.rp(request, destino), 303)
+    respuesta.headers["Referrer-Policy"] = "no-referrer"
+    return respuesta
 
 
 # =================================================================== cuenta y contraseña
@@ -742,23 +868,26 @@ def cerrar_otras_sesiones(request: Request):
 
 # =================================================================== publicaciones
 
-@app.post("/publicar")
-async def publicar(request: Request):
-    db = obtener_db(request)
-    u, p = requiere_perfil(request, db)
-    form = await request.form()
+async def crear_publicacion(db: Session, autor: Perfil, form) -> Optional[str]:
+    """Publica como `autor` (mascota o negocio). Devuelve el error para mostrar, o None."""
     texto = (form.get("texto") or "").strip()[:3000]
     try:
         imagen = await guardar_imagen(form.get("imagen"), "posts", 1600)
     except ValueError as e:
-        flash(request, str(e), "error")
-        return RedirectResponse(volver(request), 303)
+        return str(e)
     if not texto and not imagen:
-        flash(request, "Escribe algo o agrega una foto.", "error")
-        return RedirectResponse(volver(request), 303)
-    db.add(Publicacion(perfil_id=p.id, texto=texto, imagen=imagen))
+        return "Escribe algo o agrega una foto."
+    db.add(Publicacion(perfil_id=autor.id, texto=texto, imagen=imagen))
     db.commit()
-    flash(request, "¡Publicado!")
+    return None
+
+
+@app.post("/publicar")
+async def publicar(request: Request):
+    db = obtener_db(request)
+    u, p = requiere_perfil(request, db)
+    error = await crear_publicacion(db, p, await request.form())
+    flash(request, error or "¡Publicado!", "error" if error else "ok")
     return RedirectResponse(volver(request), 303)
 
 
@@ -892,9 +1021,12 @@ def activar_perfil(request: Request, pid: int):
     perfil = db.get(Perfil, pid)
     if not perfil or perfil.usuario_id != u.id:
         raise HTTPException(404)
+    if perfil.es_entidad:  # los negocios se usan en Pawibook Negocios
+        request.session["negocio_id"] = perfil.id
+        return RedirectResponse(portales.enlace_ir(request, "negocios", "/"), 303)
     u.perfil_activo_id = perfil.id
     db.commit()
-    flash(request, f"Ahora estás usando Pawbook como {perfil.nombre}.")
+    flash(request, f"Ahora estás usando Pawibook como {perfil.nombre}.")
     return RedirectResponse(volver(request), 303)
 
 
@@ -929,9 +1061,12 @@ def nuevo_perfil_form(request: Request, tipo: Optional[str] = None, bienvenida: 
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     p = perfil_activo(u, db)
-    if tipo not in ("mascota", "entidad"):
+    if tipo == "entidad":  # los negocios se crean en Pawibook Negocios
+        ruta = "/perfil/nuevo" + (f"?categoria={quote(categoria)}" if categoria in cat.CATEGORIAS_ENTIDAD else "")
+        return RedirectResponse(portales.enlace_ir(request, "negocios", ruta), 303)
+    if tipo != "mascota":
         return render(request, db, "elegir_tipo.html", u, p, bienvenida=bienvenida)
-    return render(request, db, "perfil_form.html", u, p, datos=datos_vacios(tipo, categoria), nuevo=True)
+    return render(request, db, "perfil_form.html", u, p, datos=datos_vacios("mascota"), nuevo=True)
 
 
 @app.post("/perfil/nuevo")
@@ -939,7 +1074,7 @@ async def crear_perfil(request: Request):
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     form = await request.form()
-    tipo = form.get("tipo") if form.get("tipo") in ("mascota", "entidad") else "mascota"
+    tipo = "mascota"  # en el portal de familias solo se crean mascotas
     pf = Perfil(usuario_id=u.id, tipo=tipo)
     error = await aplicar_formulario_perfil(db, pf, form, nuevo=True)
     if error:
@@ -951,7 +1086,7 @@ async def crear_perfil(request: Request):
     db.commit()
     if pf.es_mascota and pf.busca_pareja:
         avisar_compatibles(db, pf)
-    flash(request, f"¡Bienvenido a Pawbook, {pf.nombre}! 🐾")
+    flash(request, f"¡Bienvenido a Pawibook, {pf.nombre}! 🐾")
     return RedirectResponse(f"/p/{pf.handle}", 303)
 
 
@@ -962,6 +1097,8 @@ def editar_perfil_form(request: Request, pid: int):
     pf = db.get(Perfil, pid)
     if not pf or pf.usuario_id != u.id:
         raise HTTPException(404)
+    if pf.es_entidad:
+        return RedirectResponse(portales.enlace_ir(request, "negocios", f"/perfil/{pf.id}/editar"), 303)
     return render(request, db, "perfil_form.html", u, perfil_activo(u, db), datos=perfil_a_datos(pf), nuevo=False)
 
 
@@ -970,7 +1107,7 @@ async def editar_perfil(request: Request, pid: int):
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     pf = db.get(Perfil, pid)
-    if not pf or pf.usuario_id != u.id:
+    if not pf or pf.usuario_id != u.id or not pf.es_mascota:
         raise HTTPException(404)
     form = await request.form()
     buscaba = bool(pf.busca_pareja)
@@ -1024,7 +1161,7 @@ async def aplicar_formulario_perfil(db: Session, pf: Perfil, form, nuevo: bool) 
         pf.horario = (form.get("horario") or "").strip()[:250]
         pf.telefono = (form.get("telefono") or "").strip()[:60]
         pf.email_contacto = (form.get("email_contacto") or "").strip()[:200]
-        pf.web = url_segura(form.get("web"))
+        pf.web = url_segura(form.get("web"))[:250]  # largo de la columna (PostgreSQL no lo corta solo)
         # En entidades, `tags` guarda lo que ofrece un restaurante pet friendly
         pf.tags = (",".join(a for a in form.getlist("amenidades") if a in cat.AMENIDADES_PET_FRIENDLY)
                    if pf.categoria == "restaurante" else "")
@@ -1052,26 +1189,33 @@ async def aplicar_formulario_perfil(db: Session, pf: Perfil, form, nuevo: bool) 
     return None
 
 
+def borrar_perfil(db: Session, u: Usuario, pf: Perfil):
+    """Elimina un perfil (mascota o negocio) con sus fotos, publicaciones y anuncios."""
+    for post in pf.publicaciones:
+        borrar_archivo(post.imagen)
+    for anuncio in db.query(Anuncio).filter(Anuncio.perfil_id == pf.id):
+        borrar_archivo(anuncio.imagen)
+    borrar_archivo(pf.foto)
+    borrar_archivo(pf.portada)
+    db.delete(pf)
+    if u.perfil_activo_id == pf.id:
+        u.perfil_activo_id = None
+    db.commit()
+
+
 @app.post("/perfil/{pid}/eliminar")
 async def eliminar_perfil(request: Request, pid: int):
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     pf = db.get(Perfil, pid)
-    if not pf or pf.usuario_id != u.id:
+    if not pf or pf.usuario_id != u.id or not pf.es_mascota:
         raise HTTPException(404)
     form = await request.form()
     if (form.get("confirmar") or "").strip().lower() != pf.nombre.strip().lower():
         flash(request, "Para eliminar escribe el nombre exacto del perfil.", "error")
         return RedirectResponse(f"/perfil/{pid}/editar", 303)
-    for post in pf.publicaciones:
-        borrar_archivo(post.imagen)
-    borrar_archivo(pf.foto)
-    borrar_archivo(pf.portada)
     nombre = pf.nombre
-    db.delete(pf)
-    if u.perfil_activo_id == pid:
-        u.perfil_activo_id = None
-    db.commit()
+    borrar_perfil(db, u, pf)
     flash(request, f"Se eliminó el perfil de {nombre}.")
     return RedirectResponse("/mis-perfiles", 303)
 
@@ -1415,15 +1559,15 @@ def evento_ics(request: Request, eid: int):
         alarma = (f"BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:{esc(ev.titulo)}\r\n"
                   f"TRIGGER:-P{max(ev.alerta_dias, 0)}DT{0 if ev.alerta_dias else 2}H\r\nEND:VALARM\r\n")
     ics = (
-        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Pawbook//ES\r\nBEGIN:VEVENT\r\n"
-        f"UID:pawbook-evento-{ev.id}@pawbook\r\nDTSTAMP:{datetime.utcnow():%Y%m%dT%H%M%SZ}\r\n{dt}\r\n"
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Pawibook//ES\r\nBEGIN:VEVENT\r\n"
+        f"UID:pawibook-evento-{ev.id}@pawibook.com\r\nDTSTAMP:{datetime.utcnow():%Y%m%dT%H%M%SZ}\r\n{dt}\r\n"
         f"SUMMARY:{esc(ev.titulo)} ({esc(ev.mascota.nombre)})\r\n"
         + (f"LOCATION:{esc(ev.lugar)}\r\n" if ev.lugar else "")
         + (f"DESCRIPTION:{esc(ev.notas)}\r\n" if ev.notas else "")
         + alarma + "END:VEVENT\r\nEND:VCALENDAR\r\n"
     )
     return Response(ics, media_type="text/calendar; charset=utf-8",
-                    headers={"Content-Disposition": f'attachment; filename="pawbook-evento-{ev.id}.ics"'})
+                    headers={"Content-Disposition": f'attachment; filename="pawibook-evento-{ev.id}.ics"'})
 
 
 # =================================================================== mapa
@@ -1485,86 +1629,10 @@ def api_mapa(request: Request):
 
 # =================================================================== anuncios
 
-@app.get("/anuncios", response_class=HTMLResponse)
-def mis_anuncios(request: Request):
-    db = obtener_db(request)
-    u, p = requiere_perfil(request, db)
-    anuncios = []
-    if p.es_entidad:
-        anuncios = db.query(Anuncio).filter(Anuncio.perfil_id == p.id).order_by(Anuncio.id.desc()).all()
-    puede_gratis_todo = p.es_entidad and p.categoria in cat.ENTIDADES_ANUNCIO_GRATIS
-    return render(request, db, "anuncios.html", u, p, anuncios=anuncios, puede_gratis_todo=puede_gratis_todo)
-
-
-@app.post("/anuncios/nuevo")
-async def crear_anuncio(request: Request):
-    db = obtener_db(request)
-    u, p = requiere_perfil(request, db)
-    if not p.es_entidad:
-        raise HTTPException(403)
-    form = await request.form()
-    tipo = form.get("tipo") if form.get("tipo") in ("pagado", "gratuito") else "pagado"
-    titulo = (form.get("titulo") or "").strip()[:120]
-    texto = (form.get("texto") or "").strip()[:600]
-    if not titulo:
-        flash(request, "El anuncio necesita un título.", "error")
-        return RedirectResponse("/anuncios", 303)
-    if tipo == "gratuito":
-        categoria = form.get("categoria_gratuito")
-        if categoria not in cat.CATEGORIAS_ANUNCIO_GRATUITO:
-            categoria = "adopcion"
-        permitido = p.categoria in cat.ENTIDADES_ANUNCIO_GRATIS or categoria in cat.CAMPANAS_GRATIS_PARA_TODOS
-        if not permitido:
-            flash(request, "Los anuncios gratuitos son para centros de adopción, caridades y campañas gratuitas "
-                           "de vacunación o esterilización.", "error")
-            return RedirectResponse("/anuncios", 303)
-        plan = None
-    else:
-        categoria = form.get("categoria_pagado")
-        if categoria not in cat.CATEGORIAS_ANUNCIO_PAGADO:
-            categoria = "promocion"
-        plan = form.get("plan") if form.get("plan") in cat.PLANES_ANUNCIO else "semana"
-    try:
-        imagen = await guardar_imagen(form.get("imagen"), "anuncios", 1200)
-    except ValueError as e:
-        flash(request, str(e), "error")
-        return RedirectResponse("/anuncios", 303)
-    fin = a_fecha(form.get("fecha_fin")) if tipo == "gratuito" else None
-    db.add(Anuncio(perfil_id=p.id, tipo=tipo, categoria=categoria, titulo=titulo, texto=texto, imagen=imagen,
-                   enlace=url_segura(form.get("enlace")), plan=plan, fecha_fin=fin, estado="pendiente"))
-    db.commit()
-    flash(request, "Anuncio enviado. Quedará visible cuando el equipo de Pawbook lo apruebe"
-                   + (" y se confirme el pago." if tipo == "pagado" else "."))
-    return RedirectResponse("/anuncios", 303)
-
-
-@app.post("/anuncios/{aid}/pausar")
-def pausar_anuncio(request: Request, aid: int):
-    db = obtener_db(request)
-    u, p = requiere_perfil(request, db)
-    a = db.get(Anuncio, aid)
-    if not a or a.perfil_id not in {x.id for x in u.perfiles}:
-        raise HTTPException(404)
-    if a.estado == "activo":
-        a.estado = "pausado"
-    elif a.estado == "pausado":
-        a.estado = "activo"
-    db.commit()
-    return RedirectResponse("/anuncios", 303)
-
-
-@app.post("/anuncios/{aid}/eliminar")
-def eliminar_anuncio(request: Request, aid: int):
-    db = obtener_db(request)
-    u, p = requiere_perfil(request, db)
-    a = db.get(Anuncio, aid)
-    if not a or a.perfil_id not in {x.id for x in u.perfiles}:
-        raise HTTPException(404)
-    borrar_archivo(a.imagen)
-    db.delete(a)
-    db.commit()
-    flash(request, "Anuncio eliminado.")
-    return RedirectResponse("/anuncios", 303)
+@app.get("/anuncios")
+def anuncios_en_negocios(request: Request):
+    """Los anuncios se crean y gestionan en Pawibook Negocios."""
+    return RedirectResponse(portales.enlace_ir(request, "negocios", "/anuncios"), 303)
 
 
 @app.get("/anuncio/{aid}/ir")
@@ -1861,7 +1929,7 @@ async def crear_aviso(request: Request):
     db.commit()
     avisar_reporte(db, r)
     n = len(coincidencias(db, r))
-    flash(request, "Aviso publicado. Avisamos a los vecinos de la zona y a sus amigos en Pawbook."
+    flash(request, "Aviso publicado. Avisamos a los vecinos de la zona y a sus amigos en Pawibook."
           + (f" Hay {n} aviso(s) que podrían coincidir: revísalos abajo." if n else "")
           + " Comparte el enlace para llegar a más personas.")
     return RedirectResponse(f"/perdidos/{r.id}", 303)
@@ -1990,11 +2058,11 @@ def admin_anuncio(request: Request, aid: int, accion: str):
             a.fecha_fin = date.today() + timedelta(days=cat.PLANES_ANUNCIO.get(a.plan or "semana")[1])
         elif not a.fecha_fin or a.fecha_fin < date.today():
             a.fecha_fin = date.today() + timedelta(days=30)
-        notificar(db, a.perfil_id, "anuncio", f"✅ Tu anuncio “{a.titulo}” fue aprobado y ya está visible.", "/anuncios")
+        notificar(db, a.perfil_id, "anuncio", f"✅ Tu anuncio “{a.titulo}” fue aprobado y ya está visible.", "/negocios/anuncios")
     else:
         a.estado = "rechazado"
         notificar(db, a.perfil_id, "anuncio", f"Tu anuncio “{a.titulo}” no fue aprobado. Revisa las condiciones.",
-                  "/anuncios")
+                  "/negocios/anuncios")
     db.commit()
     return RedirectResponse("/admin", 303)
 
@@ -2046,7 +2114,7 @@ def admin_lugar_eliminar(request: Request, lid: int):
 def notificaciones(request: Request):
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
-    ids = [x.id for x in u.perfiles]
+    ids = [x.id for x in u.perfiles if x.es_mascota]  # las de los negocios están en su panel de Negocios
     lista = (db.query(Notificacion).options(selectinload(Notificacion.actor), selectinload(Notificacion.perfil))
              .filter(Notificacion.perfil_id.in_(ids)).order_by(Notificacion.id.desc()).limit(100).all())
     nuevas = {n.id for n in lista if not n.leida}
@@ -2095,12 +2163,18 @@ def inicializar():
     migrar_bd.migrar()  # crea tablas nuevas y, si hace falta, respalda la base y agrega columnas
     import seed
     seed.asegurar_admin()
-    if os.getenv("PAWBOOK_DEMO", "1") != "0":
+    if os.getenv("PAWIBOOK_DEMO", "1") != "0":
         seed.cargar_demo_si_vacio()
         seed.complementar_demo()
 
 
-def iniciar_ngrok(puerto: int) -> Optional[str]:
+# Rutas del portal Negocios (negocios.py). Van al final: usan las funciones de este módulo.
+negocios.instalar(app, sys.modules[__name__])
+
+
+def iniciar_ngrok(puerto: int, variable: str = "NGROK_DOMAIN") -> Optional[str]:
+    """Abre un túnel. Pawibook Negocios con URL propia necesita un segundo dominio (NGROK_DOMAIN_NEGOCIOS), que en
+    ngrok es de pago: el plan gratis tiene un solo dominio. Sin él, Negocios queda en <enlace público>/negocios."""
     try:
         from pyngrok import conf, ngrok
     except ImportError:
@@ -2110,7 +2184,7 @@ def iniciar_ngrok(puerto: int) -> Optional[str]:
     if token:
         ngrok.set_auth_token(token)
     opciones = {}
-    dominio = os.getenv("NGROK_DOMAIN", "").strip().replace("https://", "").replace("http://", "").strip("/")
+    dominio = os.getenv(variable, "").strip().replace("https://", "").replace("http://", "").strip("/")
     if dominio:
         opciones["domain"] = dominio
     try:
@@ -2148,43 +2222,54 @@ if __name__ == "__main__":
 
     import uvicorn
 
-    parser = argparse.ArgumentParser(description="Servidor Pawbook")
+    parser = argparse.ArgumentParser(description="Servidor Pawibook")
     parser.add_argument("--ngrok", action="store_true", help="Publicar con ngrok")
     parser.add_argument("--abrir", action="store_true", help="Abrir el navegador al iniciar")
     args = parser.parse_args()
 
-    host = os.getenv("PAWBOOK_HOST", "127.0.0.1")
+    host = os.getenv("PAWIBOOK_HOST", "127.0.0.1")
     url_local = f"http://localhost:{PUERTO}"
 
     import socket
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         en_uso = s.connect_ex(("127.0.0.1", PUERTO)) == 0
     if en_uso:
-        print(f"\n  El puerto {PUERTO} ya está en uso: ¿Pawbook ya está abierto en otra ventana?")
-        print(f"  Abre {url_local} o cambia PAWBOOK_PUERTO en el archivo .env.\n")
+        print(f"\n  El puerto {PUERTO} ya está en uso: ¿Pawibook ya está abierto en otra ventana?")
+        print(f"  Abre {url_local} o cambia PAWIBOOK_PUERTO en el archivo .env.\n")
         if args.abrir:
             webbrowser.open(url_local)
         sys.exit(1)
 
     inicializar()
     enlace_tunel = iniciar_ngrok(PUERTO) if args.ngrok else None
+    enlace_negocios = None
     if enlace_tunel:
         URL_TUNEL = enlace_tunel  # los correos (recuperar contraseña) enlazan aquí
         ORIGENES_PERMITIDOS.add(enlace_tunel.rstrip("/").lower())
+        if os.getenv("NGROK_DOMAIN_NEGOCIOS", "").strip():
+            enlace_negocios = iniciar_ngrok(PUERTO, "NGROK_DOMAIN_NEGOCIOS")
+            if enlace_negocios:
+                portales.TUNEL_NEGOCIOS = enlace_negocios
+                ORIGENES_PERMITIDOS.add(enlace_negocios.rstrip("/").lower())
+            else:
+                print("   Pawibook Negocios queda en el mismo enlace, en /negocios.\n")
+    local_negocios = portales.url_negocios_configurada() or f"http://negocios.localhost:{PUERTO}"
 
-    print("\n" + "=" * 62)
-    print("  PAWBOOK - red social para mascotas")
-    print("=" * 62)
-    print(f"  Local:    {url_local}")
+    print("\n" + "=" * 70)
+    print("  PAWIBOOK - red social para mascotas")
+    print("=" * 70)
+    print(f"  Pawibook (familias)  local:   {url_local}")
+    print(f"  Pawibook Negocios    local:   {local_negocios}  (o {url_local}/negocios)")
     if enlace_tunel:
         copiado = copiar_portapapeles(enlace_tunel)
-        print(f"  Público:  {enlace_tunel}" + ("   (copiado al portapapeles)" if copiado else ""))
-        print("  Comparte el enlace público. ngrok muestra un aviso la primera vez: pulsa 'Visit Site'.")
+        print(f"  Pawibook (familias)  público: {enlace_tunel}" + ("  (copiado)" if copiado else ""))
+        print(f"  Pawibook Negocios    público: {enlace_negocios or enlace_tunel.rstrip('/') + '/negocios'}")
+        print("  ngrok muestra un aviso la primera vez: pulsa 'Visit Site'.")
     print(f"  Asistente Pawi: {'activo' if asistente.disponible() else 'sin configurar (falta OPENAI_API_KEY en .env)'}")
     print(f"  Correos (Resend): {'activo · ' + correos.remitente() if correos.configurado() else 'sin configurar (falta RESEND_API_KEY en .env)'}")
     print(f"  Enlaces en correos: {url_publica()}")
     print("  Para detener: Ctrl+C o cierra esta ventana.")
-    print("=" * 62 + "\n")
+    print("=" * 70 + "\n")
 
     if args.abrir:
         threading.Timer(1.5, webbrowser.open, [url_local]).start()

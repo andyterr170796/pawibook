@@ -1,0 +1,73 @@
+{% extends "negocios/base.html" %}
+{% block titulo %}Para veterinarias, tiendas, refugios y restaurantes{% endblock %}
+{% block contenido %}
+<section class="hero-negocios">
+  <div class="hero-texto">
+    <span class="sello-negocios">Pawibook Negocios</span>
+    <h1>Que las familias con mascotas de tu zona <em>te encuentren</em></h1>
+    <p>Crea gratis el perfil de tu veterinaria, tienda, refugio, peluquería o restaurante pet friendly. Aparece en el mapa, publica novedades para tus seguidores y promociónate con anuncios.</p>
+    <div class="fila envolver" style="gap:10px;margin-top:22px">
+      {% if usuario %}
+      <a class="btn btn-verde" href="{{ rp('/perfil/nuevo') }}">{{ icono('mas', 18) }} Crear el perfil de mi negocio</a>
+      {% else %}
+      <a class="btn btn-verde" href="{{ rp('/registro') }}">Registrar mi negocio gratis</a>
+      <a class="btn btn-portal" href="{{ rp('/login') }}">Ya tengo cuenta</a>
+      {% endif %}
+    </div>
+    {% if hay_demo and not usuario %}
+    <form method="post" action="{{ rp('/login/demo') }}" style="margin-top:12px">
+      <button class="btn btn-chico btn-portal" type="submit">{{ icono('barras', 16) }} Ver el panel de un negocio demo</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="hero-cifras" aria-label="Pawibook en cifras">
+    <div><b>{{ n_mascotas }}</b><span>mascotas en Pawibook</span></div>
+    <div><b>{{ n_negocios }}</b><span>negocios y refugios</span></div>
+    <div><b>Gratis</b><span>crear tu perfil</span></div>
+  </div>
+</section>
+
+<section class="seccion-landing">
+  <h2>Para quién es</h2>
+  <div class="chips chips-grandes">
+    {% for clave, (nombre, emoji) in cat.CATEGORIAS_ENTIDAD.items() %}{% if clave != 'otro' %}<span class="chip">{{ emoji }} {{ nombre }}</span>{% endif %}{% endfor %}
+  </div>
+</section>
+
+<section class="seccion-landing">
+  <h2>Lo que obtienes</h2>
+  <div class="grid-beneficios">
+    <div class="card card-pad"><div class="emoji-grande">🗺️</div><h3>En el mapa y en las búsquedas</h3><p class="suave">Las familias te ven en el mapa de Pawibook y al buscar por categoría o distrito, con tu horario y cómo llegar.</p></div>
+    <div class="card card-pad"><div class="emoji-grande">📣</div><h3>Publica para tus seguidores</h3><p class="suave">Promociones, campañas y novedades llegan al inicio de quienes siguen a tu negocio. Responde sus comentarios.</p></div>
+    <div class="card card-pad"><div class="emoji-grande">📊</div><h3>Panel con estadísticas</h3><p class="suave">Seguidores, nuevos en los últimos 30 días, me gusta, comentarios, vistas y clics de tus anuncios.</p></div>
+    <div class="card card-pad"><div class="emoji-grande">✅</div><h3>Perfil verificado</h3><p class="suave">El equipo de Pawibook verifica a los negocios reales: más confianza para las familias.</p></div>
+    <div class="card card-pad"><div class="emoji-grande">🍽️</div><h3>Sello pet friendly</h3><p class="suave">Restaurantes y cafés aparecen en la guía pet friendly con lo que ofrecen: terraza, agua, menú para mascotas.</p></div>
+    <div class="card card-pad"><div class="emoji-grande">💚</div><h3>Gratis para refugios</h3><p class="suave">Centros de adopción y caridades anuncian gratis; las campañas gratuitas de vacunación o esterilización, también.</p></div>
+  </div>
+</section>
+
+<section class="seccion-landing">
+  <h2>Anuncios patrocinados</h2>
+  <p class="suave">Aparecen como “Patrocinado” en el inicio de las familias. Se publican cuando el equipo los revisa; el pago se coordina directamente.</p>
+  <div class="grid-planes">
+    {% for clave, (nombre, dias, precio) in cat.PLANES_ANUNCIO.items() %}
+    <div class="card plan"><span class="tenue">{{ dias }} días</span><b>{{ nombre }}</b><div class="precio">S/ {{ precio }}</div></div>
+    {% endfor %}
+    <div class="card plan plan-gratis"><span class="tenue">Refugios y campañas</span><b>Solidario</b><div class="precio">Gratis</div></div>
+  </div>
+</section>
+
+<section class="seccion-landing">
+  <h2>Cómo empezar</h2>
+  <ol class="pasos">
+    <li><b>Crea tu cuenta</b><span>Es la misma cuenta de Pawibook: si ya la tienes, solo inicia sesión.</span></li>
+    <li><b>Completa el perfil</b><span>Logo, dirección, horario, teléfono y ubicación en el mapa.</span></li>
+    <li><b>Publica y anúnciate</b><span>Comparte novedades y, si quieres, lanza un anuncio.</span></li>
+  </ol>
+  <div class="fila envolver" style="gap:10px">
+    {% if usuario %}<a class="btn btn-primario" href="{{ rp('/perfil/nuevo') }}">Crear el perfil de mi negocio</a>
+    {% else %}<a class="btn btn-primario" href="{{ rp('/registro') }}">Registrar mi negocio gratis</a>{% endif %}
+    <a class="btn btn-fantasma" href="{{ ir('personas', '/') }}">{{ icono('huella', 16) }} ¿Buscas Pawibook para tu mascota?</a>
+  </div>
+</section>
+{% endblock %}

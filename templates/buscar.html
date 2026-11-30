@@ -63,7 +63,7 @@
     <button class="btn btn-primario" type="submit">{{ icono('buscar', 18) }} Buscar</button>
   </div>
   {% if sin_ubicacion and f.cerca and f.cerca != 'distrito' %}
-  <div class="alerta alerta-ambar mt" style="margin-bottom:0">Para buscar por distancia, agrega la ubicación de {{ perfil.nombre }} en <a href="/perfil/{{ perfil.id }}/editar">su perfil</a>.</div>
+  <div class="alerta alerta-arena mt" style="margin-bottom:0">Para buscar por distancia, agrega la ubicación de {{ perfil.nombre }} en <a href="/perfil/{{ perfil.id }}/editar">su perfil</a>.</div>
   {% endif %}
 </form>
 

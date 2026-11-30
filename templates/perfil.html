@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block titulo %}{{ pf.nombre }}{% endblock %}
-{% block og_titulo %}{{ pf.nombre }} en Pawbook{% endblock %}
+{% block og_titulo %}{{ pf.nombre }} en Pawibook{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block head %}
 {% if pf.es_entidad and pf.lat is not none %}
@@ -15,7 +15,9 @@
   <div class="perfil-cabecera">
     {{ avatar(pf, 128, 'avatar-grande') }}
     <div class="perfil-botones">
-      {% if es_mio %}
+      {% if es_mio and pf.es_entidad %}
+        <a class="btn btn-verde btn-chico" href="{{ ir('negocios', '/perfil/' ~ pf.id ~ '/editar') }}">{{ icono('megafono', 16) }} Gestionar en Pawibook Negocios</a>
+      {% elif es_mio %}
         <a class="btn btn-secundario btn-chico" href="/perfil/{{ pf.id }}/editar">{{ icono('editar', 16) }} Editar perfil</a>
         {% if pf.es_mascota and not aviso_perdido %}
         <a class="btn btn-fantasma btn-chico" href="/perdidos/nuevo?tipo=perdido&mascota={{ pf.id }}" title="Publicar un aviso de mascota perdida">{{ icono('alerta', 16) }} Reportar pérdida</a>
@@ -36,7 +38,7 @@
     <div class="perfil-nombre">
       <h1>{{ pf.nombre }}</h1>
       {{ m.verificado(pf, 22) }}
-      {% if pf.es_mascota and pf.busca_pareja %}<span class="chip chip-rosa">💞 Busca pareja</span>{% endif %}
+      {% if pf.es_mascota and pf.busca_pareja %}<span class="chip chip-verde">💚 Busca pareja</span>{% endif %}
     </div>
     <div class="perfil-handle">@{{ pf.handle }}</div>
 
@@ -54,7 +56,7 @@
     </div>
 
     {% if pf.es_mascota and pf.lista_tags %}
-    <div class="chips">{% for t in pf.lista_tags %}<a class="chip chip-ambar" href="/buscar?q=%23{{ t|urlencode }}&tipo=mascota">#{{ t }}</a>{% endfor %}</div>
+    <div class="chips">{% for t in pf.lista_tags %}<a class="chip chip-verde" href="/buscar?q=%23{{ t|urlencode }}&tipo=mascota">#{{ t }}</a>{% endfor %}</div>
     {% endif %}
 
     <div class="perfil-stats">

@@ -1,4 +1,4 @@
-"""Catálogos y constantes de Pawbook (editar aquí para cambiar opciones de la web)."""
+"""Catálogos y constantes de Pawibook (editar aquí para cambiar opciones de la web)."""
 
 ESPECIES = {
     "perro": ("Perro", "🐶"),
@@ -75,7 +75,7 @@ CAPAS_MAPA = {
     "servicios": ("Otros servicios", "⭐", "#0B7285"),
     "petfriendly": ("Restaurantes pet friendly", "🍽️", "#C2255C"),
     "perdidos": ("Perdidos y encontrados", "🚨", "#D9480F"),
-    "amigos": ("Amigos cerca", "🐾", "#023E90"),
+    "amigos": ("Amigos cerca", "🐾", "#013A6F"),
 }
 
 CATEGORIA_A_CAPA = {
@@ -110,7 +110,7 @@ RADIO_COINCIDENCIA_KM = 5
 
 TIPOS_EVENTO = {
     "veterinaria": ("Cita veterinaria", "🩺", "#E5484D"),
-    "vacuna": ("Vacunación", "💉", "#023E90"),
+    "vacuna": ("Vacunación", "💉", "#013A6F"),
     "desparasitacion": ("Desparasitación", "💊", "#0B7285"),
     "grooming": ("Baño / grooming", "🛁", "#8E44AD"),
     "medicamento": ("Medicamento", "⏰", "#D9480F"),

@@ -11,7 +11,21 @@ permissions:
 
 jobs:
   pruebas:
+    name: Pruebas (${{ matrix.base }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        base: [sqlite, postgresql]   # SQLite como en tu PC; PostgreSQL 16 como en Azure
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: pruebas
+          POSTGRES_DB: pruebas
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - name: Descargar el código
         uses: actions/checkout@v4
@@ -26,4 +40,21 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Correr las pruebas
+        env:
+          PAWIBOOK_PRUEBAS_PG: ${{ matrix.base == 'postgresql' && 'postgresql+psycopg://postgres:pruebas@localhost:5432/pruebas' || '' }}
         run: python -m unittest discover -s pruebas -v
+
+  imagen:
+    name: Imagen Docker (la misma que va a Azure)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Construir la imagen
+        run: docker build -t pawibook:ci .
+
+      - name: Comprobar que no arranca sin configuración y que no lleva secretos
+        run: |
+          if docker run --rm pawibook:ci; then echo "Arrancó sin configuración"; exit 1; fi
+          docker run --rm --entrypoint sh pawibook:ci -c 'test ! -e /app/.env && test ! -e /app/pruebas && test "$TZ" = America/Lima'

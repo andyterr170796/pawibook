@@ -1,7 +1,7 @@
-"""Pruebas de seguridad de Pawbook (mismo enfoque que la auditoría de la Suite Zoria).
+"""Pruebas de seguridad de Pawibook (mismo enfoque que la auditoría de la Suite Zoria).
 
 Cada prueba reproduce un ataque o un descuido concreto contra una base SQLite temporal (sin puertos,
-sin tocar pawbook.db, sin enviar correos reales) y comprueba que se rechaza.
+sin tocar pawibook.db, sin enviar correos reales) y comprueba que se rechaza.
 
 Ejecutar desde la carpeta del proyecto:   python -m unittest discover -s pruebas -v
 """
@@ -10,8 +10,6 @@ import io
 import json
 import os
 import sqlite3
-import sys
-import tempfile
 import unittest
 from contextlib import closing
 from datetime import datetime, timedelta
@@ -20,25 +18,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-RAIZ = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(RAIZ))
-_temporal = tempfile.TemporaryDirectory(prefix="pawbook-seguridad-", ignore_cleanup_errors=True)
-CARPETA = Path(_temporal.name)
-# Todo antes de importar la app: cargar_env() no pisa valores ya definidos.
-os.environ.update({
-    "PAWBOOK_DB": str(CARPETA / "prueba.db"),
-    "PAWBOOK_UPLOADS": str(CARPETA / "uploads"),
-    "PAWBOOK_LOGS": str(CARPETA / "logs"),
-    "PAWBOOK_SECRET_KEY": "clave-de-pruebas-" + "x" * 40,
-    "PAWBOOK_DEMO": "0",
-    "PAWBOOK_MAX_SUBIDA_MB": "1",
-    "PAWBOOK_URL_PUBLICA": "",
-    "PAWBOOK_ORIGENES": "",
-    "OPENAI_API_KEY": "",
-    "RESEND_API_KEY": "",
-    "RESEND_FROM": "",
-    "RESEND_REPLY_TO": "",
-})
+from entorno import CARPETA, ajustar_secuencias  # antes que la app: base, fotos y registros temporales
 
 from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -48,6 +28,7 @@ from starlette.routing import Route  # noqa: E402
 
 import correos  # noqa: E402
 import main  # noqa: E402
+import models  # noqa: E402
 import migrar_bd  # noqa: E402
 import seguridad  # noqa: E402
 import utilidades  # noqa: E402
@@ -75,6 +56,7 @@ class PruebasSeguridad(unittest.TestCase):
                 Perfil(id=3, usuario_id=3, tipo="mascota", handle="demo", nombre="Demo", especie="gato"),
             ])
             db.commit()
+        ajustar_secuencias()
         self.cliente = TestClient(main.app)
         self.correos = []
         self._parches = [
@@ -119,7 +101,7 @@ class PruebasSeguridad(unittest.TestCase):
         with TestClient(main.app, base_url="https://testserver") as seguro:
             r = seguro.post("/login", data={"email": "ana@gmail.com", "password": CLAVE}, follow_redirects=False)
             cookie = r.headers["set-cookie"].lower()
-            self.assertIn("pawbook_sesion=", cookie)
+            self.assertIn("pawibook_sesion=", cookie)
             self.assertIn("secure", cookie)
             self.assertIn("httponly", cookie)
             self.assertIn("samesite=lax", cookie)
@@ -127,7 +109,7 @@ class PruebasSeguridad(unittest.TestCase):
         self.assertNotIn("secure", r.headers["set-cookie"].lower(), "en http://localhost la cookie debe funcionar")
 
     def test_clave_de_sesion_corta_se_rechaza(self):
-        with patch.dict(os.environ, {"PAWBOOK_SECRET_KEY": "corta"}):
+        with patch.dict(os.environ, {"PAWIBOOK_SECRET_KEY": "corta"}):
             with self.assertRaises(RuntimeError):
                 utilidades.obtener_secret_key()
 
@@ -310,9 +292,9 @@ class PruebasSeguridad(unittest.TestCase):
     def test_enlace_de_recuperacion_no_usa_la_cabecera_host(self):
         enlace = self._pedir_enlace(headers={"Host": "sitio-malicioso.example"})
         self.assertTrue(enlace.startswith(f"http://localhost:{main.PUERTO}/restablecer?token="), enlace)
-        with patch.dict(os.environ, {"PAWBOOK_URL_PUBLICA": "https://pawbook.example/"}):
+        with patch.dict(os.environ, {"PAWIBOOK_URL_PUBLICA": "https://pawibook.example/"}):
             enlace = self._pedir_enlace()
-        self.assertTrue(enlace.startswith("https://pawbook.example/restablecer?token="), enlace)
+        self.assertTrue(enlace.startswith("https://pawibook.example/restablecer?token="), enlace)
 
     def test_pedir_un_enlace_nuevo_anula_el_anterior(self):
         primero = parse_qs(urlsplit(self._pedir_enlace()).query)["token"][0]
@@ -341,7 +323,7 @@ class PruebasSeguridad(unittest.TestCase):
     # ------------------------------------------------------------ correos (Resend)
     def test_no_se_envia_a_dominios_ficticios(self):
         with patch("urllib.request.urlopen") as red:
-            for email in ["vecinos@pawbook.demo", "admin@pawbook.local", main.DEMO_EMAIL, "a@example.com", "sin-arroba"]:
+            for email in ["vecinos@pawibook.demo", "admin@pawibook.local", main.DEMO_EMAIL, "a@example.com", "sin-arroba"]:
                 self.assertEqual(correos.enviar(email, "x", "<p>x</p>", "x"), correos.OMITIDO, email)
         red.assert_not_called()
         self.assertTrue(correos.es_destino_entregable("persona@gmail.com"))
@@ -359,22 +341,37 @@ class PruebasSeguridad(unittest.TestCase):
             def __exit__(self, *a):
                 return False
 
-        with patch.dict(os.environ, {"RESEND_API_KEY": "re_prueba", "RESEND_FROM": "Pawbook <hola@pawbook.example>",
-                                     "RESEND_REPLY_TO": "soporte@pawbook.example"}), \
+        with patch.dict(os.environ, {"RESEND_API_KEY": "re_prueba", "RESEND_FROM": "Pawibook <hola@pawibook.example>",
+                                     "RESEND_REPLY_TO": "soporte@pawibook.example"}), \
                 patch("urllib.request.urlopen", return_value=Respuesta(b'{"id":"1"}')) as red:
-            asunto, html_cuerpo, texto = correos.correo_recuperacion("Ana <b>", "https://pawbook.example/x", 60,
-                                                                     "https://pawbook.example")
+            asunto, html_cuerpo, texto = correos.correo_recuperacion("Ana <b>", "https://pawibook.example/x", 60,
+                                                                     "https://pawibook.example")
             self.assertEqual(correos.enviar("persona@gmail.com", asunto, html_cuerpo, texto), correos.ENVIADO)
         peticion = red.call_args[0][0]
         self.assertEqual(peticion.full_url, "https://api.resend.com/emails")
         self.assertEqual(peticion.get_header("Authorization"), "Bearer re_prueba")
         cuerpo = json.loads(peticion.data)
-        self.assertEqual(cuerpo["from"], "Pawbook <hola@pawbook.example>")
+        self.assertEqual(cuerpo["from"], "Pawibook <hola@pawibook.example>")
         self.assertEqual(cuerpo["to"], ["persona@gmail.com"])
-        self.assertEqual(cuerpo["reply_to"], "soporte@pawbook.example")
+        self.assertEqual(cuerpo["reply_to"], "soporte@pawibook.example")
         self.assertIn("Restablece", cuerpo["subject"])
         self.assertIn("Ana &lt;b&gt;", cuerpo["html"], "los datos del usuario se escapan en el HTML")
-        self.assertIn("https://pawbook.example/x", cuerpo["text"])
+        self.assertIn("https://pawibook.example/x", cuerpo["text"])
+        self.assertIn("Pawibook", cuerpo["html"])
+        self.assertIn(f"cid:{correos.ID_LOGO}", cuerpo["html"])
+        adjunto = cuerpo["attachments"][0]
+        self.assertEqual(adjunto["content_id"], correos.ID_LOGO, "la huella va incrustada en el correo")
+        self.assertTrue(adjunto["content"])
+
+    def test_correo_de_prueba_con_remitente_de_pruebas(self):
+        with patch.dict(os.environ, {"RESEND_API_KEY": "re_prueba",
+                                     "RESEND_FROM": "Pawibook <notificaciones@pawibook.com>"}), \
+                patch.object(correos, "enviar", return_value=correos.ENVIADO) as enviar:
+            correos.enviar_prueba("persona@gmail.com", usar_remitente_de_pruebas=True)
+        self.assertEqual(enviar.call_args.kwargs["remitente_forzado"], correos.REMITENTE_PRUEBAS)
+        asunto, html_cuerpo, texto = correos.correo_prueba()
+        self.assertIn("Pawibook", asunto)
+        self.assertNotIn("Pawbook", html_cuerpo + texto)
 
     # ------------------------------------------------------------ Pawi
     def test_limite_de_mensajes_a_pawi(self):
@@ -458,13 +455,12 @@ class PruebasSeguridad(unittest.TestCase):
                              "un cuerpo por partes dentro del tope llega completo")
 
     # ------------------------------------------------------------ migración
+    @unittest.skipUnless(models.ES_SQLITE, "usa sqlite3 directamente; en PostgreSQL la estructura la crea create_all")
     def test_migracion_de_una_base_antigua(self):
         engine.dispose()
-        with closing(sqlite3.connect(os.environ["PAWBOOK_DB"])) as con:
+        with closing(sqlite3.connect(os.environ["PAWIBOOK_DB"])) as con:
             con.execute("ALTER TABLE usuarios DROP COLUMN version_sesion")
             con.execute("DROP TABLE tokens_recuperacion")
-            con.execute("UPDATE usuarios SET password_hash = ? WHERE email = ?",
-                        (utilidades.hash_password(migrar_bd.PASSWORD_DEMO_ANTIGUA), main.DEMO_EMAIL))
             con.commit()
         self.assertTrue(migrar_bd.pendientes())
         respaldos_antes = set(CARPETA.glob("prueba.db-respaldo-*"))
@@ -472,10 +468,10 @@ class PruebasSeguridad(unittest.TestCase):
         self.assertFalse(migrar_bd.pendientes())
         self.assertEqual(len(set(CARPETA.glob("prueba.db-respaldo-*")) - respaldos_antes), 1, "respalda antes")
         with SessionLocal() as db:
-            demo = db.query(Usuario).filter(Usuario.email == main.DEMO_EMAIL).one()
-            self.assertFalse(utilidades.verificar_password(migrar_bd.PASSWORD_DEMO_ANTIGUA, demo.password_hash))
+            self.assertEqual(db.get(Usuario, 1).version_sesion, 0)
             self.assertTrue(utilidades.verificar_password(CLAVE, db.get(Usuario, 1).password_hash),
-                            "las cuentas reales no se tocan")
+                            "los datos no se tocan")
+            self.assertEqual(db.query(TokenRecuperacion).count(), 0, "la tabla nueva existe")
         self.assertFalse(migrar_bd.migrar(silencioso=True), "una segunda vez no hace nada")
 
 

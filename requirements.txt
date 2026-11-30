@@ -9,5 +9,7 @@ itsdangerous>=2.2.0
 pillow>=10.3.0
 openai>=1.66.0
 pyngrok>=7.0.0
+# PostgreSQL (Azure). En tu PC no hace falta: sin PAWIBOOK_DATABASE_URL se usa SQLite.
+psycopg[binary]>=3.2.0
 # Solo para las pruebas (python -m unittest)
 httpx>=0.27.0

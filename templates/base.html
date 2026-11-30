@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Inicio{% endblock %} · Pawbook</title>
-  <meta name="description" content="Pawbook: la red social para mascotas. Perfiles, amigos, calendario de vacunas, mapa de veterinarias y parques.">
-  <meta name="theme-color" content="#023E90">
-  <meta property="og:title" content="{% block og_titulo %}Pawbook · la red social de tu mascota{% endblock %}">
-  <meta property="og:image" content="{{ request.base_url }}{% block og_imagen %}static/img/logo.png{% endblock %}">
+  <title>{% block titulo %}Inicio{% endblock %} · Pawibook</title>
+  <meta name="description" content="Pawibook: la red social para mascotas. Perfiles, amigos, calendario de vacunas, mapa de veterinarias y parques.">
+  <meta name="theme-color" content="#F8F5EC">
+  <meta property="og:title" content="{% block og_titulo %}Pawibook · la red social de tu mascota{% endblock %}">
+  <meta property="og:image" content="{{ request.base_url }}{% block og_imagen %}static/img/compartir.png{% endblock %}">
   <link rel="icon" href="/static/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="/static/img/icono.png">
   <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawbook.css?v=3">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=5">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -24,10 +24,10 @@
 {% if usuario %}
 <header class="topbar">
   <div class="topbar-in">
-    <a class="marca" href="/" aria-label="Pawbook, ir al inicio"><img src="/static/img/logo.png" alt="Pawbook" width="138" height="40"></a>
+    <a class="marca" href="/" aria-label="Pawibook, ir al inicio"><img src="/static/img/logo.png" alt="Pawibook" width="144" height="40"></a>
     <form class="buscador" action="/buscar" method="get" role="search">
       {{ icono('buscar', 18) }}
-      <input type="search" name="q" placeholder="Busca mascotas, razas, veterinarias…" aria-label="Buscar en Pawbook">
+      <input type="search" name="q" placeholder="Busca mascotas, razas, veterinarias…" aria-label="Buscar en Pawibook">
       <input type="hidden" name="tipo" value="todos">
     </form>
     <div class="acciones-top">
@@ -42,28 +42,29 @@
           {{ avatar(perfil, 34) }}<span class="nombre">{{ perfil.nombre }}</span>{{ icono('abajo', 16) }}
         </button>
         <div class="menu oculto">
-          <div class="menu-titulo">Usar Pawbook como</div>
+          <div class="menu-titulo">Usar Pawibook como</div>
           {% for pf in mis_perfiles %}
           <form method="post" action="/perfil/activar/{{ pf.id }}">
             <button class="menu-item {% if pf.id == perfil.id %}actual{% endif %}">
               {{ avatar(pf, 36) }}
               <span><b>{{ pf.nombre }}</b><small>{{ m.tipo_corto(pf) }}</small></span>
-              {% if pf.id == perfil.id %}<span style="margin-left:auto;color:var(--ambar-600)">{{ icono('check', 18) }}</span>{% endif %}
+              {% if pf.id == perfil.id %}<span style="margin-left:auto;color:var(--verde-oscuro)">{{ icono('check', 18) }}</span>{% endif %}
             </button>
           </form>
           {% endfor %}
-          <a class="menu-item" href="/perfil/nuevo">{{ icono('mas', 18) }} Crear otro perfil</a>
+          <a class="menu-item" href="/perfil/nuevo?tipo=mascota">{{ icono('mas', 18) }} Agregar otra mascota</a>
           <hr>
           <a class="menu-item" href="/p/{{ perfil.handle }}">{{ icono('usuario', 18) }} Ver mi perfil</a>
           <a class="menu-item" href="/perfil/{{ perfil.id }}/editar">{{ icono('editar', 18) }} Editar perfil</a>
           <a class="menu-item" href="/mis-perfiles">{{ icono('cambiar', 18) }} Mis perfiles</a>
+          <a class="menu-item item-negocios" href="{{ ir('negocios', '/') }}">{{ icono('megafono', 18) }}
+            <span><b>Pawibook Negocios</b><small>{% if mis_negocios %}{{ mis_negocios|length }} negocio{{ '' if mis_negocios|length == 1 else 's' }} · panel y anuncios{% else %}¿Tienes un negocio? Regístralo{% endif %}</small></span></a>
           <div class="solo-movil">
             <hr>
             <div class="menu-titulo">Explorar</div>
             <a class="menu-item" href="/perdidos">{{ icono('alerta', 18) }} Perdidos y encontrados</a>
             <a class="menu-item" href="/pet-friendly">{{ icono('cubiertos', 18) }} Restaurantes pet friendly</a>
             {% if perfil.es_mascota %}<a class="menu-item" href="/pareja">{{ icono('corazon', 18) }} Pareja</a>{% endif %}
-            <a class="menu-item" href="/anuncios">{{ icono('megafono', 18) }} Anuncios</a>
           </div>
           {% if usuario.es_admin %}<a class="menu-item" href="/admin">{{ icono('escudo', 18) }} Administración</a>{% endif %}
           <hr>
@@ -74,6 +75,7 @@
         </div>
       </div>
       {% else %}
+      {% if mis_negocios %}<a class="btn btn-verde btn-chico" href="{{ ir('negocios', '/') }}">{{ icono('megafono', 16) }} Mis negocios</a>{% endif %}
       <a class="btn btn-fantasma btn-chico" href="/cuenta">{{ icono('escudo', 16) }} Mi cuenta</a>
       <form method="post" action="/logout" class="form-en-linea">
         <button class="btn btn-fantasma btn-chico" type="submit">{{ icono('salir', 16) }} Salir</button>
@@ -103,24 +105,28 @@
       {{ m.nav('/perdidos', 'alerta', 'Perdidos') }}
       {{ m.nav('/notificaciones', 'campana', 'Notificaciones', notif_sin_leer) }}
       <div class="sep"></div>
-      {{ m.nav('/anuncios', 'megafono', 'Anuncios') }}
       <a href="#" data-abrir-pawi>{{ icono('chispas', 20) }} Pregúntale a Pawi</a>
       {{ m.nav('/mis-perfiles', 'cambiar', 'Mis perfiles') }}
       {% if usuario.es_admin %}{{ m.nav('/admin', 'escudo', 'Administración', pendientes_admin) }}{% endif %}
     </nav>
-    <p class="pie-pagina">Pawbook · {{ hoy.year }}</p>
+    <a class="card enlace-negocios" href="{{ ir('negocios', '/') }}">
+      {{ icono('megafono', 20) }}
+      <span><b>Pawibook Negocios</b><small>{% if mis_negocios %}Gestiona {{ mis_negocios[0].nombre if mis_negocios|length == 1 else 'tus negocios' }}{% else %}¿Tienes una veterinaria, tienda o refugio?{% endif %}</small></span>
+    </a>
+    <p class="pie-pagina">Pawibook · {{ hoy.year }}</p>
   </aside>
 {% else %}
 <header class="topbar">
   <div class="topbar-in" style="grid-template-columns:auto 1fr auto">
-    <a class="marca" href="/"><img src="/static/img/logo.png" alt="Pawbook" width="138" height="40"></a>
+    <a class="marca" href="/"><img src="/static/img/logo.png" alt="Pawibook" width="144" height="40"></a>
     <nav class="nav-publica" aria-label="Páginas públicas">
       <a href="/perdidos" class="{% if ruta.startswith('/perdidos') %}activo{% endif %}">{{ icono('alerta', 18) }}<span>Perdidos</span></a>
       <a href="/pet-friendly" class="{% if ruta == '/pet-friendly' %}activo{% endif %}">{{ icono('cubiertos', 18) }}<span>Pet friendly</span></a>
+      <a href="{{ ir('negocios', '/') }}">{{ icono('megafono', 18) }}<span>Negocios</span></a>
     </nav>
     <div class="acciones-top">
       <a class="btn btn-fantasma btn-chico" href="/login?next={{ ruta }}">Iniciar sesión</a>
-      <a class="btn btn-ambar btn-chico" href="/registro">Crear cuenta</a>
+      <a class="btn btn-verde btn-chico" href="/registro">Crear cuenta</a>
     </div>
   </div>
 </header>
@@ -149,13 +155,13 @@
 <section id="pawi-panel" class="pawi-panel oculto" aria-label="Asistente Pawi">
   <div class="pawi-cabecera">
     <img src="/static/img/icono.png" alt="" width="42" height="42">
-    <div><b>Pawi</b><small>{% if asistente_activo %}Tu asistente de Pawbook{% else %}Sin configurar{% endif %}</small></div>
+    <div><b>Pawi</b><small>{% if asistente_activo %}Tu asistente de Pawibook{% else %}Sin configurar{% endif %}</small></div>
     <button class="btn-icono" type="button" data-limpiar-pawi title="Nueva conversación" aria-label="Nueva conversación">{{ icono('cambiar', 18) }}</button>
     <button class="btn-icono" type="button" data-cerrar-pawi title="Cerrar" aria-label="Cerrar asistente" style="margin-left:0">{{ icono('cerrar', 20) }}</button>
   </div>
   <div class="pawi-mensajes" aria-live="polite">
     <div class="msg-pawi msg" style="max-width:100%" data-fijo>
-      <p>¡Hola! Soy <b>Pawi</b> 🐾 Puedo darte consejos de cuidado, encontrar veterinarias, tiendas o parques en Pawbook y agendar citas o vacunas en tu calendario.</p>
+      <p>¡Hola! Soy <b>Pawi</b> 🐾 Puedo darte consejos de cuidado, encontrar veterinarias, tiendas o parques en Pawibook y agendar citas o vacunas en tu calendario.</p>
     </div>
     <div class="pawi-sugerencias">
       <button type="button">¿Cada cuánto debo vacunar a mi perro?</button>
@@ -187,7 +193,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawbook.js?v=3"></script>
+<script src="/static/js/pawibook.js?v=3"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

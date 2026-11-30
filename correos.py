@@ -1,37 +1,54 @@
-"""Correos de Pawbook enviados con Resend (https://resend.com), igual que en la Suite Zoria.
+"""Correos de Pawibook enviados con Resend (https://resend.com).
 
 Configuración en .env:
-    RESEND_API_KEY=re_...                      (secreto: nunca va al código ni a Git)
-    RESEND_FROM=Pawbook <notificaciones@tu-dominio.com>   (dominio verificado en Resend)
-    RESEND_REPLY_TO=soporte@tu-dominio.com     (opcional: a dónde llegan las respuestas)
+    RESEND_API_KEY=re_...                                  (secreto: nunca va al código ni a Git)
+    RESEND_FROM=Pawibook <notificaciones@pawibook.com>     (pawibook.com verificado en Resend)
+    RESEND_REPLY_TO=hola@pawibook.com                      (opcional: a dónde llegan las respuestas)
 
-Sin dominio verificado, Resend solo entrega desde onboarding@resend.dev y únicamente al correo
-dueño de la cuenta de Resend (sirve para probar).
+Mientras pawibook.com no esté verificado en Resend, se puede probar con el remitente de pruebas
+onboarding@resend.dev, que solo entrega al correo dueño de la cuenta de Resend:
+    python correos.py tu@correo.com --pruebas
 
 Los correos se envían en un hilo aparte: la página responde enseguida y, en "olvidé mi contraseña",
 el tiempo de respuesta no delata si el correo está registrado.
 """
+import base64
 import html
 import json
 import os
 import threading
 import urllib.error
 import urllib.request
+from datetime import datetime
 from typing import Optional
 
 import seguridad
 
 API_RESEND = "https://api.resend.com/emails"
-REMITENTE_PRUEBAS = "Pawbook <onboarding@resend.dev>"
+REMITENTE_PRUEBAS = "Pawibook <onboarding@resend.dev>"
+SITIO_WEB = "pawibook.com"
 
 # Dominios de cuentas ficticias (demo, admin local, ejemplos): enviarles correos solo genera rebotes y
 # daña la reputación del remitente en Resend.
-DOMINIOS_SIN_ENVIO = {"pawbook.demo", "pawbook.local", "pawbook.pe", "example.com", "example.org",
-                      "example.net", "localhost"}
+DOMINIOS_SIN_ENVIO = {"example.com", "example.org", "example.net", "localhost"}
 SUFIJOS_SIN_ENVIO = (".local", ".demo", ".test", ".invalid", ".example", ".localhost")
 
 # Estados que devuelve enviar()
 ENVIADO, NO_CONFIGURADO, OMITIDO, FALLIDO = "ENVIADO", "NO_CONFIGURADO", "OMITIDO", "FALLIDO"
+
+# Colores de la marca (los mismos de :root en static/css/pawibook.css)
+AZUL, AZUL_900, AZUL_100 = "#013A6F", "#172B53", "#D7E0EC"
+VERDE, VERDE_50 = "#87AD56", "#EEF3E2"
+CREMA, CREMA_2 = "#F8F5EC", "#FAF8F1"
+ARENA, ARENA_50, ARENA_TEXTO = "#E6D39E", "#F8F0D6", "#6B5418"
+TEXTO, TEXTO_2, TEXTO_3, BORDE = "#1B2A42", "#4E5A6B", "#667180", "#E9E4D7"
+FUENTE = "'Nunito','Segoe UI',Arial,Helvetica,sans-serif"
+FUENTE_TITULO = "'Fredoka','Arial Rounded MT Bold','Segoe UI',Arial,Helvetica,sans-serif"
+
+# La huella del logo viaja dentro del correo (imagen en línea, cid:) y no depende de que el sitio esté publicado.
+ID_LOGO = "pawibook-logo"
+RUTA_LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "img", "correo-icono.png")
+_logo_b64 = None
 
 
 def _clave() -> str:
@@ -54,7 +71,18 @@ def es_destino_entregable(email: str) -> bool:
     return bool(dominio) and dominio not in DOMINIOS_SIN_ENVIO and not dominio.endswith(SUFIJOS_SIN_ENVIO)
 
 
-def enviar(destino: str, asunto: str, html_cuerpo: str, texto: str) -> str:
+def _logo_base64() -> Optional[str]:
+    global _logo_b64
+    if _logo_b64 is None:
+        try:
+            with open(RUTA_LOGO, "rb") as f:
+                _logo_b64 = base64.b64encode(f.read()).decode("ascii")
+        except OSError:
+            _logo_b64 = ""
+    return _logo_b64 or None
+
+
+def enviar(destino: str, asunto: str, html_cuerpo: str, texto: str, remitente_forzado: Optional[str] = None) -> str:
     """Envía un correo con Resend. No lanza excepciones: devuelve el estado y lo registra."""
     if not es_destino_entregable(destino):
         seguridad.registrar("correo_omitido", destino=seguridad.ocultar_email(destino), asunto=asunto)
@@ -62,14 +90,18 @@ def enviar(destino: str, asunto: str, html_cuerpo: str, texto: str) -> str:
     if not configurado():
         seguridad.registrar("correo_no_configurado", destino=seguridad.ocultar_email(destino), asunto=asunto)
         return NO_CONFIGURADO
-    datos = {"from": remitente(), "to": [destino], "subject": asunto, "html": html_cuerpo, "text": texto}
+    datos = {"from": remitente_forzado or remitente(), "to": [destino], "subject": asunto,
+             "html": html_cuerpo, "text": texto}
     responder_a = os.getenv("RESEND_REPLY_TO", "").strip()
     if responder_a:
         datos["reply_to"] = responder_a
+    logo = _logo_base64()
+    if logo and f"cid:{ID_LOGO}" in html_cuerpo:
+        datos["attachments"] = [{"content": logo, "filename": "pawibook.png", "content_id": ID_LOGO}]
     peticion = urllib.request.Request(
         API_RESEND, data=json.dumps(datos).encode("utf-8"), method="POST",
         headers={"Authorization": f"Bearer {_clave()}", "Content-Type": "application/json",
-                 "User-Agent": "Pawbook/1.0"},
+                 "User-Agent": "Pawibook/1.0"},
     )
     try:
         with urllib.request.urlopen(peticion, timeout=15) as r:
@@ -92,95 +124,252 @@ def enviar_en_segundo_plano(destino: str, asunto: str, html_cuerpo: str, texto: 
     threading.Thread(target=enviar, args=(destino, asunto, html_cuerpo, texto), daemon=True).start()
 
 
-# =================================================================== plantillas
+# =================================================================== diseño
 
-def _plantilla(titulo: str, cuerpo_html: str, url_base: str) -> str:
-    """Marco común: cabecera con los colores del logo y pie de correo de servicio."""
-    inicio = html.escape(url_base or "")
+def _plantilla(titulo: str, cuerpo_html: str, url_base: str = "", subtitulo: str = "", preencabezado: str = "") -> str:
+    """Marco común de todos los correos: marca con la huella, franja ámbar, título en azul y pie.
+
+    Maquetado con tablas y estilos en línea, que es lo que respetan Gmail, Outlook y Apple Mail.
+    """
+    del url_base  # el pie muestra el sitio de la marca; los enlaces van en el cuerpo
+    sub = (f'<div style="font-family:{FUENTE};font-size:15px;line-height:1.5;color:{AZUL_100};margin-top:8px">'
+           f"{html.escape(subtitulo)}</div>") if subtitulo else ""
+    oculto = (f'<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px">'
+              f"{html.escape(preencabezado)}</div>") if preencabezado else ""
     return f"""<!doctype html>
-<html lang="es"><body style="margin:0;background:#F4F7FC;padding:24px 12px">
-  <div style="font-family:Arial,Helvetica,sans-serif;color:#162034;max-width:560px;margin:auto">
-    <div style="background:#023E90;color:#fff;padding:22px 24px;border-radius:14px 14px 0 0">
-      <div style="font-size:22px;font-weight:700">🐾 Paw<span style="color:#F5A301">book</span></div>
-      <div style="margin-top:6px;font-size:17px">{html.escape(titulo)}</div>
-    </div>
-    <div style="background:#fff;padding:24px;border:1px solid #E3E8F1;border-top:0;border-radius:0 0 14px 14px;
-                font-size:15px;line-height:1.55">
-      {cuerpo_html}
-    </div>
-    <p style="color:#8792A4;font-size:12px;line-height:1.5;margin:14px 6px 0">
-      Correo de servicio de Pawbook: lo recibes por tu cuenta, no es publicidad.
-      {f'<a href="{inicio}" style="color:#535E70">{inicio}</a>' if inicio else ''}
-    </p>
-  </div>
-</body></html>"""
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
+<title>{html.escape(titulo)}</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+</head>
+<body style="margin:0;padding:0;background:{CREMA}">
+{oculto}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:{CREMA}">
+  <tr><td align="center" style="padding:28px 12px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+           style="max-width:600px;background:#FFFFFF;border:1px solid {BORDE};border-radius:18px;overflow:hidden">
+      <tr><td style="padding:22px 28px 18px">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td style="vertical-align:middle;padding-right:12px">
+            <img src="cid:{ID_LOGO}" width="54" height="54" alt="" style="display:block;border:0;width:54px;height:54px">
+          </td>
+          <td style="vertical-align:middle">
+            <div style="font-family:{FUENTE_TITULO};font-size:31px;font-weight:700;line-height:1;letter-spacing:-0.5px">
+              <span style="color:{AZUL}">Pawi</span><span style="color:{VERDE}">book</span>
+            </div>
+            <div style="font-family:{FUENTE};font-size:13px;font-weight:700;color:{TEXTO_2};margin-top:6px">
+              La red social de tu mejor amigo
+            </div>
+          </td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="height:5px;line-height:5px;font-size:0;background:{VERDE}">&nbsp;</td></tr>
+      <tr><td style="background:{AZUL};padding:26px 28px">
+        <div style="font-family:{FUENTE_TITULO};font-size:24px;font-weight:700;line-height:1.25;color:#FFFFFF">
+          {html.escape(titulo)}
+        </div>
+        {sub}
+      </td></tr>
+      <tr><td style="padding:28px;font-family:{FUENTE};font-size:16px;line-height:1.6;color:{TEXTO}">
+        {cuerpo_html}
+      </td></tr>
+      <tr><td style="background:{CREMA_2};border-top:1px solid {BORDE};padding:20px 28px;font-family:{FUENTE};
+                     font-size:12px;line-height:1.6;color:{TEXTO_3}">
+        <span style="font-weight:800;color:{AZUL}">Pawi</span><span style="font-weight:800;color:{VERDE}">book</span>
+        &nbsp;·&nbsp; {SITIO_WEB}<br>
+        Correo de servicio: lo recibes por tu cuenta en Pawibook, no es publicidad.
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>"""
 
 
 def _boton(texto: str, enlace: str) -> str:
-    return (f'<p style="margin:22px 0"><a href="{html.escape(enlace)}" style="display:inline-block;padding:12px 20px;'
-            f'border-radius:10px;background:#F5A301;color:#0A1F44;text-decoration:none;font-weight:700">'
-            f'{html.escape(texto)}</a></p>')
+    return (f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0">'
+            f'<tr><td style="border-radius:12px;background:{AZUL}">'
+            f'<a href="{html.escape(enlace)}" style="display:inline-block;padding:14px 26px;border-radius:12px;'
+            f'font-family:{FUENTE};font-size:16px;font-weight:800;color:#FFFFFF;text-decoration:none">'
+            f"{html.escape(texto)}</a></td></tr></table>")
 
+
+def _nota(texto_html: str) -> str:
+    return (f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0">'
+            f'<tr><td style="background:{ARENA_50};border-left:4px solid {ARENA};border-radius:10px;padding:14px 16px;'
+            f'font-family:{FUENTE};font-size:14px;line-height:1.55;color:{ARENA_TEXTO}">{texto_html}</td></tr></table>')
+
+
+def _p(texto_html: str, estilo: str = "") -> str:
+    return f'<p style="margin:0 0 14px;{estilo}">{texto_html}</p>'
+
+
+# =================================================================== correos
 
 def correo_recuperacion(nombre: str, enlace: str, minutos: int, url_base: str) -> tuple:
-    asunto = "Restablece tu contraseña de Pawbook"
+    asunto = "Restablece tu contraseña de Pawibook"
     cuerpo = (
-        f"<p>Hola {html.escape(nombre)}, recibimos una solicitud para cambiar la contraseña de tu cuenta.</p>"
+        _p(f"Hola <b>{html.escape(nombre)}</b>, recibimos una solicitud para cambiar la contraseña de tu cuenta.")
         + _boton("Crear nueva contraseña", enlace)
-        + f'<p style="color:#535E70;font-size:13px">El enlace vence en {minutos} minutos y solo se puede usar una vez. '
-          "Si no lo pediste tú, ignora este mensaje: tu contraseña no cambiará.</p>"
-          f'<p style="color:#8792A4;font-size:12px;word-break:break-all">Si el botón no funciona, copia este enlace:<br>'
-          f"{html.escape(enlace)}</p>"
+        + _nota(f"El enlace vence en <b>{minutos} minutos</b> y solo se puede usar una vez. Si no lo pediste tú, "
+                "ignora este mensaje: tu contraseña no cambiará.")
+        + _p(f"Si el botón no funciona, copia este enlace en tu navegador:<br>"
+             f'<span style="word-break:break-all;color:{AZUL}">{html.escape(enlace)}</span>',
+             f"font-size:12px;color:{TEXTO_3}")
     )
-    texto = (f"Hola {nombre},\n\nRestablece tu contraseña de Pawbook aquí:\n{enlace}\n\n"
+    texto = (f"Hola {nombre},\n\nRestablece tu contraseña de Pawibook aquí:\n{enlace}\n\n"
              f"El enlace vence en {minutos} minutos y solo se puede usar una vez. "
              "Si no lo pediste tú, ignora este mensaje.")
-    return asunto, _plantilla("Restablecer contraseña", cuerpo, url_base), texto
+    return asunto, _plantilla("Restablecer contraseña", cuerpo, url_base,
+                              preencabezado="Tu enlace para crear una contraseña nueva."), texto
 
 
 def correo_bienvenida(nombre: str, url_base: str) -> tuple:
-    asunto = "¡Bienvenido a Pawbook! 🐾"
+    asunto = "¡Bienvenido a Pawibook! 🐾"
     enlace = f"{url_base}/perfil/nuevo"
     cuerpo = (
-        f"<p>Hola {html.escape(nombre)}, ¡qué bueno tenerte en Pawbook!</p>"
-        "<p>Crea el perfil de tu mascota para hacer amigos en tu barrio, llevar su calendario de vacunas y "
-        "citas, y recibir alertas de mascotas perdidas cerca de ti.</p>"
+        _p(f"Hola <b>{html.escape(nombre)}</b>, ¡qué bueno tenerte en Pawibook!")
+        + _p("Crea el perfil de tu mascota para hacer amigos en tu barrio, llevar su calendario de vacunas y "
+             "citas, y recibir alertas de mascotas perdidas cerca de ti.")
         + _boton("Crear el perfil de mi mascota", enlace)
-        + '<p style="color:#535E70;font-size:13px">Si no creaste esta cuenta, escríbenos respondiendo este correo.</p>'
+        + _p("Si no creaste esta cuenta, escríbenos respondiendo este correo.", f"font-size:13px;color:{TEXTO_2}")
     )
-    texto = (f"Hola {nombre}, ¡bienvenido a Pawbook!\n\nCrea el perfil de tu mascota aquí:\n{enlace}\n\n"
+    texto = (f"Hola {nombre}, ¡bienvenido a Pawibook!\n\nCrea el perfil de tu mascota aquí:\n{enlace}\n\n"
              "Si no creaste esta cuenta, responde este correo.")
-    return asunto, _plantilla("Tu cuenta está lista", cuerpo, url_base), texto
+    return asunto, _plantilla("Tu cuenta está lista", cuerpo, url_base,
+                              subtitulo="Ya eres parte de la red social de tu mejor amigo.",
+                              preencabezado="Crea el perfil de tu mascota y empieza a hacer amigos."), texto
+
+
+def correo_bienvenida_negocio(nombre: str, url_negocios: str) -> tuple:
+    """Bienvenida de quien se registra desde Pawibook Negocios (url_negocios = base del portal Negocios)."""
+    asunto = "¡Bienvenido a Pawibook Negocios! 🐾"
+    enlace = f"{url_negocios}/perfil/nuevo"
+    cuerpo = (
+        _p(f"Hola <b>{html.escape(nombre)}</b>, gracias por sumar tu negocio a Pawibook.")
+        + _p("Crea el perfil de tu veterinaria, tienda, refugio, restaurante o servicio: aparecerás en el mapa y en "
+             "las búsquedas de las familias de tu zona, podrás publicar novedades para tus seguidores y promocionarte "
+             "con anuncios.")
+        + _boton("Crear el perfil de mi negocio", enlace)
+        + _nota("Es la misma cuenta de Pawibook: si también tienes mascotas, las manejas en el portal de familias "
+                "sin crear otra cuenta.")
+        + _p("Si no creaste esta cuenta, escríbenos respondiendo este correo.", f"font-size:13px;color:{TEXTO_2}")
+    )
+    texto = (f"Hola {nombre}, ¡bienvenido a Pawibook Negocios!\n\nCrea el perfil de tu negocio aquí:\n{enlace}\n\n"
+             "Si no creaste esta cuenta, responde este correo.")
+    return asunto, _plantilla("Tu cuenta de Negocios está lista", cuerpo, url_negocios,
+                              subtitulo="Que las familias con mascotas de tu zona te encuentren.",
+                              preencabezado="Crea el perfil de tu negocio y aparece en el mapa de Pawibook."), texto
 
 
 def correo_password_cambiada(nombre: str, url_base: str) -> tuple:
-    asunto = "Tu contraseña de Pawbook cambió"
+    asunto = "Tu contraseña de Pawibook cambió"
     enlace = f"{url_base}/recuperar"
     cuerpo = (
-        f"<p>Hola {html.escape(nombre)}, la contraseña de tu cuenta de Pawbook acaba de cambiar y cerramos las "
-        "sesiones abiertas en otros dispositivos.</p>"
-        "<p><b>¿No fuiste tú?</b> Restablece tu contraseña ahora mismo:</p>"
+        _p(f"Hola <b>{html.escape(nombre)}</b>, la contraseña de tu cuenta de Pawibook acaba de cambiar y cerramos "
+           "las sesiones abiertas en otros dispositivos.")
+        + _nota("<b>¿No fuiste tú?</b> Restablece tu contraseña ahora mismo para recuperar el control de tu cuenta.")
         + _boton("Restablecer contraseña", enlace)
     )
-    texto = (f"Hola {nombre}, la contraseña de tu cuenta de Pawbook acaba de cambiar.\n\n"
+    texto = (f"Hola {nombre}, la contraseña de tu cuenta de Pawibook acaba de cambiar.\n\n"
              f"Si no fuiste tú, restablécela ahora: {enlace}")
-    return asunto, _plantilla("Aviso de seguridad", cuerpo, url_base), texto
+    return asunto, _plantilla("Aviso de seguridad", cuerpo, url_base,
+                              preencabezado="La contraseña de tu cuenta acaba de cambiar."), texto
 
 
-def enviar_prueba(destino: str, url_base: str = "") -> str:
-    cuerpo = "<p>Si lees esto, Pawbook ya puede enviar correos con Resend. ✅</p>"
-    return enviar(destino, "Prueba de correo de Pawbook", _plantilla("Prueba de envío", cuerpo, url_base),
-                  "Si lees esto, Pawbook ya puede enviar correos con Resend.")
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre"]
+FUNCIONES = [
+    ("🐾", "Perfiles y amigos", "Tu mascota con su propio perfil; amigos por raza, edad o cercanía."),
+    ("📅", "Calendario con alertas", "Vacunas, citas al veterinario y cumpleaños, sin olvidos."),
+    ("🗺️", "Mapa pet friendly", "Veterinarias, tiendas, parques y restaurantes que reciben mascotas."),
+    ("🚨", "Perdidos y encontrados", "Alertas a los vecinos de la zona cuando una mascota se pierde."),
+]
+
+
+def _tarjeta(emoji: str, titulo: str, texto: str) -> str:
+    return (f'<td width="50%" valign="top" style="padding:6px">'
+            f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">'
+            f'<tr><td style="background:{VERDE_50};border-radius:14px;padding:16px">'
+            f'<div style="font-size:26px;line-height:1">{emoji}</div>'
+            f'<div style="font-family:{FUENTE};font-size:15px;font-weight:800;color:{AZUL_900};margin-top:8px">'
+            f"{html.escape(titulo)}</div>"
+            f'<div style="font-family:{FUENTE};font-size:13px;line-height:1.5;color:{TEXTO_2};margin-top:4px">'
+            f"{html.escape(texto)}</div></td></tr></table></td>")
+
+
+def correo_prueba(url_base: str = "", remitente_usado: str = "") -> tuple:
+    ahora = datetime.now()
+    cuando = f"{ahora.day} de {MESES[ahora.month - 1]} de {ahora.year}, {ahora:%H:%M}"
+    de = remitente_usado or remitente()
+    filas = "".join(f"<tr>{_tarjeta(*FUNCIONES[i])}{_tarjeta(*FUNCIONES[i + 1])}</tr>" for i in (0, 2))
+    boton = _boton("Visitar Pawibook", url_base) if url_base.startswith("https://") else ""
+    cuerpo = (
+        _p("¡Hola! 👋")
+        + _p("Si estás leyendo esto, <b>Pawibook ya puede enviar correos</b>. Así se verán los mensajes que reciban "
+             "las familias y entidades que usan la red social de su mejor amigo.")
+        + f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+          f'style="margin:18px -6px">{filas}</table>'
+        + _nota("Por este medio llegarán la <b>recuperación de contraseña</b>, la <b>bienvenida</b> a cada cuenta "
+                "nueva y los <b>avisos de seguridad</b>.")
+        + boton
+        + f'<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="font-family:{FUENTE};'
+          f'font-size:13px;line-height:1.7;color:{TEXTO_2}">'
+          f'<tr><td style="padding-right:12px;color:{TEXTO_3}">Remitente</td><td>{html.escape(de)}</td></tr>'
+          f'<tr><td style="padding-right:12px;color:{TEXTO_3}">Enviado</td><td>{cuando}</td></tr>'
+          f'<tr><td style="padding-right:12px;color:{TEXTO_3}">Servicio</td><td>Resend</td></tr></table>'
+    )
+    texto = ("¡Hola! Si estás leyendo esto, Pawibook ya puede enviar correos.\n\n"
+             + "\n".join(f"- {t}: {d}" for _, t, d in FUNCIONES)
+             + "\n\nPor este medio llegarán la recuperación de contraseña, la bienvenida y los avisos de seguridad."
+             + f"\n\nRemitente: {de}\nEnviado: {cuando}\n\nPawibook · {SITIO_WEB}")
+    return ("Correo de prueba de Pawibook 🐾",
+            _plantilla("¡Hola! Este es un correo de prueba", cuerpo, url_base,
+                       subtitulo="Así se verán los correos de Pawibook.",
+                       preencabezado="Pawibook ya puede enviar correos con los colores de la marca."),
+            texto)
+
+
+def enviar_prueba(destino: str, url_base: str = "", usar_remitente_de_pruebas: bool = False) -> str:
+    de = REMITENTE_PRUEBAS if usar_remitente_de_pruebas else remitente()
+    asunto, html_cuerpo, texto = correo_prueba(url_base, de)
+    return enviar(destino, asunto, html_cuerpo, texto, remitente_forzado=de)
+
+
+def vista_previa(ruta: str, url_base: str = "") -> str:
+    """Guarda el correo de prueba como .html para verlo en el navegador (la huella va incrustada)."""
+    _, html_cuerpo, _ = correo_prueba(url_base)
+    logo = _logo_base64()
+    if logo:
+        html_cuerpo = html_cuerpo.replace(f"cid:{ID_LOGO}", f"data:image/png;base64,{logo}")
+    with open(ruta, "w", encoding="utf-8") as f:
+        f.write(html_cuerpo)
+    return ruta
 
 
 if __name__ == "__main__":
-    # Comprueba la configuración:  python correos.py tu@correo.com
+    # python correos.py tu@correo.com              -> correo de prueba con RESEND_FROM
+    # python correos.py tu@correo.com --pruebas    -> con onboarding@resend.dev (antes de verificar el dominio)
+    # python correos.py --vista prueba.html        -> solo guarda la vista previa, no envía
     import sys
 
     from utilidades import cargar_env
 
     cargar_env()
-    if len(sys.argv) != 2:
-        sys.exit("Uso: python correos.py tu@correo.com")
-    print("Remitente:", remitente(), "| Resend configurado:", "sí" if configurado() else "no (falta RESEND_API_KEY)")
-    print("Resultado:", enviar_prueba(sys.argv[1]))
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if "--vista" in sys.argv:
+        print("Vista previa:", vista_previa(args[0] if args else "correo-prueba.html"))
+        sys.exit(0)
+    if len(args) != 1:
+        sys.exit("Uso: python correos.py tu@correo.com [--pruebas]   |   python correos.py --vista archivo.html")
+    de_pruebas = "--pruebas" in sys.argv
+    print("Remitente:", REMITENTE_PRUEBAS if de_pruebas else remitente(),
+          "| Resend configurado:", "sí" if configurado() else "no (falta RESEND_API_KEY en .env)")
+    resultado = enviar_prueba(args[0], usar_remitente_de_pruebas=de_pruebas)
+    print("Resultado:", resultado)
+    if resultado == FALLIDO and not de_pruebas:
+        print("Si Resend dice que el dominio no está verificado, revisa Domains en resend.com o prueba con --pruebas.")

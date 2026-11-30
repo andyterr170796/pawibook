@@ -13,11 +13,11 @@ from models import (
 )
 from utilidades import BASE_DIR, hash_password
 
-DEMO_EMAIL = "demo@pawbook.pe"
+DEMO_EMAIL = "demo@pawibook.demo"
 # Las cuentas demo no tienen una contraseña conocida (el código es público): la cuenta demo se usa con el
 # botón "Explorar con la cuenta demo" y las cuentas "Vecinos" y "Negocios" solo son dueñas de los datos.
 
-# Restaurantes pet friendly ficticios (cuenta "Negocios Pawbook (demo)")
+# Restaurantes pet friendly ficticios (cuenta "Negocios Pawibook (demo)")
 RESTAURANTES_DEMO = [
     ("cafe-huellitas", dict(
         nombre="Café Huellitas", verificada=True, direccion="Jr. Los Cedros 315, Barranco", distrito="Barranco",
@@ -84,8 +84,8 @@ def asegurar_admin():
     with SessionLocal() as db:
         if db.query(Usuario.id).filter(Usuario.es_admin.is_(True)).first():
             return
-        email = os.getenv("PAWBOOK_ADMIN_EMAIL", "admin@pawbook.local").strip().lower()
-        password = os.getenv("PAWBOOK_ADMIN_PASSWORD", "").strip()
+        email = os.getenv("PAWIBOOK_ADMIN_EMAIL", "admin@pawibook.local").strip().lower()
+        password = os.getenv("PAWIBOOK_ADMIN_PASSWORD", "").strip()
         generada = not password
         if generada:
             password = secrets.token_urlsafe(9)
@@ -93,7 +93,7 @@ def asegurar_admin():
         if existente:
             existente.es_admin = True
         else:
-            db.add(Usuario(nombre="Administrador Pawbook", email=email, password_hash=hash_password(password),
+            db.add(Usuario(nombre="Administrador Pawibook", email=email, password_hash=hash_password(password),
                            es_admin=True))
         db.commit()
         if not existente:
@@ -101,7 +101,7 @@ def asegurar_admin():
             if generada:
                 ruta = os.path.join(BASE_DIR, "credenciales_admin.txt")
                 with open(ruta, "w", encoding="utf-8") as f:
-                    f.write(f"Pawbook - cuenta administradora\nCorreo: {email}\nContraseña: {password}\n")
+                    f.write(f"Pawibook - cuenta administradora\nCorreo: {email}\nContraseña: {password}\n")
                 print(f"  Contraseña generada y guardada en: credenciales_admin.txt\n")
 
 
@@ -129,8 +129,8 @@ def cargar_demo_si_vacio():
             return u
 
         demo = usuario("Cuenta Demo", DEMO_EMAIL)
-        vecinos = usuario("Vecinos Pawbook (demo)", "vecinos@pawbook.demo")
-        negocios = usuario("Negocios Pawbook (demo)", "negocios@pawbook.demo")
+        vecinos = usuario("Vecinos Pawibook (demo)", "vecinos@pawibook.demo")
+        negocios = usuario("Negocios Pawibook (demo)", "negocios@pawibook.demo")
 
         perfiles = {}
 
@@ -353,8 +353,8 @@ def complementar_demo():
     """Agrega a una base demo ya creada los datos de las secciones nuevas (restaurantes pet friendly y
     perdidos/encontrados). Solo actúa si existen las cuentas demo y todavía no hay ningún restaurante ni aviso."""
     with SessionLocal() as db:
-        negocios = db.query(Usuario).filter(Usuario.email == "negocios@pawbook.demo").first()
-        vecinos = db.query(Usuario).filter(Usuario.email == "vecinos@pawbook.demo").first()
+        negocios = db.query(Usuario).filter(Usuario.email == "negocios@pawibook.demo").first()
+        vecinos = db.query(Usuario).filter(Usuario.email == "vecinos@pawibook.demo").first()
         if not negocios or not vecinos:
             return
         if (db.query(Perfil.id).filter(Perfil.categoria == "restaurante").first()

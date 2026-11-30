@@ -1,4 +1,4 @@
-/* Pawbook — interacciones del sitio */
+/* Pawibook — interacciones del sitio */
 (function () {
   "use strict";
 
