@@ -30,6 +30,17 @@
     <div><div style="font-size:34px">＋</div><b>Agregar una mascota</b></div>
   </a>
 </div>
+{% if mis_recuerdos %}
+<section class="card card-pad mt">
+  <div class="fila-entre envolver">
+    <div>
+      <h2 style="margin:0 0 4px">🌈 En memoria</h2>
+      <p class="suave" style="margin:0">{{ mis_recuerdos|map(attribute='nombre')|join(', ') }} · Solo tú ves sus perfiles, en tu espacio Personal.</p>
+    </div>
+    <a class="btn btn-secundario" href="/personal">Ir a Personal</a>
+  </div>
+</section>
+{% endif %}
 
 <section class="card card-pad mt bloque-negocios">
   <div class="fila-entre envolver">

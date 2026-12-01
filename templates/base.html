@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=12">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=13">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -57,6 +57,7 @@
           <a class="menu-item" href="/p/{{ perfil.handle }}">{{ icono('usuario', 18) }} Ver mi perfil</a>
           <a class="menu-item" href="/perfil/{{ perfil.id }}/editar">{{ icono('editar', 18) }} Editar perfil</a>
           <a class="menu-item" href="/mis-perfiles">{{ icono('cambiar', 18) }} Mis perfiles</a>
+          {% if mis_recuerdos %}<a class="menu-item" href="/personal"><span class="ico-emoji" aria-hidden="true">🌈</span> Personal</a>{% endif %}
           <a class="menu-item item-negocios" href="{{ ir('negocios', '/') }}">{{ icono('megafono', 18) }}
             <span><b>Pawibook Negocios</b><small>{% if mis_negocios %}{{ mis_negocios|length }} negocio{{ '' if mis_negocios|length == 1 else 's' }} · panel y anuncios{% else %}¿Tienes un negocio? Regístralo{% endif %}</small></span></a>
           <div class="solo-movil">
@@ -108,6 +109,7 @@
       <div class="sep"></div>
       <a href="#" data-abrir-pawi>{{ icono('chispas', 20) }} Pregúntale a Pawi</a>
       {{ m.nav('/mis-perfiles', 'cambiar', 'Mis perfiles') }}
+      {% if mis_recuerdos %}{{ m.nav('/personal', 'estrella', 'Personal') }}{% endif %}
       {% if usuario.es_admin %}{{ m.nav('/admin', 'escudo', 'Administración', pendientes_admin) }}{% endif %}
     </nav>
     <a class="card enlace-negocios" href="{{ ir('negocios', '/') }}">

@@ -8,14 +8,23 @@
   <div><h1>Mapa pet friendly</h1><p>Veterinarias, tiendas, parques, restaurantes pet friendly, mascotas perdidas y amigos cerca de {{ perfil.nombre }}.</p></div>
   <button class="btn btn-secundario" type="button" id="btn-ubicarme">{{ icono('ubicar', 18) }} Mi ubicación</button>
 </div>
-<div class="capas" id="capas" role="group" aria-label="Capas del mapa">
-  {% for clave, (nombre, emoji, color) in cat.CAPAS_MAPA.items() %}
-  <label class="capa" style="--color-capa:{{ color }}">
-    <input type="checkbox" value="{{ clave }}" checked>
-    <span>{{ emoji }} {{ nombre }}</span><span class="n" data-n="{{ clave }}">0</span>
+
+<div class="mapa-filtros">
+  <label class="mapa-buscar">
+    {{ icono('buscar', 18) }}
+    <span class="sr">Buscar en el mapa</span>
+    <input type="search" id="mapa-texto" placeholder="Busca por nombre, distrito o calle (ej. veterinaria Surco)" autocomplete="off" enterkeyhint="search">
   </label>
-  {% endfor %}
+  <!-- Una categoría a la vez (o Todo). Tocar la que está elegida vuelve a Todo. -->
+  <div class="capas" id="capas" role="group" aria-label="Qué mostrar en el mapa">
+    <button type="button" class="capa activa" data-capa="" aria-pressed="true" style="--color-capa:var(--azul)">🐾 Todo <span class="n" data-n="">0</span></button>
+    {% for clave, (nombre, emoji, color) in cat.CAPAS_MAPA.items() %}
+    <button type="button" class="capa" data-capa="{{ clave }}" aria-pressed="false" style="--color-capa:{{ color }}">{{ emoji }} {{ nombre }} <span class="n" data-n="{{ clave }}">0</span></button>
+    {% endfor %}
+  </div>
+  <p class="mapa-resumen" id="mapa-resumen" aria-live="polite"></p>
 </div>
+
 <div id="mapa" class="mapa-pagina card" aria-label="Mapa"></div>
 <p class="tenue mt chico">Veterinarias, pet shops y parques sin perfil en Pawibook: datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a> (ODbL).</p>
 {% if perfil.lat is none %}
@@ -39,21 +48,20 @@
     const datos = await r.json();
     mapa.setView(datos.centro, 13);
     // Con cientos de locales los marcadores se agrupan en círculos con el número (se separan al acercarse).
-    // Si la librería de grupos no cargó, cada capa es un grupo simple como antes.
+    // Si la librería de grupos no cargó, se usa un grupo simple.
     const agrupar = typeof L.markerClusterGroup === "function";
-    const racimo = agrupar ? L.markerClusterGroup({
+    const visibles = agrupar ? L.markerClusterGroup({
       showCoverageOnHover: false, maxClusterRadius: 48, disableClusteringAtZoom: 16, spiderfyOnMaxZoom: true,
       iconCreateFunction: (c) => {
         const n = c.getChildCount();
         return L.divIcon({ html: `<div class="racimo-mapa">${n}</div>`, className: "", iconSize: [42, 42] });
       },
-    }).addTo(mapa) : null;
-    const grupos = {}, porCapa = {};
-    Object.keys(datos.capas).forEach((k) => { porCapa[k] = []; if (!agrupar) grupos[k] = L.layerGroup().addTo(mapa); });
+    }).addTo(mapa) : L.layerGroup().addTo(mapa);
 
     function el(tag, clase, texto) { const n = document.createElement(tag); if (clase) n.className = clase; if (texto) n.textContent = texto; return n; }
+    const normalizar = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
-    datos.marcadores.forEach((mk) => {
+    const todos = datos.marcadores.map((mk) => {
       const capa = datos.capas[mk.capa] || ["", "📍", "#013A6F"];
       const html = document.createElement("div");
       html.className = "marcador" + (mk.capa === "amigos" || mk.foto ? " amigo" : "");
@@ -94,31 +102,58 @@
         pop.appendChild(nota);
       }
       const marcador = L.marker([mk.lat, mk.lng], { icon: icono, title: mk.nombre }).bindPopup(pop);
-      if (agrupar && porCapa[mk.capa]) porCapa[mk.capa].push(marcador);
-      else marcador.addTo(grupos[mk.capa] || mapa);
+      return { mk, marcador, texto: normalizar(`${mk.nombre} ${mk.sub} ${mk.distrito || ""} ${mk.horario || ""}`) };
     });
-    if (agrupar) racimo.addLayers([].concat(...Object.values(porCapa)));
 
-    const conteo = {};
-    datos.marcadores.forEach((mk) => { conteo[mk.capa] = (conteo[mk.capa] || 0) + 1; });
-    document.querySelectorAll("[data-n]").forEach((n) => { n.textContent = conteo[n.dataset.n] || 0; });
+    // ------------------------------------------------ filtro: una categoría (o Todo) + texto
+    const botones = [...document.querySelectorAll("#capas [data-capa]")];
+    const caja = document.getElementById("mapa-texto");
+    const resumen = document.getElementById("mapa-resumen");
+    const solo = new URLSearchParams(location.search).get("solo");  // /mapa?solo=petfriendly
+    let capaElegida = solo && datos.capas[solo] ? solo : "";
 
-    const aplicarCapa = (chk) => {
-      if (agrupar) {
-        const lista = porCapa[chk.value] || [];
-        if (chk.checked) racimo.addLayers(lista); else racimo.removeLayers(lista);
-        return;
+    function aplicar(acercar) {
+      const terminos = normalizar(caja.value).split(/\s+/).filter(Boolean);
+      const coincide = (x) => terminos.every((t) => x.texto.includes(t));
+      const porTexto = todos.filter(coincide);
+      const lista = porTexto.filter((x) => !capaElegida || x.mk.capa === capaElegida);
+      visibles.clearLayers();
+      if (agrupar) visibles.addLayers(lista.map((x) => x.marcador));
+      else lista.forEach((x) => visibles.addLayer(x.marcador));
+      // contadores según el texto buscado
+      const conteo = { "": porTexto.length };
+      porTexto.forEach((x) => { conteo[x.mk.capa] = (conteo[x.mk.capa] || 0) + 1; });
+      document.querySelectorAll("#capas [data-n]").forEach((n) => { n.textContent = conteo[n.dataset.n] || 0; });
+      botones.forEach((b) => {
+        const activa = b.dataset.capa === capaElegida;
+        b.classList.toggle("activa", activa);
+        b.setAttribute("aria-pressed", activa ? "true" : "false");
+        b.classList.toggle("vacia", !conteo[b.dataset.capa]);
+      });
+      const nombre = capaElegida ? datos.capas[capaElegida][0].toLowerCase() : "lugares";
+      resumen.textContent = lista.length
+        ? `Mostrando ${lista.length} ${lista.length === 1 && !capaElegida ? "lugar" : nombre}${terminos.length ? ` con «${caja.value.trim()}»` : ""}.`
+        : `No hay ${nombre}${terminos.length ? ` con «${caja.value.trim()}»` : ""}. Prueba con «Todo» u otras palabras.`;
+      if (acercar && lista.length && (terminos.length || capaElegida)) {
+        if (lista.length === 1) {
+          mapa.setView(lista[0].marcador.getLatLng(), 16);
+          if (terminos.length) setTimeout(() => lista[0].marcador.openPopup(), 300);
+        } else if (lista.length <= 60) {
+          mapa.fitBounds(L.latLngBounds(lista.map((x) => x.marcador.getLatLng())), { padding: [40, 40], maxZoom: 16 });
+        }
       }
-      const g = grupos[chk.value];
-      if (!g) return;
-      if (chk.checked) g.addTo(mapa); else mapa.removeLayer(g);
-    };
-    // /mapa?solo=petfriendly muestra solo esa capa
-    const solo = new URLSearchParams(location.search).get("solo");
-    document.querySelectorAll("#capas input").forEach((chk) => {
-      if (solo && datos.capas[solo]) { chk.checked = chk.value === solo; aplicarCapa(chk); }
-      chk.addEventListener("change", () => aplicarCapa(chk));
-    });
+    }
+
+    botones.forEach((b) => b.addEventListener("click", () => {
+      // tocar la categoría elegida (o Todo) vuelve a mostrar todo
+      capaElegida = b.dataset.capa === capaElegida ? "" : b.dataset.capa;
+      aplicar(true);
+      b.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+    }));
+    let espera = null;
+    caja.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(() => aplicar(true), 300); });
+    caja.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(espera); aplicar(true); } });
+    aplicar(false);
 
     let yo = null;
     document.getElementById("btn-ubicarme").addEventListener("click", () => {

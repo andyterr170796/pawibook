@@ -211,7 +211,8 @@ def _buscar(args: dict) -> dict:
                     "telefono": l.telefono, "horario": l.horario, "enlace": "/mapa",
                 })
         else:
-            q = db.query(Perfil).filter(Perfil.tipo == ("entidad" if tipo == "entidad" else "mascota"))
+            q = db.query(Perfil).filter(Perfil.tipo == ("entidad" if tipo == "entidad" else "mascota"),
+                                        Perfil.en_memoria.is_(False))
             if categoria:
                 q = q.filter(Perfil.categoria == categoria) if tipo == "entidad" else q.filter(Perfil.especie == categoria)
             for p in q.all():
@@ -246,7 +247,7 @@ def _buscar(args: dict) -> dict:
 def _agendar(args: dict, usuario_id: int) -> dict:
     with SessionLocal() as db:
         mascota = db.get(Perfil, a_int(args.get("mascota_id")) or 0)  # el modelo puede mandarlo como texto
-        if not mascota or mascota.usuario_id != usuario_id or mascota.tipo != "mascota":
+        if not mascota or mascota.usuario_id != usuario_id or not mascota.presente:
             return {"ok": False, "error": "La mascota no pertenece al usuario."}
         fecha = a_fecha(args.get("fecha"))
         if not fecha:
@@ -297,7 +298,7 @@ def _contexto_usuario(usuario_id: int, perfil_activo_id) -> str:
         if not usuario:
             return ""
         lineas.append(f"Usuario: {usuario.nombre.split()[0] if usuario.nombre else ''}")
-        mascotas = [p for p in usuario.perfiles if p.tipo == "mascota"]
+        mascotas = [p for p in usuario.perfiles if p.presente]  # las que están en memoria no se agendan
         entidades = [p for p in usuario.perfiles if p.tipo == "entidad"]
         activo = db.get(Perfil, perfil_activo_id) if perfil_activo_id else None
         if activo and activo.usuario_id == usuario_id:

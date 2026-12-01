@@ -17,8 +17,8 @@
 <section class="card pareja-hero mb">
   <span class="emoji">💞</span>
   <div class="texto">
-    <h2>{% if perfil.busca_pareja %}{{ perfil.nombre }} está buscando pareja{% else %}Activa la alerta para {{ perfil.nombre }}{% endif %}</h2>
-    <p>{% if perfil.busca_pareja %}Te avisaremos cuando aparezcan mascotas compatibles: {{ cat.ESPECIES[perfil.especie][0]|lower }}{% if perfil.sexo %}, {{ 'hembras' if perfil.sexo == 'macho' else 'machos' }}{% endif %}, mayores de 1 año.{% else %}Solo verás candidatos si tu mascota también participa. Así ambas familias están de acuerdo.{% endif %}</p>
+    <h2>{% if perfil.busca_pareja %}{{ perfil.nombre }} está buscando pareja{% elif matches %}🎉 {{ perfil.nombre }} ya tiene match{% else %}Activa la alerta para {{ perfil.nombre }}{% endif %}</h2>
+    <p>{% if perfil.busca_pareja %}Te avisaremos cuando aparezcan mascotas compatibles: {{ cat.ESPECIES[perfil.especie][0]|lower }}{% if perfil.sexo %}, {{ 'hembras' if perfil.sexo == 'macho' else 'machos' }}{% endif %}, mayores de 1 año.{% elif matches %}Ya no aparece como “busca pareja”. Si quieren seguir buscando, activa la búsqueda otra vez.{% else %}Solo verás candidatos si tu mascota también participa. Así ambas familias están de acuerdo.{% endif %}</p>
   </div>
   <form method="post" action="/pareja/estado">
     <input type="hidden" name="activar" value="{{ '0' if perfil.busca_pareja else '1' }}">
@@ -33,20 +33,21 @@
 <div class="alerta alerta-arena">Indica el sexo de {{ perfil.nombre }} en <a href="/perfil/{{ perfil.id }}/editar">su perfil</a> para encontrar parejas compatibles.</div>
 {% endif %}
 
-{% if perfil.busca_pareja %}
-  {% if recibidos %}
+{% if recibidos %}
   <section class="card card-pad mb">
-    <div class="card-titulo"><h3>💌 Interesados en {{ perfil.nombre }}</h3></div>
+    <div class="card-titulo"><h3>{% if matches %}🎉 Matches e interesados{% else %}💌 Interesados en {{ perfil.nombre }}{% endif %}</h3></div>
     {% for r in recibidos %}
     <div class="perfil-fila">
       <a href="/p/{{ r.handle }}">{{ avatar(r, 42) }}</a>
       <div class="info"><a href="/p/{{ r.handle }}">{{ r.nombre }}</a><span>{{ m.subtitulo(r) }}</span></div>
       {% if r.id in matches %}<span class="chip chip-rosa">🎉 Match</span>
-      {% else %}<button type="button" class="btn btn-suave btn-chico btn-interes" data-interes="{{ r.id }}">💞 <span class="txt">Me interesa también</span></button>{% endif %}
+      {% elif perfil.busca_pareja %}<button type="button" class="btn btn-suave btn-chico btn-interes" data-interes="{{ r.id }}">💞 <span class="txt">Me interesa también</span></button>{% endif %}
     </div>
     {% endfor %}
   </section>
-  {% endif %}
+{% endif %}
+
+{% if perfil.busca_pareja %}
 
   <form class="fila envolver mb" method="get" action="/pareja">
     <label class="check" style="margin-right:12px"><input type="checkbox" name="misma_raza" value="1" {% if misma_raza %}checked{% endif %} onchange="this.form.submit()"> Solo {{ perfil.raza or 'misma raza' }}</label>

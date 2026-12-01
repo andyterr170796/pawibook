@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}Personal{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div><h1>🌈 Personal</h1><p>Tu espacio privado para recordar a las mascotas que ya partieron. Solo tú puedes verlo.</p></div>
+</div>
+
+{% for pf in recuerdos %}
+<section class="card recuerdo">
+  <div class="recuerdo-cabecera">
+    {{ avatar(pf, 96) }}
+    <div>
+      <h2>{{ pf.nombre }}</h2>
+      <div class="tenue">{{ cat.ESPECIES.get(pf.especie or 'otro')[1] }} {{ cat.ESPECIES.get(pf.especie or 'otro')[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}</div>
+      <div class="recuerdo-fechas">{% if pf.fecha_nacimiento %}{{ pf.fecha_nacimiento|fecha_corta }}{% else %}Siempre{% endif %} – {% if pf.fecha_partida %}{{ pf.fecha_partida|fecha_corta }}{% else %}en nuestro corazón{% endif %}</div>
+    </div>
+  </div>
+  {% if pf.mensaje_memoria %}<blockquote class="recuerdo-mensaje">{{ pf.mensaje_memoria }}</blockquote>{% endif %}
+  {% if fotos.get(pf.id) %}
+  <div class="recuerdo-fotos">
+    {% for f in fotos[pf.id] %}<a href="/p/{{ pf.handle }}"><img src="{{ f }}" alt="Foto de {{ pf.nombre }}" loading="lazy"></a>{% endfor %}
+  </div>
+  {% endif %}
+  <div class="fila envolver" style="gap:8px">
+    <a class="btn btn-primario btn-chico" href="/p/{{ pf.handle }}">Ver sus recuerdos</a>
+    <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/memoria">{{ icono('editar', 14) }} Editar recuerdo</a>
+  </div>
+</section>
+{% else %}
+<div class="card vacio">
+  <div class="emoji">🌈</div>
+  <h3>Aquí guardarás a tus mascotas que ya partieron</h3>
+  <p>Si una de tus mascotas falleció, entra a su perfil y usa el botón «🌈 En memoria». Su perfil quedará aquí, solo para ti, con sus fotos y publicaciones.</p>
+  <a class="btn btn-primario" href="/mis-perfiles">Mis mascotas</a>
+</div>
+{% endfor %}
+{% endblock %}

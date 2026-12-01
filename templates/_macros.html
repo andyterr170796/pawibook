@@ -34,6 +34,7 @@
   <a href="/p/{{ pf.handle }}" aria-label="Ver perfil de {{ pf.nombre }}">{{ avatar(pf, 84) }}</a>
   <a class="nombre" href="/p/{{ pf.handle }}">{{ pf.nombre }}</a>
   <div class="sub">{{ subtitulo(pf) }} {{ verificado(pf, 14) }}</div>
+  {% if usuario and pf.usuario_id == usuario.id %}<span class="chip chip-verde">{{ 'Tu negocio' if pf.es_entidad else 'Tu mascota' }}</span>{% endif %}
   {% if pf.es_mascota and pf.lista_tags %}
   <div class="chips">{% for t in pf.lista_tags[:3] %}<span class="chip chip-verde">#{{ t }}</span>{% endfor %}</div>
   {% elif pf.es_entidad and pf.horario %}

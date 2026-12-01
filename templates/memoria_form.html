@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}En memoria de {{ pf.nombre }}{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div><h1>🌈 En memoria de {{ pf.nombre }}</h1><p>Lo sentimos mucho. Guarda su perfil en tu espacio Personal para recordarlo cuando quieras.</p></div>
+</div>
+
+<form class="card" method="post" action="/perfil/{{ pf.id }}/memoria">
+  <section class="seccion-form">
+    <div class="fila" style="gap:16px;margin-bottom:18px">
+      {{ avatar(pf, 72) }}
+      <div>
+        <h2 style="margin:0">{{ pf.nombre }}</h2>
+        <span class="tenue">{{ cat.ESPECIES.get(pf.especie or 'otro')[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}{% if pf.fecha_nacimiento %} · desde {{ pf.fecha_nacimiento|fecha_corta }}{% endif %}</span>
+      </div>
+    </div>
+    {% if error %}<div class="alerta alerta-error">{{ error }}</div>{% endif %}
+    <div class="alerta alerta-info">
+      Su perfil quedará <b>solo para ti</b>: se conservan sus fotos y publicaciones, y deja de salir en el inicio de otras familias, en las búsquedas, el mapa y Pareja. No recibirás más recordatorios de vacunas ni de cumpleaños. Puedes deshacerlo cuando quieras.
+    </div>
+    <div class="rejilla-2">
+      <div class="campo">
+        <label for="fecha_partida">Fecha de partida <span class="tenue">(opcional)</span></label>
+        <input id="fecha_partida" type="date" name="fecha_partida" max="{{ hoy.isoformat() }}" {% if pf.fecha_nacimiento %}min="{{ pf.fecha_nacimiento.isoformat() }}"{% endif %} value="{{ pf.fecha_partida.isoformat() if pf.fecha_partida else '' }}">
+      </div>
+    </div>
+    <div class="campo">
+      <label for="mensaje">Un recuerdo o mensaje <span class="tenue">(opcional)</span></label>
+      <textarea id="mensaje" name="mensaje" rows="3" maxlength="300" placeholder="Ej. Gracias por 12 años de paseos, travesuras y amor.">{{ pf.mensaje_memoria or '' }}</textarea>
+    </div>
+  </section>
+  <div class="modal-pie">
+    <a class="btn btn-fantasma" href="/p/{{ pf.handle }}">Cancelar</a>
+    <button class="btn btn-primario" type="submit">🌈 Guardar en memoria</button>
+  </div>
+</form>
+
+{% if pf.en_memoria %}
+<section class="card card-pad mt">
+  <h3 style="margin-top:0">¿Lo marcaste por error?</h3>
+  <p class="suave">El perfil de {{ pf.nombre }} vuelve a ser visible como antes (inicio, búsquedas, mapa y recordatorios).</p>
+  <form method="post" action="/perfil/{{ pf.id }}/memoria/quitar" data-confirmar="¿Volver a mostrar el perfil de {{ pf.nombre }}?">
+    <button class="btn btn-secundario">Volver a mostrar su perfil</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

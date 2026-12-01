@@ -504,9 +504,27 @@ dialog.modal::backdrop { background: rgba(23, 43, 83, .45); backdrop-filter: blu
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--borde-fuerte);
   background: #fff; font-weight: 800; font-size: .86rem; cursor: pointer; user-select: none; color: var(--texto-2);
 }
-.capa input { position: absolute; opacity: 0; pointer-events: none; }
-.capa:has(input:checked) { border-color: var(--color-capa); color: var(--azul-900); background: color-mix(in srgb, var(--color-capa) 10%, #fff); }
+.capa { font-family: inherit; white-space: nowrap; flex-shrink: 0; transition: background .15s, border-color .15s; }
+.capa:hover { border-color: var(--color-capa); }
+.capa.activa { border-color: var(--color-capa); color: #fff; background: var(--color-capa); }
+.capa.activa .n { background: rgba(255, 255, 255, .25); color: #fff; }
+.capa.vacia:not(.activa) { opacity: .5; }
+.capa:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
 .capa .n { font-size: .75rem; background: var(--superficie-2); padding: 0 6px; border-radius: 999px; }
+.mapa-filtros { margin-bottom: 12px; }
+.mapa-filtros .capas { margin-bottom: 8px; }
+.mapa-buscar {
+  display: flex; align-items: center; gap: 8px; background: #fff; border: 1.5px solid var(--borde-fuerte); border-radius: 999px;
+  padding: 0 14px; margin-bottom: 10px; color: var(--texto-3);
+}
+.mapa-buscar:focus-within { border-color: var(--azul); }
+.mapa-buscar input { flex: 1; border: 0; outline: 0; background: none; font: inherit; height: 44px; color: var(--texto); min-width: 0; }
+.mapa-resumen { margin: 0; font-size: .88rem; font-weight: 700; color: var(--texto-2); }
+@media (max-width: 860px) {
+  /* en el celular, una sola fila de categorías que se desliza */
+  .mapa-filtros .capas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; margin-inline: -16px; padding-inline: 16px; }
+  .mapa-filtros .capas::-webkit-scrollbar { display: none; }
+}
 .marcador {
   width: 38px; height: 38px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg); display: grid; place-items: center;
   border: 3px solid #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, .25);
@@ -1052,3 +1070,20 @@ body.sin-scroll { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .historia-aro, .corazon-coment .ico, .visor-btn .ico { transition: none; }
 }
+
+/* ------------------------------------------------------------ en memoria y Personal */
+.chip-memoria { background: #EEE8F7; color: #5B3E8C; }
+.ico-emoji { width: 18px; text-align: center; }
+.recuerdo-banda {
+  margin: 10px 0 4px; padding: 12px 16px; border-radius: 14px; background: linear-gradient(135deg, #F3EEFA, #EEF3E2);
+  border: 1px solid #E3D9F2;
+}
+.recuerdo-banda p { margin: 4px 0; }
+.recuerdo-banda small { color: var(--texto-3); }
+.recuerdo { padding: 22px; margin-bottom: 18px; }
+.recuerdo-cabecera { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.recuerdo-cabecera h2 { margin: 0 0 2px; }
+.recuerdo-fechas { margin-top: 6px; font-weight: 800; color: #5B3E8C; }
+.recuerdo-mensaje { margin: 16px 0 0; padding: 12px 16px; border-left: 4px solid #C9B6E6; background: var(--superficie-2); border-radius: 0 12px 12px 0; font-style: italic; }
+.recuerdo-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 16px 0; }
+.recuerdo-fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }

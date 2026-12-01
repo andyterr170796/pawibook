@@ -116,6 +116,10 @@ class Perfil(Base):
     edad_aprox = Column(Integer)  # años, si no se conoce el cumpleaños
     tags = Column(Text, default="")
     busca_pareja = Column(Boolean, default=False)
+    # "En memoria" (falleció): el perfil pasa al espacio Personal de su dueño y nadie más lo ve
+    en_memoria = Column(Boolean, default=False, nullable=False)
+    fecha_partida = Column(Date)
+    mensaje_memoria = Column(String(300))
 
     # --- Entidad ---
     categoria = Column(String(40))
@@ -136,6 +140,11 @@ class Perfil(Base):
     @property
     def es_entidad(self):
         return self.tipo == "entidad"
+
+    @property
+    def presente(self):
+        """Mascota que no está en memoria: la que se usa, se busca, se sigue y recibe recordatorios."""
+        return self.tipo == "mascota" and not self.en_memoria
 
     @property
     def lista_tags(self):

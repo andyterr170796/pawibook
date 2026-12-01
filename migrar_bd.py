@@ -30,6 +30,10 @@ COLUMNAS_NUEVAS = [
     ("lugares", "web", "VARCHAR(250)"),
     ("lugares", "horario", "VARCHAR(250)"),
     ("lugares", "oculto", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    # mascotas "en memoria" (fallecidas): solo las ve su dueño, en Personal
+    ("perfiles", "en_memoria", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    ("perfiles", "fecha_partida", "DATE"),
+    ("perfiles", "mensaje_memoria", "VARCHAR(300)"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.

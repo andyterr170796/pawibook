@@ -17,6 +17,9 @@
     <div class="perfil-botones">
       {% if es_mio and pf.es_entidad %}
         <a class="btn btn-verde btn-chico" href="{{ ir('negocios', '/perfil/' ~ pf.id ~ '/editar') }}">{{ icono('megafono', 16) }} Gestionar en Pawibook Negocios</a>
+      {% elif es_mio and pf.en_memoria %}
+        <a class="btn btn-secundario btn-chico" href="/personal">🌈 Ir a Personal</a>
+        <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/memoria">{{ icono('editar', 16) }} Editar recuerdo</a>
       {% elif es_mio %}
         <a class="btn btn-secundario btn-chico" href="/perfil/{{ pf.id }}/editar">{{ icono('editar', 16) }} Editar perfil</a>
         {% if pf.es_mascota and not aviso_perdido %}
@@ -24,6 +27,9 @@
         {% endif %}
         {% if perfil and perfil.id != pf.id %}
         <form method="post" action="/perfil/activar/{{ pf.id }}"><button class="btn btn-suave btn-chico">{{ icono('cambiar', 16) }} Usar este perfil</button></form>
+        {% endif %}
+        {% if pf.es_mascota %}
+        <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/memoria" title="Si {{ pf.nombre }} falleció, guarda su perfil en tu espacio Personal">🌈 En memoria</a>
         {% endif %}
       {% elif perfil %}
         {{ m.boton_seguir(pf, lo_sigo, True) }}
@@ -38,16 +44,24 @@
     <div class="perfil-nombre">
       <h1>{{ pf.nombre }}</h1>
       {{ m.verificado(pf, 22) }}
-      {% if pf.es_mascota and pf.busca_pareja %}<span class="chip chip-verde">💚 Busca pareja</span>{% endif %}
+      {% if pf.es_mascota and pf.busca_pareja and not pf.en_memoria %}<span class="chip chip-verde">💚 Busca pareja</span>{% endif %}
+      {% if pf.en_memoria %}<span class="chip chip-memoria">🌈 En memoria</span>{% endif %}
     </div>
     <div class="perfil-handle">@{{ pf.handle }}</div>
+    {% if pf.en_memoria %}
+    <div class="recuerdo-banda">
+      <b>🌈 {% if pf.fecha_nacimiento %}{{ pf.fecha_nacimiento.year }} – {% endif %}{% if pf.fecha_partida %}{{ pf.fecha_partida|fecha_corta }}{% else %}Siempre en nuestro corazón{% endif %}</b>
+      {% if pf.mensaje_memoria %}<p>{{ pf.mensaje_memoria }}</p>{% endif %}
+      <small>Solo tú ves este perfil. Está guardado en tu espacio <a href="/personal">Personal</a>.</small>
+    </div>
+    {% endif %}
 
     <div class="perfil-datos">
       {% if pf.es_mascota %}
         <span>{{ cat.ESPECIES.get(pf.especie or 'otro')[1] }} {{ cat.ESPECIES.get(pf.especie or 'otro')[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}</span>
         {% if pf.sexo %}<span>{{ cat.SEXOS[pf.sexo][1] }} {{ cat.SEXOS[pf.sexo][0] }}</span>{% endif %}
-        {% set e = edad_texto(pf) %}{% if e %}<span>{{ icono('reloj', 16) }} {{ e }}</span>{% endif %}
-        {% if pf.fecha_nacimiento %}<span>{{ icono('regalo', 16) }} {{ pf.fecha_nacimiento.day }} de {{ MESES[pf.fecha_nacimiento.month - 1] }}</span>{% endif %}
+        {% set e = edad_texto(pf) %}{% if e and not pf.en_memoria %}<span>{{ icono('reloj', 16) }} {{ e }}</span>{% endif %}
+        {% if pf.fecha_nacimiento and not pf.en_memoria %}<span>{{ icono('regalo', 16) }} {{ pf.fecha_nacimiento.day }} de {{ MESES[pf.fecha_nacimiento.month - 1] }}</span>{% endif %}
       {% else %}
         <span>{{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro')[1] }} {{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro')[0] }}</span>
       {% endif %}
@@ -61,7 +75,7 @@
 
     <div class="perfil-stats">
       <div><b data-seguidores="{{ pf.id }}">{{ seguidores }}</b><span>seguidores</span></div>
-      {% if siguiendo_n is not none %}<div title="Seguir es de la familia: cuenta lo que sigue la familia de {{ pf.nombre }}"><b>{{ siguiendo_n }}</b><span>{{ 'tu familia sigue' if es_mio else 'su familia sigue' }}</span></div>{% endif %}
+      {% if siguiendo_n is not none and not pf.en_memoria %}<div title="Seguir es de la familia: cuenta lo que sigue la familia de {{ pf.nombre }}"><b>{{ siguiendo_n }}</b><span>{{ 'tu familia sigue' if es_mio else 'su familia sigue' }}</span></div>{% endif %}
       <div><b>{{ posts|length }}{% if mas_antiguo %}+{% endif %}</b><span>publicaciones</span></div>
     </div>
   </div>
