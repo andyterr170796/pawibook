@@ -109,8 +109,30 @@
       const p = document.createElement("p");
       p.textContent = r.texto;
       burbuja.append(a, p);
+      const pie = document.createElement("div");
+      pie.className = "comentario-pie";
+      const cuando = document.createElement("span");
+      cuando.className = "tenue"; cuando.textContent = "ahora";
+      const corazon = document.createElement("button");
+      corazon.type = "button"; corazon.className = "corazon-coment";
+      corazon.dataset.corazonComentario = r.id;
+      corazon.setAttribute("aria-pressed", "false");
+      corazon.setAttribute("aria-label", "Me encanta este comentario");
+      const icono = $("[data-like] svg", f.closest(".publicacion"));
+      if (icono) {
+        const s = icono.cloneNode(true);
+        s.setAttribute("width", "14"); s.setAttribute("height", "14");
+        corazon.appendChild(s);
+      }
+      const n = document.createElement("span");
+      n.className = "n";
+      corazon.appendChild(n);
+      const borrar = document.createElement("button");
+      borrar.type = "button"; borrar.className = "borrar"; borrar.textContent = "Eliminar";
+      borrar.dataset.borrarComentario = r.id;
+      pie.append(cuando, corazon, borrar);
       const caja = document.createElement("div");
-      caja.append(burbuja);
+      caja.append(burbuja, pie);
       c.append(caja);
       f.parentElement.insertBefore(c, f);
       input.value = "";
@@ -129,6 +151,275 @@
       b.closest(".comentario").remove();
     } catch (err) { toast(err.message, "error"); }
   });
+
+  // corazón en un comentario
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("button[data-corazon-comentario]");
+    if (!b || b.disabled) return;
+    e.preventDefault();
+    b.disabled = true;
+    try {
+      const r = await api(`/api/comentario/${b.dataset.corazonComentario}/corazon`);
+      b.classList.toggle("activa", r.corazon);
+      b.setAttribute("aria-pressed", r.corazon ? "true" : "false");
+      $(".n", b).textContent = r.total || "";
+      if (r.corazon) { b.classList.add("pop"); setTimeout(() => b.classList.remove("pop"), 250); }
+    } catch (err) { if (err.message !== "401") toast(err.message, "error"); }
+    b.disabled = false;
+  });
+
+  // ------------------------------------------------------------ historias: subir
+  // Pawibook Negocios: muestra el nombre de la foto elegida
+  $$(".form-historia-negocio input[type=file]").forEach((inp) => inp.addEventListener("change", () => {
+    const destino = $(".nombre-archivo", inp.closest("form"));
+    if (destino) destino.textContent = inp.files[0] ? inp.files[0].name : "";
+  }));
+
+  const dlgHistoria = $("#dialogo-historia");
+  if (dlgHistoria) {
+    const archivo = $("input[type=file]", dlgHistoria);
+    const vista = $(".historia-elegir img", dlgHistoria);
+    const ayuda = $(".historia-elegir-texto", dlgHistoria);
+    const compartir = $("button[type=submit]", dlgHistoria);
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-nueva-historia]")) return;
+      if (typeof dlgHistoria.showModal === "function") dlgHistoria.showModal();
+      else dlgHistoria.setAttribute("open", "");
+      if (!archivo.files.length) archivo.click();
+    });
+    $$("[data-cerrar]", dlgHistoria).forEach((b) => b.addEventListener("click", () => dlgHistoria.close()));
+    archivo.addEventListener("change", () => {
+      const f = archivo.files[0];
+      if (vista.src) URL.revokeObjectURL(vista.src);
+      if (f) vista.src = URL.createObjectURL(f);
+      else vista.removeAttribute("src");
+      vista.hidden = !f;
+      ayuda.hidden = !!f;
+      compartir.disabled = !f;
+    });
+    $("form", dlgHistoria).addEventListener("submit", () => {
+      compartir.disabled = true;
+      compartir.textContent = "Subiendo…";
+    });
+  }
+
+  // ------------------------------------------------------------ historias: visor
+  // Datos en #datos-historias (main.datos_historias). Cada historia dura DURACION en pantalla; tocar la mitad
+  // izquierda vuelve, la derecha avanza y mantener presionado pausa. Los textos van siempre con textContent.
+  const visor = $("#visor-historias");
+  const datosHistorias = $("#datos-historias");
+  if (visor && datosHistorias) {
+    // Al nivel de <body>: dentro de la columna central quedaría debajo del botón de Pawi y de la barra superior.
+    document.body.appendChild(visor);
+    let grupos = [];
+    try { grupos = JSON.parse(datosHistorias.textContent) || []; } catch (err) { grupos = []; }
+    const DURACION = 6000;
+    const marco = $(".visor-marco", visor), img = $(".visor-img", visor), barras = $(".visor-barras", visor);
+    const autor = $(".visor-autor", visor), nombre = $(".visor-nombre", visor), avatarVisor = $(".visor-avatar", visor);
+    const cuando = $(".visor-hace", visor), texto = $(".visor-texto", visor);
+    const btnCorazon = $(".visor-corazon", visor), btnVistas = $(".visor-vistas", visor);
+    const formBorrar = $(".visor-borrar", visor), panelVieron = $(".visor-vieron", visor);
+    const btnPausa = $(".visor-pausa", visor), btnCerrar = $(".visor-cerrar", visor);
+    let gi = 0, hi = 0, origen = null;
+    let temporizador = null, inicio = 0, restante = DURACION, corriendo = false, cargada = false;
+    const motivosPausa = new Set();
+
+    const grupo = () => grupos[gi];
+    const historia = () => grupos[gi].historias[hi];
+    const primeraSinVer = (g) => Math.max(0, g.historias.findIndex((h) => !h.vista));
+
+    function arrancar() {
+      if (corriendo || !cargada || motivosPausa.size) return;
+      corriendo = true;
+      inicio = Date.now();
+      temporizador = setTimeout(siguiente, restante);
+    }
+    function frenar() {
+      if (!corriendo) return;
+      clearTimeout(temporizador);
+      restante = Math.max(0, restante - (Date.now() - inicio));
+      corriendo = false;
+    }
+    function pausar(motivo, si) {
+      if (si) motivosPausa.add(motivo); else motivosPausa.delete(motivo);
+      const pausado = motivosPausa.size > 0;
+      marco.classList.toggle("pausado", pausado);
+      btnPausa.setAttribute("aria-label", pausado ? "Continuar" : "Pausar");
+      if (pausado) frenar(); else arrancar();
+    }
+
+    function pintarBarras() {
+      barras.textContent = "";
+      grupo().historias.forEach((h, i) => {
+        const b = document.createElement("span");
+        b.className = "visor-barra" + (i < hi ? " llena" : i === hi ? " actual" : "");
+        b.style.setProperty("--duracion", DURACION + "ms");
+        b.appendChild(document.createElement("i"));
+        barras.appendChild(b);
+      });
+    }
+
+    function listo() {
+      cargada = true;
+      marco.classList.remove("cargando");
+      arrancar();
+    }
+
+    function mostrar() {
+      clearTimeout(temporizador);
+      corriendo = false; cargada = false; restante = DURACION;
+      motivosPausa.delete("vieron");
+      const g = grupo(), h = historia();
+      marco.classList.add("cargando");
+      marco.classList.toggle("pausado", motivosPausa.size > 0);
+      pintarBarras();
+      panelVieron.hidden = true;
+      btnVistas.setAttribute("aria-expanded", "false");
+      // cabecera: el avatar se copia de la barra de historias (ya viene armado y escapado del servidor)
+      nombre.textContent = g.nombre;
+      autor.href = "/p/" + encodeURIComponent(g.handle);
+      cuando.textContent = h.hace;
+      avatarVisor.textContent = "";
+      const original = document.querySelector(`[data-ver-historias="${g.perfil}"] .avatar`);
+      if (original) {
+        const copia = original.cloneNode(true);
+        copia.style.width = copia.style.height = "34px";
+        if (copia.classList.contains("avatar-emoji")) copia.style.fontSize = "18px";
+        avatarVisor.appendChild(copia);
+      }
+      texto.textContent = h.texto;
+      texto.hidden = !h.texto;
+      // pie: corazón para los demás; vistas y eliminar para quien la publicó
+      btnCorazon.hidden = g.mia;
+      btnVistas.hidden = !g.mia;
+      formBorrar.hidden = !g.mia;
+      if (g.mia) {
+        $("span", btnVistas).textContent = h.vistas === 1 ? "1 vista" : `${h.vistas} vistas`;
+        formBorrar.action = `/historia/${h.id}/eliminar`;
+      } else {
+        btnCorazon.classList.toggle("activa", !!h.me_gusta);
+        btnCorazon.setAttribute("aria-pressed", h.me_gusta ? "true" : "false");
+      }
+      img.alt = h.texto ? `Historia de ${g.nombre}: ${h.texto}` : `Historia de ${g.nombre}`;
+      img.onload = listo;
+      img.onerror = listo;  // si la foto no carga, igual avanza
+      if (img.getAttribute("src") === h.imagen && img.complete) listo();
+      else img.src = h.imagen;
+      // vista (las propias no cuentan) y precarga de la siguiente
+      if (!g.mia && !h.vista) {
+        h.vista = true;
+        api(`/api/historia/${h.id}/vista`).catch(() => {});
+      }
+      const prox = g.historias[hi + 1] || (grupos[gi + 1] && grupos[gi + 1].historias[0]);
+      if (prox) (new Image()).src = prox.imagen;
+    }
+
+    function siguiente() {
+      if (hi < grupo().historias.length - 1) hi++;
+      else if (gi < grupos.length - 1) { gi++; hi = primeraSinVer(grupo()); }
+      else { cerrar(); return; }
+      mostrar();
+    }
+    function anterior() {
+      if (hi > 0) hi--;
+      else if (gi > 0) { gi--; hi = 0; }
+      mostrar();
+    }
+
+    function abrir(perfilId, boton) {
+      gi = grupos.findIndex((g) => String(g.perfil) === String(perfilId));
+      if (gi < 0) return;
+      hi = primeraSinVer(grupo());
+      origen = boton;
+      motivosPausa.clear();
+      visor.hidden = false;
+      document.body.classList.add("sin-scroll");
+      mostrar();
+      btnCerrar.focus();
+    }
+    function cerrar() {
+      clearTimeout(temporizador);
+      corriendo = false;
+      visor.hidden = true;
+      document.body.classList.remove("sin-scroll");
+      grupos.forEach((g) => {  // el aro de quien ya se vio entero pasa a gris
+        const b = document.querySelector(`[data-ver-historias="${g.perfil}"]`);
+        if (b && !g.mia) b.classList.toggle("vista", g.historias.every((h) => h.vista));
+      });
+      if (origen) origen.focus();
+    }
+
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-ver-historias]");
+      if (b) abrir(b.dataset.verHistorias, b);
+    });
+    btnCerrar.addEventListener("click", cerrar);
+    visor.addEventListener("click", (e) => { if (e.target === visor) cerrar(); });
+    btnPausa.addEventListener("click", () => pausar("boton", !motivosPausa.has("boton")));
+
+    // tocar para avanzar/volver; mantener presionado para pausar (soltar después de una pausa no cambia de historia)
+    let presionado = 0;
+    $$(".visor-zona", visor).forEach((zona) => {
+      zona.addEventListener("pointerdown", () => { presionado = Date.now(); pausar("mantener", true); });
+      ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+        zona.addEventListener(ev, () => pausar("mantener", false)));
+      zona.addEventListener("click", () => {
+        const largo = presionado && Date.now() - presionado > 350;
+        presionado = 0;
+        if (largo) return;
+        if (zona.classList.contains("izq")) anterior(); else siguiente();
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (visor.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); cerrar(); }
+      else if (e.key === "ArrowRight") siguiente();
+      else if (e.key === "ArrowLeft") anterior();
+      else if (e.key === "Tab") {  // el foco no sale del visor
+        const foco = $$("a[href], button:not([hidden])", visor).filter((x) => x.offsetParent !== null);
+        if (!foco.length) return;
+        const i = foco.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); foco[foco.length - 1].focus(); }
+        else if (!e.shiftKey && i === foco.length - 1) { e.preventDefault(); foco[0].focus(); }
+      }
+    });
+    document.addEventListener("visibilitychange", () => pausar("oculta", document.hidden));
+
+    btnCorazon.addEventListener("click", async () => {
+      const h = historia();
+      btnCorazon.disabled = true;
+      try {
+        const r = await api(`/api/historia/${h.id}/corazon`);
+        h.me_gusta = r.me_gusta;
+        btnCorazon.classList.toggle("activa", r.me_gusta);
+        btnCorazon.setAttribute("aria-pressed", r.me_gusta ? "true" : "false");
+        if (r.me_gusta) { btnCorazon.classList.add("pop"); setTimeout(() => btnCorazon.classList.remove("pop"), 250); }
+      } catch (err) { if (err.message !== "401") toast(err.message, "error"); }
+      btnCorazon.disabled = false;
+    });
+
+    btnVistas.addEventListener("click", () => {
+      if (!panelVieron.hidden) {
+        panelVieron.hidden = true;
+        btnVistas.setAttribute("aria-expanded", "false");
+        pausar("vieron", false);
+        return;
+      }
+      const h = historia();
+      $("h3", panelVieron).textContent = h.vistas ? `La vieron ${h.vistas}` : "Todavía nadie la vio";
+      const lista = $("ul", panelVieron);
+      lista.textContent = "";
+      (h.vieron || []).forEach((v) => {
+        const li = document.createElement("li");
+        li.textContent = v.nombre + (v.corazon ? " ❤️" : "");
+        lista.appendChild(li);
+      });
+      panelVieron.hidden = false;
+      btnVistas.setAttribute("aria-expanded", "true");
+      pausar("vieron", true);
+    });
+  }
 
   // ------------------------------------------------------------ seguir
   document.addEventListener("click", async (e) => {
@@ -250,6 +541,9 @@
     panelEmojis = panelEmojis || crearPanelEmojis();
     if (botonEmojis === boton) { cerrarEmojis(); return; }
     campoEmojis = campo; botonEmojis = boton;
+    // Dentro de una ventana modal (<dialog>) el panel tiene que ir en ella: lo de afuera queda tapado.
+    const contenedor = boton.closest("dialog") || document.body;
+    if (panelEmojis.parentElement !== contenedor) contenedor.appendChild(panelEmojis);
     boton.setAttribute("aria-expanded", "true");
     panelEmojis.classList.remove("oculto");
     panelEmojis.scrollTop = 0;

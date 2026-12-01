@@ -26,6 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from sqlalchemy import func, text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -37,9 +38,9 @@ import portales
 import seguridad
 import social
 from models import (
-    Anuncio, Comentario, CuentaSocial, Evento, InteresPareja, Lugar, MascotaAdopcion, MeGusta, Notificacion, Perfil,
-    Producto,
-    Publicacion, ReportePerdido, SessionLocal, Seguimiento, SolicitudAdopcion, TokenRecuperacion, Usuario,
+    Anuncio, Comentario, CuentaSocial, Evento, Historia, InteresPareja, Lugar, MascotaAdopcion, MeGusta,
+    MeGustaComentario, Notificacion, Perfil, Producto, Publicacion, ReportePerdido, SessionLocal, Seguimiento,
+    SolicitudAdopcion, TokenRecuperacion, Usuario, VistaHistoria,
 )
 from seed import DEMO_EMAIL
 from utilidades import (
@@ -399,7 +400,24 @@ def preparar_publicaciones(db: Session, posts: list, p: Optional[Perfil]):
     for x in posts:
         x.n_likes = conteo.get(x.id, 0)
         x.me_gusta = x.id in mios
+    preparar_comentarios(db, [c for x in posts for c in x.comentarios], p)
     return posts
+
+
+def preparar_comentarios(db: Session, comentarios: list, p: Optional[Perfil]):
+    """Agrega n_corazones y corazon (si `p` ya le dio corazón) a cada comentario."""
+    ids = [c.id for c in comentarios]
+    conteo, mios = {}, set()
+    if ids:
+        conteo = dict(db.query(MeGustaComentario.comentario_id, func.count(MeGustaComentario.id))
+                      .filter(MeGustaComentario.comentario_id.in_(ids))
+                      .group_by(MeGustaComentario.comentario_id).all())
+        if p:
+            mios = {i for (i,) in db.query(MeGustaComentario.comentario_id)
+                    .filter(MeGustaComentario.perfil_id == p.id, MeGustaComentario.comentario_id.in_(ids))}
+    for c in comentarios:
+        c.n_corazones = conteo.get(c.id, 0)
+        c.corazon = c.id in mios
 
 
 def consulta_publicaciones(db: Session):
@@ -453,6 +471,8 @@ def inicio(request: Request, antes: Optional[int] = None):
         descubre = (consulta_publicaciones(db).filter(~Publicacion.perfil_id.in_(autores))
                     .order_by(Publicacion.id.desc()).limit(12).all())
     preparar_publicaciones(db, posts + descubre, p)
+    limpiar_historias(db)
+    historias = [] if antes else historias_para(db, u, p, autores)
 
     hoy = date.today()
     proximos = proximos_eventos(db, u, hoy, dias=30, limite=4)
@@ -460,6 +480,7 @@ def inicio(request: Request, antes: Optional[int] = None):
     campanas = anuncios_activos(db, "gratuito", 3)
     sugerencias = sugerir_perfiles(db, u, p, seguidos, 5)
     return render(request, db, "feed.html", u, p, posts=posts, descubre=descubre, proximos=proximos,
+                  historias=historias, datos_historias=datos_historias(historias), mostrar_historias=not antes,
                   avisos_cerca=avisos_cercanos(db, p, 3),
                   patrocinado_lateral=patrocinados[0] if patrocinados else None,
                   patrocinado_feed=patrocinados[1] if len(patrocinados) > 1 else None,
@@ -1064,6 +1085,218 @@ def eliminar_comentario(request: Request, cid: int):
     return {"ok": True}
 
 
+def enlace_publicacion(post: Publicacion, destinatario_id: int) -> str:
+    """Enlace de un aviso sobre `post`: el negocio dueño lo abre en Pawibook Negocios; los demás, en el perfil."""
+    if post.perfil_id == destinatario_id and post.autor.es_entidad:
+        return f"{portales.PREFIJO}/publicaciones#post-{post.id}"
+    return f"/p/{post.autor.handle}#post-{post.id}"
+
+
+def alternar_corazon_comentario(db: Session, c: Comentario, p: Perfil) -> bool:
+    """Da o quita el corazón de `p` a un comentario (avisa a su autor la primera vez). Devuelve si quedó dado."""
+    existente = (db.query(MeGustaComentario)
+                 .filter(MeGustaComentario.comentario_id == c.id, MeGustaComentario.perfil_id == p.id).first())
+    if existente:
+        db.delete(existente)
+        db.commit()
+        return False
+    db.add(MeGustaComentario(comentario_id=c.id, perfil_id=p.id))
+    post = db.get(Publicacion, c.publicacion_id)
+    notificar(db, c.perfil_id, "like", f"A {p.nombre} le encantó tu comentario: “{c.texto[:60]}”",
+              enlace_publicacion(post, c.perfil_id), actor_id=p.id, clave=f"corazon-comentario:{c.id}:{p.id}")
+    try:
+        db.commit()
+    except IntegrityError:  # dos clics a la vez: el corazón ya quedó dado
+        db.rollback()
+    return True
+
+
+@app.post("/api/comentario/{cid}/corazon")
+def corazon_comentario(request: Request, cid: int):
+    db = obtener_db(request)
+    u, p = requiere_api(request, db)
+    c = db.get(Comentario, cid)
+    if not c:
+        raise HTTPException(404)
+    activo = alternar_corazon_comentario(db, c, p)
+    total = db.query(func.count(MeGustaComentario.id)).filter(MeGustaComentario.comentario_id == cid).scalar()
+    return {"corazon": activo, "total": total}
+
+
+# =================================================================== historias
+# Fotos que duran 24 horas arriba del inicio. Las ven las cuentas con sesión, como el resto del inicio; al
+# vencer se borran con su foto. Quien la publica ve quiénes la vieron y quiénes le dieron corazón.
+
+DURACION_HISTORIA = timedelta(hours=24)
+MAX_HISTORIAS_DIA = 20  # por perfil, cada 24 horas
+_limpieza_historias = {"ultima": 0.0}
+
+
+def limpiar_historias(db: Session, forzar: bool = False):
+    """Borra las historias vencidas junto con su foto (como máximo cada 10 minutos)."""
+    ahora = datetime.now()
+    if not forzar and ahora.timestamp() - _limpieza_historias["ultima"] < 600:
+        return
+    _limpieza_historias["ultima"] = ahora.timestamp()
+    vencidas = db.query(Historia).filter(Historia.expira <= ahora).limit(500).all()
+    for h in vencidas:
+        borrar_archivo(h.imagen)
+        db.delete(h)
+    if vencidas:
+        db.commit()
+
+
+async def crear_historia(db: Session, autor: Perfil, form) -> Optional[str]:
+    """Sube una historia como `autor` (mascota o negocio). Devuelve el error para mostrar, o None."""
+    archivo = form.get("imagen")
+    ahora = datetime.now()
+    recientes = db.query(func.count(Historia.id)).filter(
+        Historia.perfil_id == autor.id, Historia.creado > ahora - DURACION_HISTORIA).scalar()
+    if recientes >= MAX_HISTORIAS_DIA:
+        if hasattr(archivo, "close"):
+            await archivo.close()
+        return f"Puedes subir hasta {MAX_HISTORIAS_DIA} historias cada 24 horas."
+    try:
+        imagen = await guardar_imagen(archivo, "historias", 1440)
+    except ValueError as e:
+        return str(e)
+    if not imagen:
+        return "Elige una foto para tu historia."
+    texto = form.get("texto")
+    texto = " ".join(texto.split())[:150] if isinstance(texto, str) else ""
+    db.add(Historia(perfil_id=autor.id, imagen=imagen, texto=texto, creado=ahora, expira=ahora + DURACION_HISTORIA))
+    db.commit()
+    return None
+
+
+def historias_para(db: Session, u: Usuario, p: Perfil, autores: set) -> list:
+    """Historias vigentes de `autores` agrupadas por perfil, para la barra del inicio.
+
+    Orden: la mascota activa primero, luego quienes tienen historias sin ver (la más nueva antes) y al final las
+    ya vistas. En las propias se agrega quiénes las vieron."""
+    lista = (db.query(Historia).options(selectinload(Historia.autor))
+             .filter(Historia.perfil_id.in_(autores), Historia.expira > datetime.now())
+             .order_by(Historia.creado, Historia.id).all())
+    if not lista:
+        return []
+    mias = {x.id for x in u.perfiles}
+    vistas = dict(db.query(VistaHistoria.historia_id, VistaHistoria.me_gusta).filter(
+        VistaHistoria.perfil_id == p.id, VistaHistoria.historia_id.in_([h.id for h in lista])).all())
+    propias = [h.id for h in lista if h.perfil_id in mias]
+    vieron = {}
+    if propias:
+        for v in (db.query(VistaHistoria).options(selectinload(VistaHistoria.perfil))
+                  .filter(VistaHistoria.historia_id.in_(propias)).order_by(VistaHistoria.creado.desc())):
+            vieron.setdefault(v.historia_id, []).append(v)
+    grupos = {}
+    for h in lista:
+        h.mia = h.perfil_id in mias
+        h.vista = h.mia or h.id in vistas
+        h.me_gusta = bool(vistas.get(h.id))
+        h.vieron = vieron.get(h.id, [])
+        grupos.setdefault(h.perfil_id, []).append(h)
+    resultado = [{"autor": hs[0].autor, "historias": hs, "mia": hs[0].mia, "vista": all(h.vista for h in hs)}
+                 for hs in grupos.values()]
+    resultado.sort(key=lambda g: (g["autor"].id != p.id, g["vista"], -g["historias"][-1].creado.timestamp()))
+    return resultado
+
+
+def datos_historias(grupos: list) -> list:
+    """Lo que usa el visor de historias (pawibook.js). Los textos se pintan con textContent."""
+    datos = []
+    for g in grupos:
+        historias = []
+        for h in g["historias"]:
+            d = {"id": h.id, "imagen": h.imagen, "texto": h.texto or "", "hace": hace(h.creado),
+                 "vista": h.vista, "me_gusta": h.me_gusta}
+            if h.mia:
+                d["vieron"] = [{"nombre": v.perfil.nombre, "corazon": bool(v.me_gusta)} for v in h.vieron[:200]]
+                d["vistas"] = len(h.vieron)
+            historias.append(d)
+        datos.append({"perfil": g["autor"].id, "nombre": g["autor"].nombre, "handle": g["autor"].handle,
+                      "mia": g["mia"], "historias": historias})
+    return datos
+
+
+def borrar_historia(db: Session, u: Usuario, hid: int) -> bool:
+    h = db.get(Historia, hid)
+    if not h or h.perfil_id not in {x.id for x in u.perfiles}:
+        return False
+    borrar_archivo(h.imagen)
+    db.delete(h)
+    db.commit()
+    return True
+
+
+def historia_vigente(db: Session, hid: int) -> Historia:
+    h = db.get(Historia, hid)
+    if not h or h.expira <= datetime.now():
+        raise HTTPException(404, "Esta historia ya no está disponible.")
+    return h
+
+
+def vista_de(db: Session, h: Historia, p: Perfil) -> VistaHistoria:
+    v = db.query(VistaHistoria).filter(VistaHistoria.historia_id == h.id, VistaHistoria.perfil_id == p.id).first()
+    if not v:
+        v = VistaHistoria(historia_id=h.id, perfil_id=p.id, me_gusta=False)
+        db.add(v)
+    return v
+
+
+@app.post("/historias")
+async def subir_historia(request: Request):
+    db = obtener_db(request)
+    u, p = requiere_perfil(request, db)
+    error = await crear_historia(db, p, await request.form())
+    flash(request, error or "¡Historia publicada! Se verá durante 24 horas.", "error" if error else "ok")
+    return RedirectResponse("/", 303)
+
+
+@app.post("/historia/{hid}/eliminar")
+def eliminar_historia(request: Request, hid: int):
+    db = obtener_db(request)
+    u = requiere_usuario(request, db)
+    if not borrar_historia(db, u, hid):
+        raise HTTPException(404)
+    flash(request, "Historia eliminada.")
+    return RedirectResponse("/", 303)
+
+
+@app.post("/api/historia/{hid}/vista")
+def ver_historia(request: Request, hid: int):
+    db = obtener_db(request)
+    u, p = requiere_api(request, db)
+    h = historia_vigente(db, hid)
+    if h.autor.usuario_id != u.id:  # las vistas propias no cuentan
+        vista_de(db, h, p)
+        try:
+            db.commit()
+        except IntegrityError:  # otra pestaña la registró al mismo tiempo
+            db.rollback()
+    return {"ok": True}
+
+
+@app.post("/api/historia/{hid}/corazon")
+def corazon_historia(request: Request, hid: int):
+    db = obtener_db(request)
+    u, p = requiere_api(request, db)
+    h = historia_vigente(db, hid)
+    if h.autor.usuario_id == u.id:
+        raise HTTPException(400, "Es tu propia historia.")
+    v = vista_de(db, h, p)
+    v.me_gusta = not v.me_gusta
+    if v.me_gusta:
+        enlace = f"{portales.PREFIJO}/publicaciones#historias" if h.autor.es_entidad else "/"
+        notificar(db, h.perfil_id, "like", f"A {p.nombre} le encantó tu historia.", enlace,
+                  actor_id=p.id, clave=f"historia:{h.id}:{p.id}")
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Intenta de nuevo.")
+    return {"me_gusta": v.me_gusta}
+
+
 # =================================================================== perfiles
 
 @app.get("/p/{handle}", response_class=HTMLResponse)
@@ -1304,6 +1537,8 @@ def borrar_perfil(db: Session, u: Usuario, pf: Perfil):
         borrar_archivo(imagen)
     for (foto,) in db.query(MascotaAdopcion.foto).filter(MascotaAdopcion.refugio_id == pf.id):
         borrar_archivo(foto)
+    for (imagen,) in db.query(Historia.imagen).filter(Historia.perfil_id == pf.id):
+        borrar_archivo(imagen)
     borrar_archivo(pf.foto)
     borrar_archivo(pf.portada)
     db.delete(pf)

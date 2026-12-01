@@ -16,8 +16,8 @@ from sqlalchemy.orm import selectinload
 import catalogos as cat
 import correos
 from models import (
-    Anuncio, Comentario, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion, Seguimiento,
-    SolicitudAdopcion, Usuario,
+    Anuncio, Comentario, Historia, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion,
+    Seguimiento, SolicitudAdopcion, Usuario, VistaHistoria,
 )
 from portales import rn
 from utilidades import a_fecha, a_int, borrar_archivo, guardar_imagen, nacimiento_desde_edad, url_segura
@@ -252,7 +252,12 @@ def publicaciones(request: Request):
     posts = (m.consulta_publicaciones(db).filter(Publicacion.perfil_id == n.id)
              .order_by(Publicacion.id.desc()).limit(50).all())
     m.preparar_publicaciones(db, posts, n)
-    return pagina(request, db, "negocios/publicaciones.html", u, n, posts=posts)
+    m.limpiar_historias(db)
+    ahora = datetime.now()
+    historias = (db.query(Historia).options(selectinload(Historia.vistas).selectinload(VistaHistoria.perfil))
+                 .filter(Historia.perfil_id == n.id, Historia.expira > ahora).order_by(Historia.creado.desc()).all())
+    return pagina(request, db, "negocios/publicaciones.html", u, n, posts=posts, historias=historias, ahora=ahora,
+                  max_historias=m.MAX_HISTORIAS_DIA)
 
 
 @router.post("/publicar")
@@ -301,6 +306,42 @@ async def responder(request: Request, pid: int):
     db.commit()
     m.flash(request, "Respuesta publicada.")
     return ir(request, f"/publicaciones#post-{pid}")
+
+
+@router.post("/comentario/{cid}/corazon")
+def corazon_comentario(request: Request, cid: int):
+    """El negocio da (o quita) un corazón a un comentario en sus propias publicaciones."""
+    db = m.obtener_db(request)
+    u = m.requiere_usuario(request, db)
+    c = db.get(Comentario, cid)
+    post = db.get(Publicacion, c.publicacion_id) if c else None
+    autor = next((x for x in mis_negocios(u) if post and x.id == post.perfil_id), None)
+    if not autor or c.perfil_id == autor.id:
+        raise HTTPException(404)
+    m.alternar_corazon_comentario(db, c, autor)
+    return ir(request, f"/publicaciones#post-{post.id}")
+
+
+# =================================================================== historias
+
+@router.post("/historias")
+async def subir_historia(request: Request):
+    db = m.obtener_db(request)
+    u, n = requiere_negocio(request, db)
+    error = await m.crear_historia(db, n, await request.form())
+    m.flash(request, error or f"Historia publicada como {n.nombre}. Tus seguidores la verán arriba de su inicio "
+                              "durante 24 horas.", "error" if error else "ok")
+    return ir(request, "/publicaciones#historias")
+
+
+@router.post("/historia/{hid}/eliminar")
+def eliminar_historia(request: Request, hid: int):
+    db = m.obtener_db(request)
+    u = m.requiere_usuario(request, db)
+    if not m.borrar_historia(db, u, hid):
+        raise HTTPException(404)
+    m.flash(request, "Historia eliminada.")
+    return ir(request, "/publicaciones#historias")
 
 
 # =================================================================== anuncios

@@ -49,7 +49,7 @@ ESQUEMA_FILTRO = {
 
 
 def modelo():
-    return os.getenv("PAWIBOOK_MODELO", "gpt-6.1-terra")
+    return os.getenv("PAWIBOOK_MODELO", "gpt-6-luna")
 
 
 def modelo_filtro():

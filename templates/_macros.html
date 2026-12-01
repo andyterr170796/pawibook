@@ -80,6 +80,15 @@
 </div>
 {%- endmacro %}
 
+{% macro corazon_comentario(c) -%}
+{% set n = c.n_corazones|default(0) %}
+{% if usuario and perfil %}
+<button type="button" class="corazon-coment {% if c.corazon %}activa{% endif %}" data-corazon-comentario="{{ c.id }}" aria-pressed="{{ 'true' if c.corazon else 'false' }}" aria-label="Me encanta este comentario" title="Me encanta">{{ icono('corazon', 14) }}<span class="n">{{ n or '' }}</span></button>
+{% elif n %}
+<span class="corazon-coment" title="{{ n }} corazón{{ '' if n == 1 else 'es' }}">{{ icono('corazon', 14) }}<span class="n">{{ n }}</span></span>
+{% endif %}
+{%- endmacro %}
+
 {% macro publicacion(post, descubre=False, ids_sigo=None) -%}
 <article class="card publicacion" id="post-{{ post.id }}">
   <header class="pub-cabecera">
@@ -115,8 +124,11 @@
       <a href="/p/{{ c.autor.handle }}" aria-label="Perfil de {{ c.autor.nombre }}">{{ avatar(c.autor, 32) }}</a>
       <div>
         <div class="comentario-burbuja"><a href="/p/{{ c.autor.handle }}">{{ c.autor.nombre }}</a><p>{{ c.texto }}</p></div>
-        <span class="tenue">{{ c.creado|hace }}</span>
-        {% if usuario and (c.autor.usuario_id == usuario.id or post.autor.usuario_id == usuario.id) %}<button type="button" class="borrar" data-borrar-comentario="{{ c.id }}">Eliminar</button>{% endif %}
+        <div class="comentario-pie">
+          <span class="tenue">{{ c.creado|hace }}</span>
+          {{ corazon_comentario(c) }}
+          {% if usuario and (c.autor.usuario_id == usuario.id or post.autor.usuario_id == usuario.id) %}<button type="button" class="borrar" data-borrar-comentario="{{ c.id }}">Eliminar</button>{% endif %}
+        </div>
       </div>
     </div>
     {% endfor %}

@@ -3,6 +3,35 @@
 {% block titulo %}Inicio{% endblock %}
 
 {% block contenido %}
+{% if mostrar_historias %}
+{% set propia = historias and historias[0].autor.id == perfil.id %}
+<section class="card historias" aria-label="Historias">
+  <div class="historia-item">
+    {% if propia %}
+    <button type="button" class="historia-burbuja" data-ver-historias="{{ perfil.id }}" aria-label="Ver tu historia">
+      <span class="historia-aro">{{ avatar(perfil, 58) }}</span>
+    </button>
+    {% else %}
+    <button type="button" class="historia-burbuja sin-historia" data-nueva-historia aria-label="Subir una historia de {{ perfil.nombre }}">
+      <span class="historia-aro">{{ avatar(perfil, 58) }}</span>
+    </button>
+    {% endif %}
+    <button type="button" class="historia-mas" data-nueva-historia aria-label="Subir otra historia" title="Subir una historia">{{ icono('mas', 14) }}</button>
+    <span class="historia-nombre">Tu historia</span>
+  </div>
+  {% for g in historias if g.autor.id != perfil.id %}
+  <div class="historia-item">
+    <button type="button" class="historia-burbuja {% if g.vista %}vista{% endif %}" data-ver-historias="{{ g.autor.id }}" aria-label="Ver las historias de {{ g.autor.nombre }}">
+      <span class="historia-aro">{{ avatar(g.autor, 58) }}</span>
+    </button>
+    <span class="historia-nombre">{{ g.autor.nombre }}</span>
+  </div>
+  {% else %}
+  {% if not propia %}<p class="historias-ayuda">Comparte un momento de {{ perfil.nombre }}: las historias se ven arriba del inicio de tus amigos durante 24 horas.</p>{% endif %}
+  {% endfor %}
+</section>
+{% endif %}
+
 <form class="card compositor" method="post" action="/publicar" enctype="multipart/form-data">
   <div class="fila" style="align-items:flex-start;gap:12px">
     {{ avatar(perfil, 44) }}
@@ -46,6 +75,57 @@
 <div class="separador-feed">Descubre en Pawibook</div>
 {% set sigo = [] %}
 {% for post in descubre %}{{ m.publicacion(post, descubre=True, ids_sigo=sigo) }}{% endfor %}
+{% endif %}
+
+{% if mostrar_historias %}
+<dialog class="modal" id="dialogo-historia" aria-labelledby="titulo-historia">
+  <form method="post" action="/historias" enctype="multipart/form-data">
+    <div class="modal-cabecera">
+      <h2 id="titulo-historia">Nueva historia</h2>
+      <button type="button" class="btn-icono" data-cerrar aria-label="Cerrar">{{ icono('cerrar', 20) }}</button>
+    </div>
+    <div class="modal-cuerpo">
+      <label class="historia-elegir">
+        <img alt="Vista previa de tu historia" hidden>
+        <span class="historia-elegir-texto">{{ icono('imagen', 30) }}<b>Elige una foto</b><small>Se verá 24 horas arriba del inicio de quienes siguen a {{ perfil.nombre }}. Después se borra sola.</small></span>
+        <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" class="sr">
+      </label>
+      <div class="campo" style="margin:14px 0 0">
+        <label for="historia-texto">Texto <span class="tenue">(opcional)</span></label>
+        <input id="historia-texto" type="text" name="texto" maxlength="150" placeholder="Ej. ¡Primer día en la playa! 🏖️" data-emojis>
+      </div>
+    </div>
+    <div class="modal-pie">
+      <button type="button" class="btn btn-secundario" data-cerrar>Cancelar</button>
+      <button type="submit" class="btn btn-primario" disabled>Compartir historia</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="visor-historias" id="visor-historias" hidden role="dialog" aria-modal="true" aria-label="Historias">
+  <div class="visor-marco">
+    <div class="visor-barras" aria-hidden="true"></div>
+    <div class="visor-cabecera">
+      <a class="visor-autor" href="#"><span class="visor-avatar"></span><b class="visor-nombre"></b></a>
+      <span class="visor-hace"></span>
+      <button type="button" class="visor-icono visor-pausa" aria-label="Pausar">{{ icono('pausa', 18, 'si-corre') }}{{ icono('play', 18, 'si-pausa') }}</button>
+      <button type="button" class="visor-icono visor-cerrar" aria-label="Cerrar historias">{{ icono('cerrar', 22) }}</button>
+    </div>
+    <img class="visor-img" alt="">
+    <button type="button" class="visor-zona izq" aria-label="Historia anterior"></button>
+    <button type="button" class="visor-zona der" aria-label="Historia siguiente"></button>
+    <p class="visor-texto" hidden></p>
+    <div class="visor-vieron" hidden><h3></h3><ul></ul></div>
+    <div class="visor-pie">
+      <button type="button" class="visor-btn visor-corazon" aria-pressed="false">{{ icono('corazon', 20) }} <span>Me encanta</span></button>
+      <button type="button" class="visor-btn visor-vistas" aria-expanded="false">{{ icono('usuarios', 18) }} <span></span></button>
+      <form method="post" class="visor-borrar" data-confirmar="¿Eliminar esta historia?">
+        <button class="visor-btn" type="submit">{{ icono('basura', 18) }} Eliminar</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script type="application/json" id="datos-historias">{{ datos_historias|tojson }}</script>
 {% endif %}
 {% endblock %}
 

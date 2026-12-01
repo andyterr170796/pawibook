@@ -18,6 +18,38 @@
   </div>
 </form>
 
+<section class="card card-pad mb" id="historias">
+  <div class="card-titulo"><h3>Historias</h3><span class="tenue">Duran 24 horas</span></div>
+  <form class="form-historia-negocio" method="post" action="{{ rp('/historias') }}" enctype="multipart/form-data">
+    <label class="btn btn-fantasma btn-chico" style="cursor:pointer">{{ icono('imagen', 18) }} Elegir foto
+      <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" required class="sr">
+    </label>
+    <span class="nombre-archivo tenue"></span>
+    <input class="input" type="text" name="texto" maxlength="150" placeholder="Texto sobre la foto (opcional)" aria-label="Texto de la historia" data-emojis>
+    <button class="btn btn-primario btn-chico" type="submit">Subir historia</button>
+  </form>
+  <p class="tenue" style="margin:8px 0 0">Se ven arriba del inicio de quienes siguen a {{ negocio.nombre }} y se borran solas a las 24 horas. Hasta {{ max_historias }} por día.</p>
+  {% if historias %}
+  <div class="historias-negocio">
+    {% for h in historias %}
+    {% set horas = ((h.expira - ahora).total_seconds() / 3600)|round(0, 'ceil')|int %}
+    {% set corazones = h.vistas|selectattr('me_gusta')|list|length %}
+    <div class="historia-mini">
+      <img src="{{ h.imagen }}" alt="{{ h.texto or 'Historia de ' ~ negocio.nombre }}" loading="lazy">
+      <form method="post" action="{{ rp('/historia/' ~ h.id ~ '/eliminar') }}" data-confirmar="¿Eliminar esta historia?">
+        <button class="btn-icono" aria-label="Eliminar historia" title="Eliminar">{{ icono('basura', 16) }}</button>
+      </form>
+      <div class="historia-mini-info">
+        {% if h.texto %}<span>{{ h.texto }}</span>{% endif %}
+        <span>{{ h.vistas|length }} vista{{ '' if h.vistas|length == 1 else 's' }} · {{ corazones }} ❤️</span>
+        <span>Queda{{ '' if horas == 1 else 'n' }} {{ horas }} h</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+
 {% for post in posts %}
 <article class="card card-pad post-negocio" id="post-{{ post.id }}">
   <div class="fila-entre">
@@ -33,7 +65,19 @@
     {% for c in post.comentarios %}
     <div class="comentario {% if c.perfil_id == negocio.id %}del-negocio{% endif %}">
       {{ avatar(c.autor, 32) }}
-      <div class="comentario-burbuja"><b>{{ c.autor.nombre }}</b>{% if c.perfil_id == negocio.id %} <span class="chip chip-verde">Tu negocio</span>{% endif %}<p>{{ c.texto }}</p></div>
+      <div>
+        <div class="comentario-burbuja"><b>{{ c.autor.nombre }}</b>{% if c.perfil_id == negocio.id %} <span class="chip chip-verde">Tu negocio</span>{% endif %}<p>{{ c.texto }}</p></div>
+        <div class="comentario-pie">
+          <span class="tenue">{{ c.creado|hace }}</span>
+          {% if c.perfil_id != negocio.id %}
+          <form method="post" action="{{ rp('/comentario/' ~ c.id ~ '/corazon') }}">
+            <button class="corazon-coment {% if c.corazon %}activa{% endif %}" aria-pressed="{{ 'true' if c.corazon else 'false' }}" aria-label="{{ 'Quitar el corazón' if c.corazon else 'Dar corazón' }} al comentario de {{ c.autor.nombre }}" title="Me encanta">{{ icono('corazon', 14) }}<span class="n">{{ c.n_corazones or '' }}</span></button>
+          </form>
+          {% elif c.n_corazones %}
+          <span class="corazon-coment">{{ icono('corazon', 14) }}<span class="n">{{ c.n_corazones }}</span></span>
+          {% endif %}
+        </div>
+      </div>
     </div>
     {% endfor %}
   </div>

@@ -186,6 +186,46 @@ class Comentario(Base):
     creado = Column(DateTime, default=datetime.now)
 
     autor = relationship("Perfil")
+    corazones = relationship("MeGustaComentario", cascade="all, delete-orphan", passive_deletes=True)
+
+
+class MeGustaComentario(Base):
+    """Corazón en un comentario (uno por perfil)."""
+    __tablename__ = "me_gusta_comentarios"
+    id = Column(Integer, primary_key=True)
+    comentario_id = Column(Integer, ForeignKey("comentarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), nullable=False)
+    creado = Column(DateTime, default=datetime.now)
+    __table_args__ = (UniqueConstraint("comentario_id", "perfil_id"),)
+
+
+class Historia(Base):
+    """Foto que se ve 24 horas arriba del inicio. Al vencer se borra con su foto (main.limpiar_historias)."""
+    __tablename__ = "historias"
+    # AUTOINCREMENT: no reutilizar ids (las claves de las notificaciones los citan)
+    __table_args__ = {"sqlite_autoincrement": True}
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    imagen = Column(String(200), nullable=False)
+    texto = Column(String(150), default="")
+    creado = Column(DateTime, default=datetime.now, index=True)
+    expira = Column(DateTime, index=True, nullable=False)
+
+    autor = relationship("Perfil")
+    vistas = relationship("VistaHistoria", cascade="all, delete-orphan", passive_deletes=True)
+
+
+class VistaHistoria(Base):
+    """Quién vio una historia (como su mascota activa) y si le dio corazón."""
+    __tablename__ = "vistas_historias"
+    id = Column(Integer, primary_key=True)
+    historia_id = Column(Integer, ForeignKey("historias.id", ondelete="CASCADE"), index=True, nullable=False)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), nullable=False)
+    me_gusta = Column(Boolean, default=False, nullable=False)
+    creado = Column(DateTime, default=datetime.now)
+    __table_args__ = (UniqueConstraint("historia_id", "perfil_id"),)
+
+    perfil = relationship("Perfil")
 
 
 class Evento(Base):
