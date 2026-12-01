@@ -40,9 +40,36 @@ $Credenciales = Join-Path $PSScriptRoot "credenciales.local.json"
 
 function AzOk {
     # Ejecuta az y se detiene si falla (PowerShell 5.1 no se detiene solo con programas externos).
+    # az escribe avisos y progreso en stderr aunque todo salga bien; en PowerShell 5.1, con "Stop", eso
+    # cortaría el script. Se deja pasar y lo que decide es el código de salida.
+    $ErrorActionPreference = "Continue"
     $salida = & az @args
     if ($LASTEXITCODE -ne 0) { throw "Falló: az $($args[0..2] -join ' ') ..." }
     return $salida
+}
+function AzQuieto {
+    # Para preguntar si algo existe: "no existe" no debe detener el script. En PowerShell 5.1, con
+    # $ErrorActionPreference = "Stop", hasta un error de az redirigido a $null corta la ejecución.
+    $ErrorActionPreference = "Continue"
+    $salida = & az @args 2>$null
+    return $salida
+}
+function Pedir-Clave-Ventana($titulo, $texto) {
+    # Ventana de Windows para escribir una clave cuando no hay consola interactiva (p. ej. desde VS Code).
+    Add-Type -AssemblyName System.Windows.Forms
+    $f = New-Object Windows.Forms.Form -Property @{ Text = $titulo; Width = 440; Height = 180; TopMost = $true
+        StartPosition = "CenterScreen"; FormBorderStyle = "FixedDialog"; MaximizeBox = $false; MinimizeBox = $false }
+    $l = New-Object Windows.Forms.Label -Property @{ Text = $texto; Left = 12; Top = 12; Width = 400; Height = 36 }
+    $t = New-Object Windows.Forms.TextBox -Property @{ Left = 12; Top = 52; Width = 400; UseSystemPasswordChar = $true }
+    $ok = New-Object Windows.Forms.Button -Property @{ Text = "Aceptar"; Left = 256; Top = 92; Width = 75; DialogResult = "OK" }
+    $no = New-Object Windows.Forms.Button -Property @{ Text = "Cancelar"; Left = 337; Top = 92; Width = 75; DialogResult = "Cancel" }
+    $f.Controls.AddRange(@($l, $t, $ok, $no)); $f.AcceptButton = $ok; $f.CancelButton = $no
+    $f.Add_Shown({ $f.Activate(); $t.Focus() })
+    $resultado = $f.ShowDialog()
+    $clave = $t.Text
+    $f.Dispose()
+    if ($resultado -ne [Windows.Forms.DialogResult]::OK -or -not $clave) { throw "Se canceló: no se escribió la clave." }
+    return $clave
 }
 function Titulo($texto) { Write-Host ""; Write-Host "=== $texto" -ForegroundColor Cyan }
 function Aviso($texto) { Write-Host $texto -ForegroundColor Yellow }
@@ -77,14 +104,14 @@ function Obtener-Credenciales {
 }
 
 function Comprobar-Sesion {
-    $cuenta = & az account show --query "{id:id, nombre:name}" -o json 2>$null | ConvertFrom-Json
+    $cuenta = & AzQuieto account show --query "{id:id, nombre:name}" -o json | ConvertFrom-Json
     if (-not $cuenta) { throw "Inicia sesión en Azure: az login" }
     return $cuenta
 }
 
 function Fqdn-Postgres { return (AzOk postgres flexible-server show -g $GrupoExistente -n $ServidorPostgres --query fullyQualifiedDomainName -o tsv) }
 
-function Existe-App { & az containerapp show -n $App -g $Grupo --query name -o tsv 2>$null | Out-Null; return ($LASTEXITCODE -eq 0) }
+function Existe-App { & AzQuieto containerapp show -n $App -g $Grupo --query name -o tsv | Out-Null; return ($LASTEXITCODE -eq 0) }
 
 function Etiqueta-Imagen {
     $sha = (& git -C $Raiz rev-parse --short HEAD 2>$null)
@@ -154,8 +181,14 @@ function Fase-Base {
     $cred = Obtener-Credenciales
     $claveAdmin = $env:PAWIBOOK_PG_ADMIN_CLAVE
     if (-not $claveAdmin) {
-        $segura = Read-Host "Clave del administrador '$AdminPostgres' del servidor PostgreSQL" -AsSecureString
-        $claveAdmin = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($segura))
+        try {
+            $segura = Read-Host "Clave del administrador '$AdminPostgres' del servidor PostgreSQL" -AsSecureString
+            $claveAdmin = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($segura))
+        } catch {
+            # Sin consola interactiva: se pide en una ventana de Windows (la clave no pasa por ningún otro lado)
+            Aviso "  Escribe la clave en la ventana que se abrió en tu pantalla."
+            $claveAdmin = Pedir-Clave-Ventana "Pawibook - fase base" "Clave del administrador '$AdminPostgres' del servidor PostgreSQL (la de Zoria):"
+        }
     }
     $ip = ([string](Invoke-RestMethod -Uri "https://api.ipify.org" -TimeoutSec 15)).Trim()
     $regla = "pawibook-lanzamiento-temporal"
@@ -170,8 +203,14 @@ function Fase-Base {
         $env:PG_APP_BASE = $BaseDatos
         $env:PG_APP_CONEXIONES = "10"
         $env:PG_SSLMODE = "require"
-        & python (Join-Path $PSScriptRoot "preparar_base.py")
-        if ($LASTEXITCODE -ne 0) { throw "No se pudo preparar la base (revisa la clave del administrador)." }
+        # PowerShell 5.1 corta en la primera línea de error de un programa externo: se juntan las dos salidas
+        # y se muestran completas, y el resultado se decide por el código de salida.
+        $antes = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        & python -u (Join-Path $PSScriptRoot "preparar_base.py") 2>&1 | ForEach-Object { Write-Host "  $_" }
+        $codigo = $LASTEXITCODE
+        $ErrorActionPreference = $antes
+        if ($codigo -ne 0) { throw "No se pudo preparar la base (ver el mensaje de arriba)." }
     }
     finally {
         foreach ($v in "PG_ADMIN_CLAVE", "PG_APP_CLAVE") { Remove-Item "Env:$v" -ErrorAction SilentlyContinue }
@@ -196,17 +235,17 @@ function Fase-App {
 
     Titulo "Disco de fotos (Azure Files, 10 GB)"
     $almacen = "stpawibook" + ($cuenta.id -replace '-', '').Substring(0, 8)
-    $hay = & az storage account show -n $almacen -g $Grupo --query name -o tsv 2>$null
+    $hay = & AzQuieto storage account show -n $almacen -g $Grupo --query name -o tsv
     if (-not $hay) {
         AzOk storage account create -n $almacen -g $Grupo -l $Region --sku Standard_LRS --kind StorageV2 --min-tls-version TLS1_2 --allow-blob-public-access false -o none | Out-Null
     }
     $claveAlmacen = AzOk storage account keys list -n $almacen -g $Grupo --query "[0].value" -o tsv
-    $hayDisco = & az storage share-rm show --storage-account $almacen -g $Grupo --name fotos --query name -o tsv 2>$null
+    $hayDisco = & AzQuieto storage share-rm show --storage-account $almacen -g $Grupo --name fotos --query name -o tsv
     if (-not $hayDisco) { AzOk storage share-rm create --storage-account $almacen -g $Grupo --name fotos --quota 10 -o none | Out-Null }
     Bien "almacenamiento $almacen / fotos"
 
     Titulo "Entorno de Container Apps (unos minutos)"
-    $hayEntorno = & az containerapp env show -n $EntornoApp -g $Grupo --query name -o tsv 2>$null
+    $hayEntorno = & AzQuieto containerapp env show -n $EntornoApp -g $Grupo --query name -o tsv
     if (-not $hayEntorno) {
         AzOk containerapp env create -n $EntornoApp -g $Grupo -l $Region --logs-workspace-id $idEspacio --logs-workspace-key $claveEspacio -o none | Out-Null
     }
@@ -222,7 +261,7 @@ function Fase-App {
     }
     $principal = AzOk containerapp show -n $App -g $Grupo --query identity.principalId -o tsv
     $idRegistro = AzOk acr show -n $RegistroImagenes --query id -o tsv
-    & az role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role AcrPull --scope $idRegistro -o none 2>$null | Out-Null
+    & AzQuieto role assignment create --assignee-object-id $principal --assignee-principal-type ServicePrincipal --role AcrPull --scope $idRegistro -o none | Out-Null
     $permisos = AzOk role assignment list --assignee $principal --scope $idRegistro --query "[?roleDefinitionName=='AcrPull'] | length(@)" -o tsv
     if ([int]$permisos -lt 1) { throw "No se pudo dar el permiso AcrPull sobre $RegistroImagenes (¿tu usuario es propietario de la suscripción?)." }
     Write-Host "  Esperando 60 s a que Azure propague el permiso..."; Start-Sleep -Seconds 60
@@ -232,17 +271,21 @@ function Fase-App {
     $url = "postgresql+psycopg://${UsuarioBD}:$($cred.clave_bd)@$(Fqdn-Postgres):5432/${BaseDatos}?sslmode=require"
     $secretos = [ordered]@{
         "database-url" = $url; "secret-key" = $cred.secret_key; "admin-password" = $cred.clave_admin;
-        "resend-api-key" = (Leer-Env "RESEND_API_KEY"); "openai-api-key" = (Leer-Env "OPENAI_API_KEY")
+        "resend-api-key" = (Leer-Env "RESEND_API_KEY"); "openai-api-key" = (Leer-Env "OPENAI_API_KEY");
+        "google-client-secret" = (Leer-Env "GOOGLE_CLIENT_SECRET"); "facebook-app-secret" = (Leer-Env "FACEBOOK_APP_SECRET")
     }
     $variables = [ordered]@{
         "PAWIBOOK_URL_PUBLICA" = "https://pawibook.com"; "PAWIBOOK_URL_NEGOCIOS" = "https://business.pawibook.com";
         "PAWIBOOK_PROXY" = "azure"; "PAWIBOOK_LOGS" = "consola"; "PAWIBOOK_UPLOADS" = "/datos/uploads";
         "PAWIBOOK_DEMO" = "0"; "PAWIBOOK_ADMIN_EMAIL" = $CorreoAdmin; "TZ" = "America/Lima";
-        "RESEND_FROM" = (Leer-Env "RESEND_FROM"); "PAWIBOOK_MODELO" = (Leer-Env "PAWIBOOK_MODELO")
+        "RESEND_FROM" = (Leer-Env "RESEND_FROM"); "PAWIBOOK_MODELO" = (Leer-Env "PAWIBOOK_MODELO");
+        "PAWIBOOK_MODELO_FILTRO" = (Leer-Env "PAWIBOOK_MODELO_FILTRO"); "PAWIBOOK_CORREO_CONTACTO" = (Leer-Env "PAWIBOOK_CORREO_CONTACTO");
+        "GOOGLE_CLIENT_ID" = (Leer-Env "GOOGLE_CLIENT_ID"); "FACEBOOK_APP_ID" = (Leer-Env "FACEBOOK_APP_ID")
     }
     $refs = [ordered]@{
         "PAWIBOOK_DATABASE_URL" = "database-url"; "PAWIBOOK_SECRET_KEY" = "secret-key";
-        "PAWIBOOK_ADMIN_PASSWORD" = "admin-password"; "RESEND_API_KEY" = "resend-api-key"; "OPENAI_API_KEY" = "openai-api-key"
+        "PAWIBOOK_ADMIN_PASSWORD" = "admin-password"; "RESEND_API_KEY" = "resend-api-key"; "OPENAI_API_KEY" = "openai-api-key";
+        "GOOGLE_CLIENT_SECRET" = "google-client-secret"; "FACEBOOK_APP_SECRET" = "facebook-app-secret"
     }
     foreach ($k in @($secretos.Keys)) {
         if (-not $secretos[$k]) {
@@ -333,18 +376,47 @@ function Fase-Dominios {
     Comprobar-Sesion | Out-Null
     foreach ($d in $Dominios) {
         $metodo = "CNAME"; if ($d -eq "pawibook.com") { $metodo = "HTTP" }
-        & az containerapp hostname add -n $App -g $Grupo --hostname $d -o none 2>$null | Out-Null
+        & AzQuieto containerapp hostname add -n $App -g $Grupo --hostname $d -o none | Out-Null
         Write-Host "  $d : validando y emitiendo certificado gratis ($metodo)..."
         AzOk containerapp hostname bind -n $App -g $Grupo --hostname $d --environment $EntornoApp --validation-method $metodo -o none | Out-Null
         Bien "https://$d"
     }
 }
 
+# Configuración opcional que se copia del .env a la app en cada actualización (vacía = esa función apagada).
+# Las que tienen Secreto se guardan como secretos de Azure; el resto como variables normales.
+$Opcionales = @(
+    @{ Var = "GOOGLE_CLIENT_ID";         Secreto = $null },
+    @{ Var = "GOOGLE_CLIENT_SECRET";     Secreto = "google-client-secret" },
+    @{ Var = "FACEBOOK_APP_ID";          Secreto = $null },
+    @{ Var = "FACEBOOK_APP_SECRET";      Secreto = "facebook-app-secret" },
+    @{ Var = "PAWIBOOK_MODELO";          Secreto = $null },
+    @{ Var = "PAWIBOOK_MODELO_FILTRO";   Secreto = $null },
+    @{ Var = "PAWIBOOK_CORREO_CONTACTO"; Secreto = $null },
+    @{ Var = "PAWIBOOK_OCULTAR_PROVEEDORES"; Secreto = $null }
+)
+
 function Fase-Actualizar {
     Comprobar-Sesion | Out-Null
     if (-not (Existe-App)) { throw "La app todavía no existe: primero -Fase app." }
     $imagen = Construir-Imagen
-    AzOk containerapp update -n $App -g $Grupo --image $imagen -o none | Out-Null
+    $secretos = @(); $variables = @(); $nombres = @()
+    foreach ($o in $Opcionales) {
+        $valor = Leer-Env $o.Var
+        if (-not $valor) { continue }
+        $nombres += $o.Var
+        if ($o.Secreto) { $secretos += "$($o.Secreto)=$valor"; $variables += "$($o.Var)=secretref:$($o.Secreto)" }
+        else { $variables += "$($o.Var)=$valor" }
+    }
+    if ($secretos.Count) { AzOk containerapp secret set -n $App -g $Grupo --secrets @secretos -o none | Out-Null }
+    # Lo que se borró del .env también se quita de la app (p. ej. volver a mostrar un botón oculto)
+    $actuales = @(AzOk containerapp show -n $App -g $Grupo --query "properties.template.containers[0].env[].name" -o tsv)
+    $quitar = @($Opcionales | Where-Object { -not (Leer-Env $_.Var) -and ($actuales -contains $_.Var) } | ForEach-Object { $_.Var })
+    $orden = @("containerapp", "update", "-n", $App, "-g", $Grupo, "--image", $imagen, "-o", "none")
+    if ($variables.Count) { $orden += "--set-env-vars"; $orden += $variables }
+    if ($quitar.Count) { $orden += "--remove-env-vars"; $orden += $quitar; Aviso "  se quitan de la app (ya no están en .env): $($quitar -join ', ')" }
+    AzOk @orden | Out-Null
+    if ($nombres.Count) { Bien "configuración opcional desde .env: $($nombres -join ', ')" }
     Bien "nueva versión publicada ($imagen). Las fotos y la base no se tocan."
 }
 

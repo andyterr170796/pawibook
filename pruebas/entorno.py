@@ -34,6 +34,13 @@ os.environ.update({
     "RESEND_FROM": "",
     "RESEND_REPLY_TO": "",
     "PAWIBOOK_PROXY": "",
+    "GOOGLE_CLIENT_ID": "",
+    "GOOGLE_CLIENT_SECRET": "",
+    "FACEBOOK_APP_ID": "",
+    "FACEBOOK_APP_SECRET": "",
+    "PAWIBOOK_OCULTAR_PROVEEDORES": "",
+    "PAWIBOOK_MODELO_FILTRO": "",
+    "PAWIBOOK_CORREO_CONTACTO": "",
     "PAWIBOOK_DATABASE_URL": os.getenv("PAWIBOOK_PRUEBAS_PG", ""),
 })
 

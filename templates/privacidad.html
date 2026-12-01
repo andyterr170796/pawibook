@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block titulo %}Política de privacidad{% endblock %}
+{% block og_titulo %}Política de privacidad · Pawibook{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+{% block contenido %}
+<article class="card card-pad texto-legal">
+  <h1>Política de privacidad</h1>
+  <p class="tenue">Última actualización: 30 de noviembre de 2026</p>
+  <p>En Pawibook (<a href="{{ sitio }}">{{ sitio|replace('https://', '') }}</a>) cuidamos tus datos como cuidas a tu mascota. Aquí explicamos qué datos usamos, para qué y cómo puedes pedir que los borremos, de acuerdo con la Ley N.° 29733, Ley de Protección de Datos Personales del Perú, y su reglamento.</p>
+
+  <h2>1. Quién es responsable</h2>
+  <p>Pawibook, red social para mascotas y sus familias, con su portal para negocios (<b>Pawibook Negocios</b>). Para cualquier consulta sobre tus datos escríbenos a <a href="mailto:{{ contacto }}">{{ contacto }}</a>.</p>
+
+  <h2>2. Qué datos usamos</h2>
+  <ul>
+    <li><b>Tu cuenta:</b> nombre, correo y contraseña (guardada cifrada; nadie puede leerla).</li>
+    <li><b>Si entras con Google o Facebook:</b> solo tu nombre, tu correo y un identificador de esa cuenta. No publicamos nada en tus redes ni vemos tus contactos, fotos o publicaciones.</li>
+    <li><b>Lo que publicas:</b> perfiles de tus mascotas o de tu negocio, fotos, publicaciones, comentarios, catálogo, anuncios y avisos de mascotas perdidas o encontradas. Las fotos se guardan sin sus datos ocultos (ubicación GPS, cámara, etc.).</li>
+    <li><b>Ubicación:</b> solo si la marcas en el mapa. La de las mascotas se guarda aproximada (unos 100 m) y nunca mostramos tu dirección.</li>
+    <li><b>Calendario:</b> las citas, vacunas y recordatorios que registras.</li>
+    <li><b>Solicitudes de adopción:</b> el mensaje y el teléfono que escribes al postular.</li>
+    <li><b>Conversaciones con Pawi</b>, nuestro asistente.</li>
+    <li><b>Datos técnicos de seguridad:</b> dirección IP y registros de inicio de sesión, para proteger las cuentas y limitar intentos de acceso.</li>
+  </ul>
+
+  <h2>3. Para qué los usamos</h2>
+  <ul>
+    <li>Darte el servicio: tu cuenta, tus perfiles, el mapa, el calendario con alertas, las adopciones y las búsquedas.</li>
+    <li>Enviarte correos de servicio: bienvenida, recuperación de contraseña, avisos de seguridad y respuestas a tus solicitudes de adopción.</li>
+    <li>Proteger Pawibook contra abusos y accesos no autorizados.</li>
+  </ul>
+  <p>No vendemos tus datos ni los usamos para publicidad de terceros.</p>
+
+  <h2>4. Con quién los compartimos</h2>
+  <ul>
+    <li><b>Con otras personas, según lo que tú publiques:</b> los perfiles, publicaciones y avisos son visibles en Pawibook. Al postular para adoptar, el refugio ve tu nombre, tu correo, tu teléfono y tu mensaje. El teléfono de un aviso de mascota perdida o encontrada es público para que puedan contactarte.</li>
+    <li><b>Con proveedores que hacen funcionar Pawibook</b>, solo para eso:
+      <ul>
+        <li>Microsoft Azure: alojamiento de la web y de la base de datos (Estados Unidos).</li>
+        <li>Resend: envío de los correos de servicio.</li>
+        <li>OpenAI: tus mensajes a Pawi se envían para generar la respuesta.</li>
+        {% if proveedores_sociales %}<li>Google y Facebook: solo si eliges entrar con ellos.</li>{% endif %}
+        <li>OpenStreetMap: tu navegador descarga de ahí las imágenes de los mapas.</li>
+      </ul>
+    </li>
+    <li>Con autoridades, solo si la ley lo exige.</li>
+  </ul>
+  <p>Algunos de estos proveedores están fuera del Perú (flujo transfronterizo). Elegimos proveedores con medidas de seguridad reconocidas.</p>
+
+  <h2>5. Cookies</h2>
+  <p>Usamos una sola cookie, necesaria para mantener tu sesión iniciada. No usamos cookies de publicidad ni de seguimiento.</p>
+
+  <h2>6. Cuánto tiempo los guardamos</h2>
+  <p>Mientras tu cuenta esté activa. Si eliminas un perfil, una publicación o un aviso, se borra junto con sus fotos. Los registros de seguridad se guardan solo el tiempo necesario para proteger el servicio.</p>
+
+  <h2>7. Tus derechos</h2>
+  <p>Puedes pedir en cualquier momento <b>acceso</b> a tus datos, su <b>rectificación</b>, su <b>cancelación</b> (eliminación) u <b>oponerte</b> a su uso (derechos ARCO). Escríbenos a <a href="mailto:{{ contacto }}">{{ contacto }}</a> desde el correo de tu cuenta. Si no quedas conforme con la respuesta, puedes presentar un reclamo ante la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia y Derechos Humanos.</p>
+
+  <h2 id="eliminar-datos">8. Cómo eliminar tus datos</h2>
+  <ol>
+    <li><b>Un perfil de mascota o de negocio:</b> entra a «Editar perfil» y usa «Eliminar perfil». Se borran sus fotos, publicaciones, eventos, catálogo y anuncios.</li>
+    <li><b>Un aviso de perdidos y encontrados:</b> ábrelo y pulsa «Eliminar».</li>
+    <li><b>Toda tu cuenta</b> (incluidos los datos que recibimos de Google o Facebook): escríbenos a <a href="mailto:{{ contacto }}?subject=Eliminar%20mi%20cuenta%20de%20Pawibook">{{ contacto }}</a> desde el correo de tu cuenta, con el asunto «Eliminar mi cuenta». La eliminamos en un plazo máximo de 10 días hábiles y te confirmamos por correo.</li>
+    <li><b>Si entraste con Facebook o Google</b>, también puedes quitarle el acceso a Pawibook desde la configuración de tu cuenta de Facebook («Apps y sitios web») o de Google («Terceros con acceso a tu cuenta»).</li>
+  </ol>
+
+  <h2>9. Menores de edad</h2>
+  <p>Pawibook está pensado para mayores de edad. Si eres menor, úsalo con la autorización de tus padres o tutores.</p>
+
+  <h2>10. Cambios</h2>
+  <p>Si cambiamos esta política, actualizaremos la fecha de arriba y, si el cambio es importante, te avisaremos en Pawibook o por correo.</p>
+</article>
+{% endblock %}

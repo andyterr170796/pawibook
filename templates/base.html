@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=6">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=7">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -115,7 +115,7 @@
       {{ icono('megafono', 20) }}
       <span><b>Pawibook Negocios</b><small>{% if mis_negocios %}Gestiona {{ mis_negocios[0].nombre if mis_negocios|length == 1 else 'tus negocios' }}{% else %}¿Tienes una veterinaria, tienda o refugio?{% endif %}</small></span>
     </a>
-    <p class="pie-pagina">Pawibook · {{ hoy.year }}</p>
+    <p class="pie-pagina">Pawibook · {{ hoy.year }} · <a href="/privacidad">Privacidad</a></p>
   </aside>
 {% else %}
 <header class="topbar">
@@ -196,7 +196,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=3"></script>
+<script src="/static/js/pawibook.js?v=4"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -24,7 +24,8 @@ from starlette.responses import RedirectResponse
 PREFIJO = "/business"
 SUBDOMINIO = "business."
 # Rutas que sirven igual en los dos portales (no se traducen a /business/...)
-RUTAS_COMPARTIDAS = ("/static/", "/uploads/", "/api/", "/favicon.ico", "/robots.txt", "/salud")
+RUTAS_COMPARTIDAS = ("/static/", "/uploads/", "/api/", "/favicon.ico", "/robots.txt", "/salud", "/auth/",
+                     "/privacidad")
 HOSTS_LOCALES = {"localhost", "127.0.0.1", "[::1]"}
 SEGUNDOS_PASE = 60
 

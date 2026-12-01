@@ -123,7 +123,7 @@
     {% if usuario and perfil %}
     <form class="form-comentario" data-id="{{ post.id }}">
       {{ avatar(perfil, 32) }}
-      <input type="text" maxlength="1000" placeholder="Comenta como {{ perfil.nombre }}…" aria-label="Escribe un comentario">
+      <input type="text" maxlength="1000" placeholder="Comenta como {{ perfil.nombre }}…" aria-label="Escribe un comentario" data-emojis>
       <button class="btn-icono" aria-label="Enviar comentario">{{ icono('enviar', 18) }}</button>
     </form>
     {% endif %}

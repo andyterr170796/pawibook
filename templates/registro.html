@@ -6,6 +6,7 @@
   <h2 style="margin-bottom:4px">{% if es_negocios %}Registra tu negocio{% else %}Crea tu cuenta{% endif %}</h2>
   <p class="suave">{% if es_negocios %}Primero tu cuenta; luego el perfil de tu negocio. Es gratis.{% else %}Con una cuenta puedes manejar varias mascotas. Si tienes un negocio, lo gestionas con esta misma cuenta en Pawibook Negocios.{% endif %}</p>
   {% if error %}<div class="alerta alerta-error" role="alert">{{ error }}</div>{% endif %}
+  {% include "_social.html" %}
   <form method="post" action="{{ rp('/registro') }}">
     <div class="campo"><label for="nombre">{% if es_negocios %}Tu nombre (responsable){% else %}Tu nombre{% endif %}</label><input id="nombre" type="text" name="nombre" required maxlength="120" autocomplete="name" value="{{ datos.nombre or '' }}"></div>
     <div class="campo"><label for="email">Correo</label><input id="email" type="email" name="email" required autocomplete="email" value="{{ datos.email or '' }}"></div>
@@ -19,5 +20,6 @@
   <div class="divisor">¿Ya tienes cuenta?</div>
   <a class="btn btn-secundario btn-bloque" href="{{ rp('/login') }}">Iniciar sesión</a>
 </div>
+<p class="aviso-privacidad">Al crear tu cuenta aceptas la <a href="/privacidad">Política de privacidad</a> de Pawibook.</p>
 <p class="cambio-portal">{% if es_negocios %}¿Solo quieres crear el perfil de tu mascota? <a href="{{ ir('personas', '/registro') }}">Ir a Pawibook</a>{% else %}¿Tienes una veterinaria, tienda o refugio? <a href="{{ ir('negocios', '/registro') }}">Regístralo en Pawibook Negocios</a>{% endif %}</p>
 {% endblock %}

@@ -5,6 +5,7 @@
 <div class="card">
   <h2 style="margin-bottom:4px">Inicia sesión</h2>
   <p class="suave">Qué bueno verte de nuevo.</p>
+  {% include "_social.html" %}
   <form method="post" action="/login">
     <input type="hidden" name="next" value="/">
     <div class="campo"><label for="email">Correo</label><input id="email" type="email" name="email" required autocomplete="email"></div>
@@ -20,5 +21,6 @@
   </form>
   {% endif %}
 </div>
+<p class="aviso-privacidad">Al continuar aceptas la <a href="/privacidad">Política de privacidad</a> de Pawibook.</p>
 <p class="cambio-portal">¿Tienes una veterinaria, tienda o refugio? <a href="{{ ir('negocios', '/') }}">Pawibook Negocios</a></p>
 {% endblock %}

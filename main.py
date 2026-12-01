@@ -14,7 +14,7 @@ import secrets
 import sys
 from datetime import date, datetime, timedelta
 from typing import List, Optional
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 
 from utilidades import cargar_env
 
@@ -35,8 +35,10 @@ import correos
 import negocios
 import portales
 import seguridad
+import social
 from models import (
-    Anuncio, Comentario, Evento, InteresPareja, Lugar, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto,
+    Anuncio, Comentario, CuentaSocial, Evento, InteresPareja, Lugar, MascotaAdopcion, MeGusta, Notificacion, Perfil,
+    Producto,
     Publicacion, ReportePerdido, SessionLocal, Seguimiento, SolicitudAdopcion, TokenRecuperacion, Usuario,
 )
 from seed import DEMO_EMAIL
@@ -436,7 +438,8 @@ def inicio(request: Request, antes: Optional[int] = None):
         hay_demo = db.query(Usuario.id).filter(Usuario.email == DEMO_EMAIL).first() is not None
         n_mascotas = db.query(func.count(Perfil.id)).filter(Perfil.tipo == "mascota").scalar()
         n_entidades = db.query(func.count(Perfil.id)).filter(Perfil.tipo == "entidad").scalar()
-        return render(request, db, "landing.html", hay_demo=hay_demo, n_mascotas=n_mascotas, n_entidades=n_entidades)
+        return render(request, db, "landing.html", hay_demo=hay_demo, n_mascotas=n_mascotas, n_entidades=n_entidades,
+                      proveedores_sociales=social.disponibles())
     u, p = requiere_perfil(request, db)
 
     seguidos = ids_seguidos(db, p.id)
@@ -520,7 +523,8 @@ def email_demo(request: Request) -> str:
 def pagina_acceso(request: Request, db: Session, plantilla: str, **ctx):
     hay_demo = db.query(Usuario.id).filter(Usuario.email == email_demo(request)).first() is not None
     base = "negocios/_acceso.html" if portales.en_negocios(request) else "_acceso.html"
-    return render(request, db, plantilla, acceso_base=base, hay_demo=hay_demo, **ctx)
+    return render(request, db, plantilla, acceso_base=base, hay_demo=hay_demo,
+                  proveedores_sociales=social.disponibles(), **ctx)
 
 
 @app.get("/login", response_class=HTMLResponse)
@@ -701,6 +705,100 @@ def entrar_con_pase(request: Request, pase: str = ""):
     respuesta = RedirectResponse(portales.rp(request, destino), 303)
     respuesta.headers["Referrer-Policy"] = "no-referrer"
     return respuesta
+
+
+# =================================================================== entrar con Google o Facebook (social.py)
+
+def volver_al_login(request: Request, portal: str, texto: str):
+    """El aviso se muestra en este host (las cookies son de cada host: en el de Negocios no se vería)."""
+    flash(request, texto, "error")
+    return RedirectResponse(portales.PREFIJO + "/login" if portal == "negocios" and not portales.url_negocios_configurada()
+                            else "/login", 303)
+
+
+@app.get("/auth/{proveedor}")
+def auth_inicio(request: Request, proveedor: str, portal: str = "personas", next: str = ""):
+    if not social.configurado(proveedor):
+        raise HTTPException(404)
+    base = url_publica()
+    # El proveedor regresa a la dirección pública: el "state" debe quedar en la cookie de ese mismo host.
+    if urlsplit(base).netloc.lower() != (request.headers.get("host") or "").lower():
+        consulta = urlencode({"portal": portal, "next": next})
+        return RedirectResponse(f"{base}/auth/{proveedor}?{consulta}", 303)
+    if intentos_agotados(request, ("social-ip", seguridad.ip_cliente(request), 20, 60)):
+        raise HTTPException(429)
+    estado, verificador = secrets.token_urlsafe(32), social.nuevo_verificador()
+    request.session["oauth"] = {"p": proveedor, "estado": estado, "v": verificador,
+                                "portal": "negocios" if portal == "negocios" else "personas",
+                                "next": siguiente_seguro(next) if next else ""}
+    return RedirectResponse(social.url_autorizacion(proveedor, f"{base}/auth/{proveedor}/callback", estado,
+                                                    verificador), 303)
+
+
+@app.get("/auth/{proveedor}/callback")
+def auth_regreso(request: Request, proveedor: str, code: str = "", state: str = "", error: str = ""):
+    db = obtener_db(request)
+    datos = request.session.pop("oauth", None) or {}
+    portal = datos.get("portal", "personas")
+    nombre = social.PROVEEDORES.get(proveedor, {}).get("nombre", proveedor)
+    if (not social.configurado(proveedor) or datos.get("p") != proveedor or not state
+            or not secrets.compare_digest(str(state), str(datos.get("estado", "")))):
+        seguridad.registrar("social_estado_invalido", request, proveedor=proveedor[:20])
+        return volver_al_login(request, portal, "No pudimos verificar el inicio de sesión. Inténtalo otra vez.")
+    if error or not code:
+        return volver_al_login(request, portal, f"No se completó el inicio de sesión con {nombre}.")
+    if intentos_agotados(request, ("social-regreso-ip", seguridad.ip_cliente(request), 10, 60)):
+        return volver_al_login(request, portal, seguridad.MENSAJE_LIMITE)
+    try:
+        perfil = social.obtener_perfil(proveedor, code, f"{url_publica()}/auth/{proveedor}/callback", datos["v"])
+    except social.ErrorSocial as e:
+        return volver_al_login(request, portal, str(e))
+    email = perfil["email"].strip().lower()[:200]
+    sujeto = perfil["sujeto"][:255]
+    if not sujeto or not CORREO_VALIDO.match(email) or email.endswith("@pawibook.demo"):
+        return volver_al_login(request, portal, f"{nombre} no nos dio un correo válido para tu cuenta.")
+
+    vinculo = db.query(CuentaSocial).filter(CuentaSocial.proveedor == proveedor,
+                                            CuentaSocial.sujeto == sujeto).first()
+    u = vinculo.usuario if vinculo else db.query(Usuario).filter(Usuario.email == email).first()
+    nuevo = u is None
+    if nuevo:
+        u = Usuario(nombre=(perfil["nombre"].strip() or email.split("@")[0])[:120], email=email,
+                    password_hash=hash_password(secrets.token_urlsafe(32)))
+        db.add(u)
+        db.flush()
+    elif (not vinculo and not u.es_admin
+          and not db.query(CuentaSocial.id).filter(CuentaSocial.usuario_id == u.id).first()):
+        # Primera vez que esta cuenta (creada con contraseña) entra con Google o Facebook. Pawibook no verificaba
+        # el correo al registrarse, así que alguien pudo crearla con un correo ajeno: el proveedor acaba de
+        # probar quién es el dueño, y se cierra cualquier otra sesión y se cambia la contraseña.
+        u.password_hash = hash_password(secrets.token_urlsafe(32))
+        u.version_sesion = (u.version_sesion or 0) + 1
+        seguridad.registrar("social_primer_vinculo", request, usuario=u.id, proveedor=proveedor)
+    if not vinculo:
+        db.add(CuentaSocial(usuario_id=u.id, proveedor=proveedor, sujeto=sujeto, email=email))
+    db.commit()
+    seguridad.registrar("registro" if nuevo else "login_ok", request, usuario=u.id, via=proveedor)
+    if nuevo:
+        correo = (correos.correo_bienvenida_negocio(u.nombre, url_publica_negocios()) if portal == "negocios"
+                  else correos.correo_bienvenida(u.nombre, url_publica()))
+        correos.enviar_en_segundo_plano(u.email, *correo)
+    iniciar_sesion(request, u)
+    if portal == "negocios":
+        return saltar_a(request, "negocios", "/perfil/nuevo?bienvenida=1" if nuevo else "/")
+    return RedirectResponse("/perfil/nuevo?bienvenida=1" if nuevo else (datos.get("next") or "/"), 303)
+
+
+# =================================================================== privacidad
+
+@app.get("/privacidad", response_class=HTMLResponse)
+def privacidad(request: Request):
+    db = obtener_db(request)
+    u = usuario_sesion(request, db)
+    contacto = (os.getenv("PAWIBOOK_CORREO_CONTACTO", "").strip() or os.getenv("PAWIBOOK_ADMIN_EMAIL", "").strip()
+                or "hola@pawibook.com")
+    return render(request, db, "privacidad.html", u, perfil_activo(u, db) if u else None, contacto=contacto,
+                  sitio=url_publica(), proveedores_sociales=social.disponibles())
 
 
 # =================================================================== cuenta y contraseña

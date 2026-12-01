@@ -75,6 +75,20 @@ class TokenRecuperacion(Base):
     usuario = relationship("Usuario")
 
 
+class CuentaSocial(Base):
+    """Cuenta de Google o Facebook vinculada a un usuario (para entrar sin contraseña)."""
+    __tablename__ = "cuentas_sociales"
+    id = Column(Integer, primary_key=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    proveedor = Column(String(20), nullable=False)  # social.PROVEEDORES
+    sujeto = Column(String(255), nullable=False)    # id de la persona en el proveedor (no cambia)
+    email = Column(String(200))
+    creado = Column(DateTime, default=datetime.now)
+    __table_args__ = (UniqueConstraint("proveedor", "sujeto"),)
+
+    usuario = relationship("Usuario")
+
+
 class Perfil(Base):
     """Perfil público: una mascota o una entidad (veterinaria, tienda, refugio...)."""
     __tablename__ = "perfiles"

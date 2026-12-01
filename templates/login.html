@@ -6,6 +6,7 @@
   <h2 style="margin-bottom:4px">{% if es_negocios %}Entra a tu panel{% else %}Inicia sesión{% endif %}</h2>
   <p class="suave">{% if es_negocios %}Gestiona tu negocio en Pawibook. Es la misma cuenta de Pawibook.{% else %}Entra para ver a tus amigos peludos.{% endif %}</p>
   {% if error %}<div class="alerta alerta-error" role="alert">{{ error }}</div>{% endif %}
+  {% include "_social.html" %}
   <form method="post" action="{{ rp('/login') }}">
     <input type="hidden" name="next" value="{{ next }}">
     <div class="campo"><label for="email">Correo</label><input id="email" type="email" name="email" required autocomplete="email" value="{{ email or '' }}" autofocus></div>
@@ -21,5 +22,6 @@
   </form>
   {% endif %}
 </div>
+<p class="aviso-privacidad">Al continuar aceptas la <a href="/privacidad">Política de privacidad</a> de Pawibook.</p>
 <p class="cambio-portal">{% if es_negocios %}¿Buscas Pawibook para tu mascota? <a href="{{ ir('personas', '/') }}">Ir a Pawibook</a>{% else %}¿Tienes una veterinaria, tienda o refugio? <a href="{{ ir('negocios', '/') }}">Pawibook Negocios</a>{% endif %}</p>
 {% endblock %}

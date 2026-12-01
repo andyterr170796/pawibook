@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=6">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=7">
   {% block head %}{% endblock %}
 </head>
 <body class="portal-negocios">
@@ -92,7 +92,7 @@
       <a href="{{ ir('personas', '/') }}">{{ icono('huella', 20) }} Ir a Pawibook</a>
       {% if usuario.es_admin %}<a href="{{ ir('personas', '/admin') }}">{{ icono('escudo', 20) }} Administración{% if pendientes_admin %}<span class="pill">{{ pendientes_admin }}</span>{% endif %}</a>{% endif %}
     </nav>
-    <p class="pie-pagina">Pawibook Negocios · {{ hoy.year }}</p>
+    <p class="pie-pagina">Pawibook Negocios · {{ hoy.year }} · <a href="/privacidad">Privacidad</a></p>
   </aside>
   <main class="principal" id="contenido">
     {% block contenido %}{% endblock %}
@@ -129,7 +129,7 @@
 {% endif %}
 
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=3"></script>
+<script src="/static/js/pawibook.js?v=4"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

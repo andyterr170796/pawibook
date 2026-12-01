@@ -190,6 +190,102 @@
     $("button", vista).addEventListener("click", () => { archivo.value = ""; vista.classList.add("oculto"); });
   }
 
+  // ------------------------------------------------------------ selector de emojis
+  // Un botón 😊 junto a los campos donde se escribe (textareas y los que tienen data-emojis). Inserta el emoji
+  // donde está el cursor. En los compositores el botón va en la barra de abajo, junto a "Foto".
+  const EMOJIS = [
+    ["Mascotas", "🐶 🐱 🐰 🐹 🐦 🐢 🐠 🦜 🐕 🐩 🦮 🐈 🐾 🦴 🐟 🥕 🎾 🧶 🏡 🛁 💉 🩺 🐴 🐷"],
+    ["Caras", "😀 😃 😄 😁 😆 😂 🤣 😊 😍 🥰 😘 😎 🤩 🥳 😇 🙂 😉 😋 🤗 🤔 😴 🥺 😢 😭 😮 😱 😅 🙃"],
+    ["Corazones", "❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💕 💞 💖 💗 💓 💝 💘"],
+    ["Gestos", "👍 👏 🙌 🙏 💪 👋 🤝 ✌️ 👌 🤞 ✨ 🌟 ⭐ 🔥 💯 ✅ 🎉 🎂 🎁 🎈"],
+    ["Naturaleza", "🌳 🌲 🌴 🌸 🌼 🌻 🍀 🌞 🌈 ☀️ 🌧️ ❄️ 🏖️ 🏞️ ⛰️ 🌙"],
+    ["Comida", "🍖 🍗 🥩 🍕 🍔 🍦 🍰 🍪 ☕ 🥤 🍎 🍉"],
+  ];
+  let panelEmojis = null, campoEmojis = null, botonEmojis = null;
+
+  function cerrarEmojis() {
+    if (panelEmojis) panelEmojis.classList.add("oculto");
+    if (botonEmojis) botonEmojis.setAttribute("aria-expanded", "false");
+    campoEmojis = botonEmojis = null;
+  }
+
+  function insertarEmoji(campo, emoji) {
+    const max = campo.maxLength > 0 ? campo.maxLength : Infinity;
+    if (campo.value.length + emoji.length > max) return;
+    const ini = campo.selectionStart ?? campo.value.length, fin = campo.selectionEnd ?? campo.value.length;
+    campo.value = campo.value.slice(0, ini) + emoji + campo.value.slice(fin);
+    campo.focus();
+    campo.setSelectionRange(ini + emoji.length, ini + emoji.length);
+    campo.dispatchEvent(new Event("input", { bubbles: true }));  // contadores y alto automático
+  }
+
+  function crearPanelEmojis() {
+    const p = document.createElement("div");
+    p.className = "panel-emojis oculto";
+    p.setAttribute("role", "dialog");
+    p.setAttribute("aria-label", "Elegir emoji");
+    EMOJIS.forEach(([grupo, lista]) => {
+      const t = document.createElement("div");
+      t.className = "panel-emojis-grupo";
+      t.textContent = grupo;
+      const rejilla = document.createElement("div");
+      rejilla.className = "panel-emojis-rejilla";
+      lista.split(" ").forEach((em) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = em; b.setAttribute("aria-label", em);
+        rejilla.appendChild(b);
+      });
+      p.append(t, rejilla);
+    });
+    p.addEventListener("mousedown", (e) => e.preventDefault());  // el campo no pierde el cursor
+    p.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (b && campoEmojis) insertarEmoji(campoEmojis, b.textContent);
+    });
+    document.body.appendChild(p);
+    return p;
+  }
+
+  function abrirEmojis(boton, campo) {
+    panelEmojis = panelEmojis || crearPanelEmojis();
+    if (botonEmojis === boton) { cerrarEmojis(); return; }
+    campoEmojis = campo; botonEmojis = boton;
+    boton.setAttribute("aria-expanded", "true");
+    panelEmojis.classList.remove("oculto");
+    panelEmojis.scrollTop = 0;
+    const r = boton.getBoundingClientRect(), ancho = panelEmojis.offsetWidth, alto = panelEmojis.offsetHeight;
+    const izquierda = Math.max(8, Math.min(r.right - ancho, window.innerWidth - ancho - 8));
+    const arriba = r.bottom + 6 + alto > window.innerHeight && r.top - 6 - alto > 0 ? r.top - 6 - alto : r.bottom + 6;
+    panelEmojis.style.left = izquierda + "px";
+    panelEmojis.style.top = Math.max(8, arriba) + "px";
+  }
+
+  function agregarBotonEmojis(campo) {
+    if (campo.dataset.emojisListo || campo.disabled || campo.readOnly) return;
+    campo.dataset.emojisListo = "1";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn-emoji";
+    b.textContent = "😊";
+    b.title = "Insertar emoji";
+    b.setAttribute("aria-label", "Insertar emoji");
+    b.setAttribute("aria-haspopup", "dialog");
+    b.setAttribute("aria-expanded", "false");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", (e) => { e.preventDefault(); abrirEmojis(b, campo); });
+    const pie = campo.closest(".compositor") && $(".compositor-pie", campo.closest(".compositor"));
+    if (pie) pie.insertBefore(b, pie.firstElementChild ? pie.firstElementChild.nextSibling : null);
+    else campo.insertAdjacentElement("afterend", b);
+  }
+
+  $$("textarea:not([data-sin-emojis]), input[data-emojis]").forEach(agregarBotonEmojis);
+  document.addEventListener("click", (e) => {
+    if (panelEmojis && !panelEmojis.contains(e.target) && !e.target.closest(".btn-emoji")) cerrarEmojis();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarEmojis(); });
+  window.addEventListener("resize", cerrarEmojis);
+  window.addEventListener("scroll", cerrarEmojis, { passive: true });
+
   // ------------------------------------------------------------ vista previa de foto de perfil
   $$("input[type=file][data-preview]").forEach((input) => {
     input.addEventListener("change", () => {
@@ -313,7 +409,7 @@
     const mensajes = $(".pawi-mensajes", pawiPanel);
     const form = $(".pawi-form", pawiPanel);
     const area = $("textarea", form);
-    const enviar = $("button", form);
+    const enviar = $("button[type=submit]", form);
     const sugerencias = $(".pawi-sugerencias", pawiPanel);
     const CLAVE = "pawi-historial";
     let historial = [];

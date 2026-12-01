@@ -39,7 +39,7 @@
   </div>
   {% endif %}
   <form class="fila responder" method="post" action="{{ rp('/publicacion/' ~ post.id ~ '/responder') }}">
-    <input class="input" type="text" name="texto" maxlength="1000" placeholder="Responder como {{ negocio.nombre }}…" aria-label="Responder" required>
+    <input class="input" type="text" name="texto" maxlength="1000" placeholder="Responder como {{ negocio.nombre }}…" aria-label="Responder" required data-emojis>
     <button class="btn btn-secundario btn-chico" type="submit">Responder</button>
   </form>
 </article>

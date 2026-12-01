@@ -12,9 +12,13 @@ bases del servidor (Zoria) son de su dueño y no le dan permisos a nadie más, a
 """
 import os
 import sys
+import time
 
 import psycopg
 from psycopg import sql
+
+INTENTOS = 8          # la regla temporal del firewall de Azure puede tardar en aplicarse
+ESPERA_SEGUNDOS = 15
 
 
 def variable(nombre: str, defecto: str = None) -> str:
@@ -25,9 +29,21 @@ def variable(nombre: str, defecto: str = None) -> str:
 
 
 def conectar(base: str, usuario: str, clave: str):
-    return psycopg.connect(host=variable("PG_HOST"), port=int(os.getenv("PG_PUERTO", "5432")), dbname=base,
-                           user=usuario, password=clave, sslmode=os.getenv("PG_SSLMODE", "require"),
-                           connect_timeout=15, autocommit=True)
+    """Conecta reintentando mientras el firewall se abre. Una clave incorrecta no se reintenta."""
+    for intento in range(1, INTENTOS + 1):
+        try:
+            return psycopg.connect(host=variable("PG_HOST"), port=int(os.getenv("PG_PUERTO", "5432")), dbname=base,
+                                   user=usuario, password=clave, sslmode=os.getenv("PG_SSLMODE", "require"),
+                                   connect_timeout=15, autocommit=True)
+        except psycopg.OperationalError as e:
+            detalle = " ".join(str(e).split())  # psycopg no incluye la clave en el mensaje
+            if "password authentication failed" in detalle:
+                sys.exit(f"ERROR: la clave del usuario '{usuario}' no es correcta (el servidor la rechazó).")
+            if intento == INTENTOS:
+                sys.exit(f"ERROR: no se pudo conectar a la base '{base}' como '{usuario}': {detalle}")
+            print(f"  aún no conecta (intento {intento} de {INTENTOS}); espero {ESPERA_SEGUNDOS} s a que el "
+                  f"firewall se aplique... [{detalle[:160]}]", flush=True)
+            time.sleep(ESPERA_SEGUNDOS)
 
 
 def main():
