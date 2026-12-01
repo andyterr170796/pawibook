@@ -178,12 +178,24 @@ p { margin: 0 0 .8em; }
   .tabbar {
     display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50; background: var(--fondo);
     border-top: 1px solid var(--borde); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    /* si no entran todos los botones (celulares angostos), la barra se desliza de izquierda a derecha */
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-type: x proximity;
   }
+  .tabbar::-webkit-scrollbar { display: none; }
   .tabbar a {
-    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .68rem; font-weight: 700;
-    color: var(--texto-3); padding: 4px 0; text-decoration: none; position: relative;
+    flex: 1 0 58px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: .68rem; font-weight: 700;
+    color: var(--texto-3); padding: 4px 0; text-decoration: none; position: relative; scroll-snap-align: start; white-space: nowrap;
   }
   .tabbar a.activo { color: var(--azul); }
+  /* El menú del perfil cabe entre la barra superior y la inferior (dvh = alto visible real del celular) y se
+     desliza por dentro sin arrastrar la página. */
+  .menu {
+    max-height: calc(100vh - var(--alto-barra) - 96px);
+    max-height: calc(100dvh - var(--alto-barra) - 96px - env(safe-area-inset-bottom));
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  }
+  body.menu-abierto { overflow: hidden; }
+  body.menu-abierto .pawi-boton { display: none; }
 }
 @media (max-width: 520px) {
   .buscador { display: none; }

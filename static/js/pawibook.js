@@ -42,13 +42,26 @@
   const selector = $(".selector");
   if (selector) {
     const boton = $("button", selector), menu = $(".menu", selector);
+    // body.menu-abierto: en el celular la página no se mueve mientras el menú está abierto (pawibook.css)
+    const mostrarMenu = (abierto) => {
+      menu.classList.toggle("oculto", !abierto);
+      boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+      document.body.classList.toggle("menu-abierto", abierto);
+      if (abierto) menu.scrollTop = 0;
+    };
     boton.addEventListener("click", (e) => {
       e.stopPropagation();
-      const abierto = !menu.classList.toggle("oculto");
-      boton.setAttribute("aria-expanded", abierto ? "true" : "false");
+      mostrarMenu(menu.classList.contains("oculto"));
     });
-    document.addEventListener("click", (e) => { if (!selector.contains(e.target)) menu.classList.add("oculto"); });
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") menu.classList.add("oculto"); });
+    document.addEventListener("click", (e) => { if (!selector.contains(e.target)) mostrarMenu(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") mostrarMenu(false); });
+  }
+
+  // barra inferior del celular: si se desliza, que se vea la sección actual
+  const tabbar = $(".tabbar");
+  const tabActual = tabbar && $("a.activo", tabbar);
+  if (tabActual && tabbar.scrollWidth > tabbar.clientWidth) {
+    tabbar.scrollLeft = tabActual.offsetLeft - (tabbar.clientWidth - tabActual.offsetWidth) / 2;
   }
 
   // ------------------------------------------------------------ confirmaciones

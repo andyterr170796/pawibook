@@ -1541,10 +1541,12 @@ def borrar_perfil(db: Session, u: Usuario, pf: Perfil):
         borrar_archivo(imagen)
     borrar_archivo(pf.foto)
     borrar_archivo(pf.portada)
+    pid, tipo = pf.id, pf.tipo
     db.delete(pf)
-    if u.perfil_activo_id == pf.id:
+    if u.perfil_activo_id == pid:
         u.perfil_activo_id = None
     db.commit()
+    seguridad.registrar("perfil_eliminado", usuario=u.id, perfil=pid, tipo=tipo)
 
 
 @app.post("/perfil/{pid}/eliminar")
@@ -2550,7 +2552,7 @@ def admin(request: Request):
 @app.post("/admin/anuncio/{aid}/{accion}")
 def admin_anuncio(request: Request, aid: int, accion: str):
     db = obtener_db(request)
-    requiere_admin(request, db)
+    u = requiere_admin(request, db)
     a = db.get(Anuncio, aid)
     if not a or accion not in ("aprobar", "rechazar"):
         raise HTTPException(404)
@@ -2567,25 +2569,27 @@ def admin_anuncio(request: Request, aid: int, accion: str):
         notificar(db, a.perfil_id, "anuncio", f"Tu anuncio “{a.titulo}” no fue aprobado. Revisa las condiciones.",
                   "/business/anuncios")
     db.commit()
+    seguridad.registrar(f"admin_anuncio_{accion}", request, usuario=u.id, anuncio=aid, perfil=a.perfil_id)
     return RedirectResponse("/admin", 303)
 
 
 @app.post("/admin/perfil/{pid}/verificar")
 def admin_verificar(request: Request, pid: int):
     db = obtener_db(request)
-    requiere_admin(request, db)
+    u = requiere_admin(request, db)
     pf = db.get(Perfil, pid)
     if not pf:
         raise HTTPException(404)
     pf.verificada = not pf.verificada
     db.commit()
+    seguridad.registrar("admin_verificacion", request, usuario=u.id, perfil=pid, verificada=pf.verificada)
     return RedirectResponse("/admin#entidades", 303)
 
 
 @app.post("/admin/lugar")
 async def admin_lugar(request: Request):
     db = obtener_db(request)
-    requiere_admin(request, db)
+    u = requiere_admin(request, db)
     form = await request.form()
     lat, lng = a_float(form.get("lat")), a_float(form.get("lng"))
     nombre = (form.get("nombre") or "").strip()[:150]
@@ -2596,6 +2600,7 @@ async def admin_lugar(request: Request):
                  direccion=(form.get("direccion") or "").strip()[:250], distrito=(form.get("distrito") or "").strip()[:120],
                  descripcion=(form.get("descripcion") or "").strip()[:500], lat=lat, lng=lng))
     db.commit()
+    seguridad.registrar("admin_lugar_agregado", request, usuario=u.id, lugar=nombre)
     flash(request, f"Lugar “{nombre}” agregado al mapa.")
     return RedirectResponse("/admin#lugares", 303)
 
@@ -2603,11 +2608,12 @@ async def admin_lugar(request: Request):
 @app.post("/admin/lugar/{lid}/eliminar")
 def admin_lugar_eliminar(request: Request, lid: int):
     db = obtener_db(request)
-    requiere_admin(request, db)
+    u = requiere_admin(request, db)
     l = db.get(Lugar, lid)
     if l:
         db.delete(l)
         db.commit()
+        seguridad.registrar("admin_lugar_eliminado", request, usuario=u.id, lugar=lid)
     return RedirectResponse("/admin#lugares", 303)
 
 
