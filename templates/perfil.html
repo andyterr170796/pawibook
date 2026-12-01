@@ -61,7 +61,7 @@
 
     <div class="perfil-stats">
       <div><b data-seguidores="{{ pf.id }}">{{ seguidores }}</b><span>seguidores</span></div>
-      <div><b>{{ siguiendo_n }}</b><span>siguiendo</span></div>
+      {% if siguiendo_n is not none %}<div title="Seguir es de la familia: cuenta lo que sigue la familia de {{ pf.nombre }}"><b>{{ siguiendo_n }}</b><span>{{ 'tu familia sigue' if es_mio else 'su familia sigue' }}</span></div>{% endif %}
       <div><b>{{ posts|length }}{% if mas_antiguo %}+{% endif %}</b><span>publicaciones</span></div>
     </div>
   </div>

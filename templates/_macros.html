@@ -68,7 +68,7 @@
   {% if a.imagen %}<a href="/anuncio/{{ a.id }}/ir" rel="sponsored noopener"><img class="anuncio-img" src="{{ a.imagen }}" alt="{{ a.titulo }}" loading="lazy"></a>{% endif %}
   <div class="anuncio-cuerpo">
     <div class="fila-entre">
-      <span class="etiqueta-anuncio">{% if a.tipo == 'pagado' %}Patrocinado{% else %}Campaña solidaria{% endif %}</span>
+      <span class="etiqueta-anuncio">{{ cat.TIPOS_ANUNCIO.get(a.tipo, 'Anuncio') }}</span>
     </div>
     <h4>{{ a.titulo }}</h4>
     {% if a.texto %}<p>{{ a.texto }}</p>{% endif %}

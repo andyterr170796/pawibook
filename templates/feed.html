@@ -64,7 +64,7 @@
 
 {% for post in posts %}
   {{ m.publicacion(post) }}
-  {% if loop.index == 3 and patrocinado_feed %}{{ m.anuncio_lateral(patrocinado_feed) }}<div class="mb"></div>{% endif %}
+  {% if loop.index == 3 and destacado_feed %}{{ m.anuncio_lateral(destacado_feed) }}<div class="mb"></div>{% endif %}
 {% endfor %}
 
 {% if mas_antiguo %}
@@ -153,7 +153,7 @@
   </section>
   {% endif %}
 
-  {% if patrocinado_lateral %}{{ m.anuncio_lateral(patrocinado_lateral) }}{% endif %}
+  {% if destacado_lateral %}{{ m.anuncio_lateral(destacado_lateral) }}{% endif %}
 
   {% if campanas %}
   <section class="card card-pad">

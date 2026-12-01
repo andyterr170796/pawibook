@@ -2,7 +2,7 @@
 {% block titulo %}Anuncios{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
-  <div><h1>Anuncios</h1><p>Llega a las familias con mascotas de tu zona. Los pagados aparecen como “Patrocinado” en su inicio; los gratuitos, en “Campañas solidarias”.</p></div>
+  <div><h1>Anuncios</h1><p>Llega a las familias con mascotas de tu zona. <b>Son gratis.</b> Las promociones, productos, servicios y eventos aparecen como “Destacado” en su inicio; las adopciones y campañas, en “Campañas solidarias”.</p></div>
 </div>
 
 <section class="card mb">
@@ -14,8 +14,8 @@
       <tbody>
       {% for a in anuncios %}
       <tr>
-        <td><b>{{ a.titulo }}</b><div class="tenue">{{ (cat.CATEGORIAS_ANUNCIO_PAGADO if a.tipo == 'pagado' else cat.CATEGORIAS_ANUNCIO_GRATUITO).get(a.categoria, a.categoria) }}</div></td>
-        <td>{% if a.tipo == 'pagado' %}<span class="chip">Pagado{% if a.plan %} · {{ cat.PLANES_ANUNCIO[a.plan][0] }}{% endif %}</span>{% else %}<span class="chip chip-rosa">Gratuito</span>{% endif %}</td>
+        <td><b>{{ a.titulo }}</b><div class="tenue">{{ cat.CATEGORIAS_ANUNCIO.get(a.categoria, (a.categoria,))[0] }}</div></td>
+        <td><span class="chip {{ 'chip-rosa' if a.tipo == 'solidario' else '' }}">{{ cat.TIPOS_ANUNCIO.get(a.tipo, a.tipo) }} · {{ cat.DURACIONES_ANUNCIO.get(a.plan or 'mes', ('1 mes', 30))[0] }}</span></td>
         <td><span class="estado estado-{{ 'finalizado' if a.estado == 'activo' and a.fecha_fin and a.fecha_fin < hoy else a.estado }}">{{ 'finalizado' if a.estado == 'activo' and a.fecha_fin and a.fecha_fin < hoy else a.estado }}</span></td>
         <td class="tenue">{% if a.fecha_inicio %}{{ a.fecha_inicio|fecha_corta }} – {{ a.fecha_fin|fecha_corta }}{% else %}Al aprobarse{% endif %}</td>
         <td>{{ a.impresiones or 0 }}</td>
@@ -41,41 +41,26 @@
 <form class="card" method="post" action="{{ rp('/anuncios/nuevo') }}" enctype="multipart/form-data" id="form-anuncio">
   <section class="seccion-form">
     <h2>{{ icono('megafono', 20) }} Nuevo anuncio</h2>
-    <div class="tipo-switch" role="radiogroup" aria-label="Tipo de anuncio">
-      <label><input type="radio" name="tipo" value="pagado" {% if not puede_gratis_todo %}checked{% endif %}><span>📣 Pagado</span></label>
-      <label><input type="radio" name="tipo" value="gratuito" {% if puede_gratis_todo %}checked{% endif %}><span>💛 Gratuito</span></label>
-    </div>
-
-    <div data-solo="pagado">
+    <div class="alerta alerta-info">Anunciar en Pawibook es gratis. El equipo revisa cada anuncio antes de publicarlo; la duración cuenta desde que se aprueba.</div>
+    <div class="rejilla-2">
       <div class="campo">
-        <span class="etiqueta">Plan</span>
-        <div class="opciones-radio" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">
-          {% for clave, (nombre, dias, precio) in cat.PLANES_ANUNCIO.items() %}
-          <label class="opcion-radio"><input type="radio" name="plan" value="{{ clave }}" {% if loop.first %}checked{% endif %}><span style="flex-direction:column;align-items:flex-start;gap:0">{{ nombre }}<small class="tenue">S/ {{ precio }} · {{ dias }} días</small></span></label>
+        <label for="categoria">Categoría</label>
+        <select id="categoria" name="categoria">
+          <optgroup label="Destacado (inicio de las familias)">
+            {% for k, (nombre, tipo) in cat.CATEGORIAS_ANUNCIO.items() if tipo == 'comercial' %}<option value="{{ k }}">{{ nombre }}</option>{% endfor %}
+          </optgroup>
+          <optgroup label="Campañas solidarias">
+            {% for k, (nombre, tipo) in cat.CATEGORIAS_ANUNCIO.items() if tipo == 'solidario' %}<option value="{{ k }}" {% if negocio.categoria in cat.ENTIDADES_ADOPCION and k == 'adopcion' %}selected{% endif %}>{{ nombre }}</option>{% endfor %}
+          </optgroup>
+        </select>
+      </div>
+      <div class="campo">
+        <span class="etiqueta">Duración</span>
+        <div class="opciones-radio" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          {% for clave, (nombre, dias) in cat.DURACIONES_ANUNCIO.items() %}
+          <label class="opcion-radio"><input type="radio" name="duracion" value="{{ clave }}" {% if clave == 'mes' %}checked{% endif %}><span>{{ nombre }}</span></label>
           {% endfor %}
         </div>
-      </div>
-      <div class="campo">
-        <label for="categoria_pagado">Categoría</label>
-        <select id="categoria_pagado" name="categoria_pagado">{% for k, v in cat.CATEGORIAS_ANUNCIO_PAGADO.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
-      </div>
-      <div class="alerta alerta-info">Tu anuncio se publica cuando el equipo de Pawibook lo revise y se confirme el pago. Te contactaremos al correo o teléfono del perfil de tu negocio.</div>
-    </div>
-
-    <div data-solo="gratuito">
-      <div class="campo">
-        <label for="categoria_gratuito">Categoría</label>
-        <select id="categoria_gratuito" name="categoria_gratuito">
-          {% for k, v in cat.CATEGORIAS_ANUNCIO_GRATUITO.items() %}
-          {% if puede_gratis_todo or k in cat.CAMPANAS_GRATIS_PARA_TODOS %}<option value="{{ k }}">{{ v }}</option>{% endif %}
-          {% endfor %}
-        </select>
-        <span class="ayuda">{% if puede_gratis_todo %}Como {{ cat.CATEGORIAS_ENTIDAD[negocio.categoria][0]|lower }}, puedes publicar anuncios gratuitos de adopción y donaciones.{% else %}Puedes anunciar gratis campañas de vacunación o esterilización que sean gratuitas para el público.{% endif %}</span>
-      </div>
-      <div class="campo">
-        <label for="fecha_fin">Fecha de término</label>
-        <input id="fecha_fin" type="date" name="fecha_fin" min="{{ hoy.isoformat() }}">
-        <span class="ayuda">Si la dejas vacía, el anuncio dura 30 días desde su aprobación.</span>
       </div>
     </div>
 
@@ -88,19 +73,4 @@
   </section>
   <div class="modal-pie"><button class="btn btn-primario" type="submit">Enviar a revisión</button></div>
 </form>
-{% endblock %}
-
-{% block scripts %}
-<script>
-  (function () {
-    const form = document.getElementById("form-anuncio");
-    if (!form) return;
-    const aplicar = () => {
-      const tipo = form.querySelector("input[name=tipo]:checked").value;
-      form.querySelectorAll("[data-solo]").forEach((el) => el.classList.toggle("oculto", el.dataset.solo !== tipo));
-    };
-    form.querySelectorAll("input[name=tipo]").forEach((r) => r.addEventListener("change", aplicar));
-    aplicar();
-  })();
-</script>
 {% endblock %}

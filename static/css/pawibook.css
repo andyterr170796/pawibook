@@ -361,7 +361,7 @@ p { margin: 0 0 .8em; }
 .anuncio-cuerpo h4 { margin: 4px 0; font-size: 1.02rem; }
 .anuncio-cuerpo p { font-size: .9rem; color: var(--texto-2); margin: 0 0 10px; }
 .anuncio-banda { height: 6px; background: linear-gradient(90deg, var(--azul), var(--azul-700)); }
-.anuncio.gratuito .anuncio-banda { background: linear-gradient(90deg, var(--verde-oscuro), var(--verde)); }
+.anuncio.solidario .anuncio-banda { background: linear-gradient(90deg, var(--verde-oscuro), var(--verde)); }
 .campana { display: flex; gap: 12px; padding: 12px 0; border-top: 1px dashed var(--borde); }
 .campana:first-of-type { border-top: 0; padding-top: 0; }
 .campana .emoji { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--verde-50); font-size: 20px; flex-shrink: 0; }
@@ -388,6 +388,9 @@ p { margin: 0 0 .8em; }
 .perfil-fila .info a { font-weight: 800; color: var(--azul-900); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .perfil-fila .info span { font-size: .8rem; color: var(--texto-3); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rejilla-perfiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.familia { margin-bottom: 16px; }
+.familia-cabecera { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.familia-cabecera h3 { margin: 0; }
 .tarjeta-perfil { padding: 20px 16px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
 .tarjeta-perfil .nombre { font-family: var(--fuente-titulo); font-size: 1.1rem; font-weight: 600; color: var(--azul-900); }
 .tarjeta-perfil .sub { font-size: .85rem; color: var(--texto-2); }

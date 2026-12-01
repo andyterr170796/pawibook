@@ -42,18 +42,17 @@
     <div class="card card-pad"><div class="emoji-grande">📊</div><h3>Panel con estadísticas</h3><p class="suave">Seguidores, nuevos en los últimos 30 días, me gusta, comentarios, vistas y clics de tus anuncios.</p></div>
     <div class="card card-pad"><div class="emoji-grande">✅</div><h3>Perfil verificado</h3><p class="suave">El equipo de Pawibook verifica a los negocios reales: más confianza para las familias.</p></div>
     <div class="card card-pad"><div class="emoji-grande">🍽️</div><h3>Sello pet friendly</h3><p class="suave">Restaurantes y cafés aparecen en la guía pet friendly con lo que ofrecen: terraza, agua, menú para mascotas.</p></div>
-    <div class="card card-pad"><div class="emoji-grande">💚</div><h3>Gratis para refugios</h3><p class="suave">Centros de adopción y caridades anuncian gratis; las campañas gratuitas de vacunación o esterilización, también.</p></div>
+    <div class="card card-pad"><div class="emoji-grande">💚</div><h3>Todo gratis</h3><p class="suave">Perfil, mapa, catálogo, publicaciones, historias y anuncios: por ahora, Pawibook Negocios no cobra nada.</p></div>
   </div>
 </section>
 
 <section class="seccion-landing">
-  <h2>Anuncios patrocinados</h2>
-  <p class="suave">Aparecen como “Patrocinado” en el inicio de las familias. Se publican cuando el equipo los revisa; el pago se coordina directamente.</p>
+  <h2>Anuncios gratis</h2>
+  <p class="suave">Promociones, productos, servicios, eventos, adopciones y campañas aparecen como “Destacado” o en “Campañas solidarias” en el inicio de las familias. Elige cuánto dura; el equipo de Pawibook lo revisa antes de publicarlo.</p>
   <div class="grid-planes">
-    {% for clave, (nombre, dias, precio) in cat.PLANES_ANUNCIO.items() %}
-    <div class="card plan"><span class="tenue">{{ dias }} días</span><b>{{ nombre }}</b><div class="precio">S/ {{ precio }}</div></div>
+    {% for clave, (nombre, dias) in cat.DURACIONES_ANUNCIO.items() %}
+    <div class="card plan plan-gratis"><span class="tenue">{{ dias }} días</span><b>{{ nombre }}</b><div class="precio">Gratis</div></div>
     {% endfor %}
-    <div class="card plan plan-gratis"><span class="tenue">Refugios y campañas</span><b>Solidario</b><div class="precio">Gratis</div></div>
   </div>
 </section>
 

@@ -47,7 +47,7 @@ class PruebasPortales(unittest.TestCase):
                 Perfil(id=3, usuario_id=2, tipo="entidad", handle="tienda-beto", nombre="Tienda Beto", categoria="tienda"),
                 Perfil(id=4, usuario_id=3, tipo="mascota", handle="luna", nombre="Luna", especie="gato"),
             ])
-            db.add(Anuncio(id=1, perfil_id=2, tipo="pagado", categoria="promocion", titulo="Baño gratis",
+            db.add(Anuncio(id=1, perfil_id=2, tipo="comercial", categoria="promocion", titulo="Baño gratis",
                            estado="pendiente"))
             db.commit()
         ajustar_secuencias()
@@ -215,7 +215,7 @@ class PruebasPortales(unittest.TestCase):
         self.assertIn("Anuncios de Vete Ana", pagina.text)
         self.assertIn('action="/business/anuncios/nuevo"', pagina.text)
         self.assertIn(c.post("/anuncios/nuevo", data={"titulo": "x"}).status_code, (404, 405))
-        nuevo = c.post("/business/anuncios/nuevo", data={"tipo": "pagado", "titulo": "Vacunas", "plan": "semana"},
+        nuevo = c.post("/business/anuncios/nuevo", data={"categoria": "servicio", "titulo": "Vacunas", "duracion": "semana"},
                        follow_redirects=False)
         self.assertEqual(nuevo.status_code, 303)
         with SessionLocal() as db:

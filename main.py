@@ -323,8 +323,19 @@ def notificar(db: Session, perfil_id: int, tipo: str, texto: str, enlace: str = 
                         actor_id=actor_id, clave=clave))
 
 
-def ids_seguidos(db: Session, perfil_id: int) -> set:
-    return {i for (i,) in db.query(Seguimiento.seguido_id).filter(Seguimiento.seguidor_id == perfil_id)}
+def ids_seguidos(db: Session, usuario_id: int) -> set:
+    """Perfiles (mascotas y negocios) que sigue la cuenta. Seguir es de la cuenta del dueño, no de cada mascota."""
+    return {i for (i,) in db.query(Seguimiento.perfil_id).filter(Seguimiento.usuario_id == usuario_id)}
+
+
+def nombre_familia(u: Usuario) -> str:
+    """Cómo ven los demás a una cuenta: por sus mascotas (el nombre del dueño no se muestra)."""
+    nombres = [x.nombre for x in u.perfiles if x.es_mascota]
+    if not nombres:
+        return "Una familia de Pawibook"
+    if len(nombres) > 3:
+        nombres = nombres[:3] + [f"{len(nombres) - 3} más"]
+    return "La familia de " + (nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + " y " + nombres[-1])
 
 
 def procesar_recordatorios(request: Request, db: Session, u: Usuario):
@@ -363,14 +374,14 @@ def procesar_recordatorios(request: Request, db: Session, u: Usuario):
             notificar(db, m.id, "cumpleanos", f"🎁 En una semana es el cumpleaños de {m.nombre}.",
                       f"/calendario?mes={cumple:%Y-%m}", clave=f"cumple-semana:{m.id}:{hoy.year}")
 
-    amigos = (db.query(Seguimiento.seguidor_id, Perfil)
-              .join(Perfil, Perfil.id == Seguimiento.seguido_id)
-              .filter(Seguimiento.seguidor_id.in_(ids), Perfil.tipo == "mascota",
+    destino = mascota_para_avisos(u)
+    amigos = (db.query(Perfil).join(Seguimiento, Seguimiento.perfil_id == Perfil.id)
+              .filter(Seguimiento.usuario_id == u.id, Perfil.tipo == "mascota",
                       Perfil.fecha_nacimiento.isnot(None)).all())
-    for seguidor_id, amigo in amigos:
-        if cumple_en_fecha(amigo.fecha_nacimiento, hoy):
-            notificar(db, seguidor_id, "cumpleanos", f"🎂 Hoy es el cumpleaños de {amigo.nombre}. ¡Salúdalo!",
-                      f"/p/{amigo.handle}", actor_id=amigo.id, clave=f"cumple:{seguidor_id}:{amigo.id}:{hoy.year}")
+    for amigo in amigos:
+        if destino and cumple_en_fecha(amigo.fecha_nacimiento, hoy):
+            notificar(db, destino, "cumpleanos", f"🎂 Hoy es el cumpleaños de {amigo.nombre}. ¡Salúdalo!",
+                      f"/p/{amigo.handle}", actor_id=amigo.id, clave=f"cumple:u{u.id}:{amigo.id}:{hoy.year}")
     db.commit()
 
 
@@ -460,7 +471,7 @@ def inicio(request: Request, antes: Optional[int] = None):
                       proveedores_sociales=social.disponibles())
     u, p = requiere_perfil(request, db)
 
-    seguidos = ids_seguidos(db, p.id)
+    seguidos = ids_seguidos(db, u.id)  # el inicio es de la cuenta: no cambia al cambiar de mascota
     autores = seguidos | {x.id for x in u.perfiles}
     q = consulta_publicaciones(db).filter(Publicacion.perfil_id.in_(autores))
     if antes:
@@ -476,14 +487,14 @@ def inicio(request: Request, antes: Optional[int] = None):
 
     hoy = date.today()
     proximos = proximos_eventos(db, u, hoy, dias=30, limite=4)
-    patrocinados = anuncios_activos(db, "pagado", 2)
-    campanas = anuncios_activos(db, "gratuito", 3)
+    destacados = anuncios_activos(db, "comercial", 2)
+    campanas = anuncios_activos(db, "solidario", 3)
     sugerencias = sugerir_perfiles(db, u, p, seguidos, 5)
     return render(request, db, "feed.html", u, p, posts=posts, descubre=descubre, proximos=proximos,
                   historias=historias, datos_historias=datos_historias(historias), mostrar_historias=not antes,
                   avisos_cerca=avisos_cercanos(db, p, 3),
-                  patrocinado_lateral=patrocinados[0] if patrocinados else None,
-                  patrocinado_feed=patrocinados[1] if len(patrocinados) > 1 else None,
+                  destacado_lateral=destacados[0] if destacados else None,
+                  destacado_feed=destacados[1] if len(destacados) > 1 else None,
                   campanas=campanas, sugerencias=sugerencias,
                   mas_antiguo=posts[-1].id if len(posts) == 20 else None)
 
@@ -498,9 +509,9 @@ def proximos_eventos(db: Session, u: Usuario, hoy: date, dias: int = 30, limite:
                           Evento.fecha <= hoy + timedelta(days=dias)).order_by(Evento.fecha, Evento.hora).all()):
             items.append({"fecha": e.fecha, "hora": e.hora, "titulo": e.titulo, "mascota": e.mascota,
                           "tipo": e.tipo, "dias": (e.fecha - hoy).days})
-        amigos = (db.query(Perfil).join(Seguimiento, Seguimiento.seguido_id == Perfil.id)
-                  .filter(Seguimiento.seguidor_id.in_(ids), Perfil.tipo == "mascota",
-                          Perfil.fecha_nacimiento.isnot(None)).distinct().all())
+        amigos = (db.query(Perfil).join(Seguimiento, Seguimiento.perfil_id == Perfil.id)
+                  .filter(Seguimiento.usuario_id == u.id, Perfil.tipo == "mascota",
+                          Perfil.fecha_nacimiento.isnot(None)).all())
         for m in mascotas + amigos:
             cumple, faltan = proximo_cumpleanos(m.fecha_nacimiento, hoy)
             if cumple and faltan <= dias:
@@ -1180,8 +1191,10 @@ def historias_para(db: Session, u: Usuario, p: Perfil, autores: set) -> list:
     if not lista:
         return []
     mias = {x.id for x in u.perfiles}
-    vistas = dict(db.query(VistaHistoria.historia_id, VistaHistoria.me_gusta).filter(
-        VistaHistoria.perfil_id == p.id, VistaHistoria.historia_id.in_([h.id for h in lista])).all())
+    vistas = {}  # vistas de la cuenta (con cualquiera de sus mascotas): historia_id -> le dio corazón
+    for hid, me_gusta in db.query(VistaHistoria.historia_id, VistaHistoria.me_gusta).filter(
+            VistaHistoria.perfil_id.in_(mias), VistaHistoria.historia_id.in_([h.id for h in lista])):
+        vistas[hid] = vistas.get(hid, False) or bool(me_gusta)
     propias = [h.id for h in lista if h.perfil_id in mias]
     vieron = {}
     if propias:
@@ -1235,8 +1248,10 @@ def historia_vigente(db: Session, hid: int) -> Historia:
     return h
 
 
-def vista_de(db: Session, h: Historia, p: Perfil) -> VistaHistoria:
-    v = db.query(VistaHistoria).filter(VistaHistoria.historia_id == h.id, VistaHistoria.perfil_id == p.id).first()
+def vista_de(db: Session, h: Historia, u: Usuario, p: Perfil) -> VistaHistoria:
+    """La vista de la cuenta (una sola aunque tenga varias mascotas); si no hay, se crea con la mascota activa."""
+    v = db.query(VistaHistoria).filter(VistaHistoria.historia_id == h.id,
+                                       VistaHistoria.perfil_id.in_([x.id for x in u.perfiles])).first()
     if not v:
         v = VistaHistoria(historia_id=h.id, perfil_id=p.id, me_gusta=False)
         db.add(v)
@@ -1268,7 +1283,7 @@ def ver_historia(request: Request, hid: int):
     u, p = requiere_api(request, db)
     h = historia_vigente(db, hid)
     if h.autor.usuario_id != u.id:  # las vistas propias no cuentan
-        vista_de(db, h, p)
+        vista_de(db, h, u, p)
         try:
             db.commit()
         except IntegrityError:  # otra pestaña la registró al mismo tiempo
@@ -1283,7 +1298,7 @@ def corazon_historia(request: Request, hid: int):
     h = historia_vigente(db, hid)
     if h.autor.usuario_id == u.id:
         raise HTTPException(400, "Es tu propia historia.")
-    v = vista_de(db, h, p)
+    v = vista_de(db, h, u, p)
     v.me_gusta = not v.me_gusta
     if v.me_gusta:
         enlace = f"{portales.PREFIJO}/publicaciones#historias" if h.autor.es_entidad else "/"
@@ -1311,10 +1326,12 @@ def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
     if antes:
         q = q.filter(Publicacion.id < antes)
     posts = preparar_publicaciones(db, q.order_by(Publicacion.id.desc()).limit(20).all(), p)
-    seguidores = db.query(func.count(Seguimiento.id)).filter(Seguimiento.seguido_id == perfil.id).scalar()
-    siguiendo_n = db.query(func.count(Seguimiento.id)).filter(Seguimiento.seguidor_id == perfil.id).scalar()
-    lo_sigo = bool(p and db.query(Seguimiento.id).filter(
-        Seguimiento.seguidor_id == p.id, Seguimiento.seguido_id == perfil.id).first())
+    seguidores = db.query(func.count(Seguimiento.id)).filter(Seguimiento.perfil_id == perfil.id).scalar()
+    # "siguiendo" es de la familia dueña de la mascota (seguir es de la cuenta)
+    siguiendo_n = (db.query(func.count(Seguimiento.id)).filter(Seguimiento.usuario_id == perfil.usuario_id).scalar()
+                   if perfil.es_mascota else None)
+    lo_sigo = bool(u and db.query(Seguimiento.id).filter(
+        Seguimiento.usuario_id == u.id, Seguimiento.perfil_id == perfil.id).first())
     es_mio = bool(u and perfil.usuario_id == u.id)
     cumple, faltan = proximo_cumpleanos(perfil.fecha_nacimiento) if perfil.es_mascota else (None, None)
     compatible = bool(p and not es_mio and es_compatible(p, perfil))
@@ -1573,19 +1590,23 @@ def seguir(request: Request, pid: int):
     db = obtener_db(request)
     u, p = requiere_api(request, db)
     destino = db.get(Perfil, pid)
-    if not destino or destino.id == p.id:
+    if not destino or destino.usuario_id == u.id:
         raise HTTPException(400, "No puedes seguir este perfil.")
-    s = db.query(Seguimiento).filter(Seguimiento.seguidor_id == p.id, Seguimiento.seguido_id == pid).first()
+    s = db.query(Seguimiento).filter(Seguimiento.usuario_id == u.id, Seguimiento.perfil_id == pid).first()
     if s:
         db.delete(s)
         siguiendo = False
     else:
-        db.add(Seguimiento(seguidor_id=p.id, seguido_id=pid))
+        db.add(Seguimiento(usuario_id=u.id, perfil_id=pid))
         siguiendo = True
-        notificar(db, pid, "seguidor", f"{p.nombre} empezó a seguirte.", f"/p/{p.handle}", actor_id=p.id,
-                  clave=f"sigue:{p.id}:{pid}")
-    db.commit()
-    total = db.query(func.count(Seguimiento.id)).filter(Seguimiento.seguido_id == pid).scalar()
+        quien = nombre_familia(u)
+        notificar(db, pid, "seguidor", f"{quien} empezó a seguir a {destino.nombre}." if destino.es_mascota
+                  else f"{quien} empezó a seguirte.", f"/p/{p.handle}", actor_id=p.id, clave=f"sigue:u{u.id}:{pid}")
+    try:
+        db.commit()
+    except IntegrityError:  # dos clics a la vez: ya quedó siguiendo
+        db.rollback()
+    total = db.query(func.count(Seguimiento.id)).filter(Seguimiento.perfil_id == pid).scalar()
     return {"siguiendo": siguiendo, "seguidores": total}
 
 
@@ -1593,15 +1614,21 @@ def seguir(request: Request, pid: int):
 def amigos(request: Request, tab: str = "amigos"):
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
-    seguidos = (db.query(Perfil).join(Seguimiento, Seguimiento.seguido_id == Perfil.id)
-                .filter(Seguimiento.seguidor_id == p.id).order_by(Perfil.nombre).all())
-    seguidores = (db.query(Perfil).join(Seguimiento, Seguimiento.seguidor_id == Perfil.id)
-                  .filter(Seguimiento.seguido_id == p.id).order_by(Perfil.nombre).all())
+    seguidos = (db.query(Perfil).join(Seguimiento, Seguimiento.perfil_id == Perfil.id)
+                .filter(Seguimiento.usuario_id == u.id).order_by(Perfil.nombre).all())
     ids_sigo = {x.id for x in seguidos}
+    # Familias (cuentas) que siguen a alguna de mis mascotas, con sus mascotas para seguirlas de vuelta
+    mias = {x.id: x for x in u.perfiles if x.es_mascota}
+    familias = {}
+    for s in (db.query(Seguimiento).options(selectinload(Seguimiento.usuario).selectinload(Usuario.perfiles))
+              .filter(Seguimiento.perfil_id.in_(list(mias) or [0])).order_by(Seguimiento.creado.desc())):
+        f = familias.setdefault(s.usuario_id, {"nombre": nombre_familia(s.usuario), "sigue_a": [],
+                                               "mascotas": [x for x in s.usuario.perfiles if x.es_mascota]})
+        f["sigue_a"].append(mias[s.perfil_id].nombre)
     listas = {
         "amigos": [x for x in seguidos if x.es_mascota],
         "entidades": [x for x in seguidos if x.es_entidad],
-        "seguidores": seguidores,
+        "seguidores": list(familias.values()),
     }
     if tab not in listas:
         tab = "amigos"
@@ -1665,7 +1692,7 @@ def buscar(request: Request, q: str = "", tipo: str = "mascota", especie: str = 
     filtros = {"q": q, "tipo": tipo, "especie": especie, "raza": raza, "sexo": sexo, "edad_min": edad_min,
                "edad_max": edad_max, "cerca": cerca, "categoria": categoria, "pais": pais}
     return render(request, db, "buscar.html", u, p, resultados=resultados[:60], total=len(resultados),
-                  f=filtros, ids_sigo=ids_seguidos(db, p.id), sin_ubicacion=(p.lat is None))
+                  f=filtros, ids_sigo=ids_seguidos(db, u.id), sin_ubicacion=(p.lat is None))
 
 
 # =================================================================== pareja
@@ -1951,9 +1978,9 @@ def calendario(request: Request, mes: str = "", mascota: str = ""):
                   .order_by(Evento.hora).all()):
             por_dia.setdefault(e.fecha, []).append({"evento": e, "tipo": e.tipo, "titulo": e.titulo,
                                                     "mascota": e.mascota, "hora": e.hora})
-        amigos = (db.query(Perfil).join(Seguimiento, Seguimiento.seguido_id == Perfil.id)
-                  .filter(Seguimiento.seguidor_id.in_(ids), Perfil.tipo == "mascota",
-                          Perfil.fecha_nacimiento.isnot(None)).distinct().all())
+        amigos = (db.query(Perfil).join(Seguimiento, Seguimiento.perfil_id == Perfil.id)
+                  .filter(Seguimiento.usuario_id == u.id, Perfil.tipo == "mascota",
+                          Perfil.fecha_nacimiento.isnot(None)).all())
         cumpleaneros = [x for x in mascotas if x.id in ids] + amigos
         dia = inicio_grilla
         while dia <= fin_grilla:
@@ -2104,7 +2131,7 @@ def api_mapa(request: Request):
                            "horario": l.horario or l.descripcion or "", "telefono": l.telefono or "",
                            "web": url_segura(l.web) or "", "osm": bool(l.osm_id),
                            "lat": l.lat, "lng": l.lng, "url": None, "emoji": emoji})
-    seguidos = ids_seguidos(db, p.id)
+    seguidos = ids_seguidos(db, u.id)
     mios = {x.id for x in u.perfiles}
     mascotas = db.query(Perfil).filter(Perfil.tipo == "mascota", Perfil.lat.isnot(None), Perfil.lng.isnot(None),
                                        Perfil.mostrar_en_mapa.is_(True)).all()
@@ -2200,7 +2227,7 @@ def pet_friendly(request: Request, q: str = "", distrito: str = "", amenidad: Li
         resultados.sort(key=lambda x: (not x["verificada"], normalizar(x["nombre"])))
     return render(request, db, "pet_friendly.html", u, p, resultados=resultados, distritos=distritos,
                   f={"q": q, "distrito": distrito, "amenidad": filtros_amen},
-                  ids_sigo=ids_seguidos(db, p.id) if p else set())
+                  ids_sigo=ids_seguidos(db, u.id) if u else set())
 
 
 # =================================================================== mascotas perdidas y encontradas
@@ -2274,10 +2301,10 @@ def avisar_reporte(db: Session, r: ReportePerdido):
     destinos = {}  # usuario_id -> perfil_id
 
     if r.es_perdido and r.mascota_id:
-        for pid, uid in (db.query(Perfil.id, Perfil.usuario_id)
-                         .join(Seguimiento, Seguimiento.seguidor_id == Perfil.id)
-                         .filter(Seguimiento.seguido_id == r.mascota_id)):
-            if uid != r.usuario_id and uid not in destinos:
+        for seguidor in (db.query(Usuario).join(Seguimiento, Seguimiento.usuario_id == Usuario.id)
+                         .filter(Seguimiento.perfil_id == r.mascota_id)):
+            uid, pid = seguidor.id, mascota_para_avisos(seguidor)
+            if pid and uid != r.usuario_id and uid not in destinos:
                 destinos[uid] = pid
                 notificar(db, pid, "perdido", f"🚨 Tu amigo {r.nombre} se perdió en {zona}. ¿{lo} has visto?",
                           f"/perdidos/{r.id}", actor_id=r.mascota_id, clave=f"aviso:{r.id}:{uid}")
@@ -2566,10 +2593,8 @@ def admin_anuncio(request: Request, aid: int, accion: str):
     if accion == "aprobar":
         a.estado = "activo"
         a.fecha_inicio = date.today()
-        if a.tipo == "pagado":
-            a.fecha_fin = date.today() + timedelta(days=cat.PLANES_ANUNCIO.get(a.plan or "semana")[1])
-        elif not a.fecha_fin or a.fecha_fin < date.today():
-            a.fecha_fin = date.today() + timedelta(days=30)
+        dias = cat.DURACIONES_ANUNCIO.get(a.plan or "mes", cat.DURACIONES_ANUNCIO["mes"])[1]
+        a.fecha_fin = date.today() + timedelta(days=dias)
         notificar(db, a.perfil_id, "anuncio", f"✅ Tu anuncio “{a.titulo}” fue aprobado y ya está visible.", "/business/anuncios")
     else:
         a.estado = "rechazado"

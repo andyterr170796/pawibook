@@ -20,7 +20,7 @@ from models import (
     Seguimiento, SolicitudAdopcion, Usuario, VistaHistoria,
 )
 from portales import rn
-from utilidades import a_fecha, a_int, borrar_archivo, guardar_imagen, nacimiento_desde_edad, url_segura
+from utilidades import a_int, borrar_archivo, guardar_imagen, nacimiento_desde_edad, url_segura
 
 router = APIRouter(prefix="/business")
 m = None  # módulo principal (main.py); lo fija instalar() para no importarlo dos veces
@@ -115,9 +115,9 @@ def inicio(request: Request):
     de_mis_posts = select(Publicacion.id).where(Publicacion.perfil_id == n.id)
     anuncios = db.query(Anuncio).filter(Anuncio.perfil_id == n.id).order_by(Anuncio.id.desc()).all()
     stats = {
-        "seguidores": db.query(func.count(Seguimiento.id)).filter(Seguimiento.seguido_id == n.id).scalar(),
+        "seguidores": db.query(func.count(Seguimiento.id)).filter(Seguimiento.perfil_id == n.id).scalar(),
         "seguidores_30": db.query(func.count(Seguimiento.id)).filter(
-            Seguimiento.seguido_id == n.id, Seguimiento.creado >= hace_30).scalar(),
+            Seguimiento.perfil_id == n.id, Seguimiento.creado >= hace_30).scalar(),
         "publicaciones": db.query(func.count(Publicacion.id)).filter(Publicacion.perfil_id == n.id).scalar(),
         "me_gusta": db.query(func.count(MeGusta.id)).filter(MeGusta.publicacion_id.in_(de_mis_posts)).scalar(),
         "comentarios": db.query(func.count(Comentario.id)).filter(
@@ -351,8 +351,7 @@ def anuncios(request: Request):
     db = m.obtener_db(request)
     u, n = requiere_negocio(request, db)
     lista = db.query(Anuncio).filter(Anuncio.perfil_id == n.id).order_by(Anuncio.id.desc()).all()
-    return pagina(request, db, "negocios/anuncios.html", u, n, anuncios=lista,
-                  puede_gratis_todo=n.categoria in cat.ENTIDADES_ANUNCIO_GRATIS)
+    return pagina(request, db, "negocios/anuncios.html", u, n, anuncios=lista)
 
 
 @router.post("/anuncios/nuevo")
@@ -360,37 +359,24 @@ async def crear_anuncio(request: Request):
     db = m.obtener_db(request)
     u, n = requiere_negocio(request, db)
     form = await request.form()
-    tipo = form.get("tipo") if form.get("tipo") in ("pagado", "gratuito") else "pagado"
     titulo = (form.get("titulo") or "").strip()[:120]
     texto = (form.get("texto") or "").strip()[:600]
     if not titulo:
         m.flash(request, "El anuncio necesita un título.", "error")
         return ir(request, "/anuncios")
-    if tipo == "gratuito":
-        categoria = form.get("categoria_gratuito")
-        if categoria not in cat.CATEGORIAS_ANUNCIO_GRATUITO:
-            categoria = "adopcion"
-        if not (n.categoria in cat.ENTIDADES_ANUNCIO_GRATIS or categoria in cat.CAMPANAS_GRATIS_PARA_TODOS):
-            m.flash(request, "Los anuncios gratuitos son para centros de adopción, caridades y campañas gratuitas "
-                             "de vacunación o esterilización.", "error")
-            return ir(request, "/anuncios")
-        plan = None
-    else:
-        categoria = form.get("categoria_pagado")
-        if categoria not in cat.CATEGORIAS_ANUNCIO_PAGADO:
-            categoria = "promocion"
-        plan = form.get("plan") if form.get("plan") in cat.PLANES_ANUNCIO else "semana"
+    # Todos los anuncios son gratis: el tipo (dónde aparece) sale de la categoría
+    categoria = form.get("categoria") if form.get("categoria") in cat.CATEGORIAS_ANUNCIO else "promocion"
+    tipo = cat.CATEGORIAS_ANUNCIO[categoria][1]
+    plan = form.get("duracion") if form.get("duracion") in cat.DURACIONES_ANUNCIO else "mes"
     try:
         imagen = await guardar_imagen(form.get("imagen"), "anuncios", 1200)
     except ValueError as e:
         m.flash(request, str(e), "error")
         return ir(request, "/anuncios")
-    fin = a_fecha(form.get("fecha_fin")) if tipo == "gratuito" else None
     db.add(Anuncio(perfil_id=n.id, tipo=tipo, categoria=categoria, titulo=titulo, texto=texto, imagen=imagen,
-                   enlace=url_segura(form.get("enlace")), plan=plan, fecha_fin=fin, estado="pendiente"))
+                   enlace=url_segura(form.get("enlace"))[:300] or None, plan=plan, estado="pendiente"))
     db.commit()
-    m.flash(request, "Anuncio enviado. Quedará visible cuando el equipo de Pawibook lo apruebe"
-                     + (" y se confirme el pago." if tipo == "pagado" else "."))
+    m.flash(request, "Anuncio enviado. Es gratis: se publica cuando el equipo de Pawibook lo revise.")
     return ir(request, "/anuncios")
 
 

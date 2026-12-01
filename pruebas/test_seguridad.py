@@ -202,7 +202,7 @@ class PruebasSeguridad(unittest.TestCase):
 
     def test_anuncio_sin_aprobar_no_redirige_afuera(self):
         with SessionLocal() as db:
-            db.add(Anuncio(id=1, perfil_id=2, tipo="pagado", categoria="promocion", titulo="Oferta",
+            db.add(Anuncio(id=1, perfil_id=2, tipo="comercial", categoria="promocion", titulo="Oferta",
                            enlace="https://phishing.example/login", estado="pendiente"))
             db.commit()
         r = self.cliente.get("/anuncio/1/ir", follow_redirects=False)

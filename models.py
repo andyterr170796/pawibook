@@ -144,15 +144,18 @@ class Perfil(Base):
 
 
 class Seguimiento(Base):
-    __tablename__ = "seguimientos"
+    """La cuenta (el dueño) sigue a un perfil: una mascota o un negocio. El inicio, las historias, los cumpleaños
+    de amigos y los avisos de perdidos usan lo que sigue la cuenta, no la mascota activa. Antes era mascota→perfil
+    (tabla "seguimientos"); migrar_bd.migrar_seguimientos() lo pasó a esta tabla."""
+    __tablename__ = "seguimientos_cuenta"
     id = Column(Integer, primary_key=True)
-    seguidor_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
-    seguido_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
     creado = Column(DateTime, default=datetime.now)
-    __table_args__ = (UniqueConstraint("seguidor_id", "seguido_id"),)
+    __table_args__ = (UniqueConstraint("usuario_id", "perfil_id"),)
 
-    seguidor = relationship("Perfil", foreign_keys=[seguidor_id])
-    seguido = relationship("Perfil", foreign_keys=[seguido_id])
+    usuario = relationship("Usuario")
+    perfil = relationship("Perfil")
 
 
 class Publicacion(Base):
@@ -266,11 +269,12 @@ class Lugar(Base):
 
 
 class Anuncio(Base):
-    """Anuncio pagado (veterinarias, marcas, tiendas) o gratuito (adopción, caridad, campañas)."""
+    """Anuncio de un negocio (gratis por ahora): comercial (promociones, productos...) o solidario (adopción,
+    caridad, campañas). `plan` es la duración (catalogos.DURACIONES_ANUNCIO)."""
     __tablename__ = "anuncios"
     id = Column(Integer, primary_key=True)
     perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
-    tipo = Column(String(20), nullable=False)  # 'pagado' | 'gratuito'
+    tipo = Column(String(20), nullable=False)  # 'comercial' | 'solidario'
     categoria = Column(String(40), nullable=False)
     titulo = Column(String(120), nullable=False)
     texto = Column(Text, default="")

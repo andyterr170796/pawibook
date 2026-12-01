@@ -135,28 +135,21 @@ OPCIONES_ALERTA = [
 ]
 
 # Anuncios pagados: (etiqueta, días, precio en soles). Precios referenciales: edítalos aquí.
-PLANES_ANUNCIO = {
-    "semana": ("1 semana", 7, 29),
-    "mes": ("1 mes", 30, 89),
-    "trimestre": ("3 meses", 90, 219),
+# ---------------- Anuncios: por ahora son GRATIS para todos los negocios (Pawibook todavía no cobra).
+# Los comerciales salen como "Destacado" en el inicio; los solidarios, en "Campañas solidarias".
+TIPOS_ANUNCIO = {"comercial": "Destacado", "solidario": "Campaña solidaria"}
+CATEGORIAS_ANUNCIO = {  # clave -> (nombre, tipo)
+    "promocion": ("Promoción / descuento", "comercial"),
+    "producto": ("Producto", "comercial"),
+    "servicio": ("Servicio", "comercial"),
+    "evento": ("Evento", "comercial"),
+    "adopcion": ("Adopción", "solidario"),
+    "campana_vacunacion": ("Campaña de vacunación gratuita", "solidario"),
+    "campana_esterilizacion": ("Campaña de esterilización gratuita", "solidario"),
+    "donaciones": ("Donaciones / caridad", "solidario"),
 }
-
-CATEGORIAS_ANUNCIO_PAGADO = {
-    "producto": "Producto",
-    "servicio": "Servicio",
-    "promocion": "Promoción / descuento",
-    "evento": "Evento",
-}
-
-CATEGORIAS_ANUNCIO_GRATUITO = {
-    "adopcion": "Adopción",
-    "campana_vacunacion": "Campaña de vacunación gratuita",
-    "campana_esterilizacion": "Campaña de esterilización gratuita",
-    "donaciones": "Donaciones / caridad",
-}
-
-# Entidades que pueden publicar cualquier anuncio gratuito
-ENTIDADES_ANUNCIO_GRATIS = {"refugio", "centro_adopcion", "caridad"}
+# Cuánto dura un anuncio desde que se aprueba (Anuncio.plan guarda la clave): clave -> (texto, días)
+DURACIONES_ANUNCIO = {"semana": ("1 semana", 7), "mes": ("1 mes", 30), "trimestre": ("3 meses", 90)}
 
 # ---------------- Adopciones (las publican estas entidades desde Pawibook Negocios)
 ENTIDADES_ADOPCION = {"refugio", "centro_adopcion", "caridad"}
@@ -188,8 +181,6 @@ TIPOS_PRODUCTO = {
 }
 MAX_PRODUCTOS = 60  # por negocio
 # Cualquier entidad puede anunciar gratis estas campañas (deben ser gratuitas para el público)
-CAMPANAS_GRATIS_PARA_TODOS = {"campana_vacunacion", "campana_esterilizacion"}
-
 PAISES = [
     "Perú", "Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador",
     "El Salvador", "España", "Estados Unidos", "Guatemala", "Honduras", "México", "Nicaragua",

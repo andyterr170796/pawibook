@@ -38,6 +38,26 @@ RUTAS_RENOMBRADAS = [
 ]
 
 
+# Valores guardados que cambiaron de nombre: (tabla, columna, antes, ahora)
+VALORES_RENOMBRADOS = [
+    ("anuncios", "tipo", "pagado", "comercial"),  # los anuncios dejaron de cobrarse (todos gratis)
+    ("anuncios", "tipo", "gratuito", "solidario"),
+]
+
+
+def renombrar_valores() -> int:
+    """Pasa los valores guardados con nombres antiguos a los nuevos. Devuelve cuántas filas cambió."""
+    tablas = set(inspect(engine).get_table_names())
+    cambiados = 0
+    with engine.begin() as con:
+        for tabla, columna, antes, ahora in VALORES_RENOMBRADOS:  # constantes de este archivo
+            if tabla in tablas:
+                r = con.execute(text(f"UPDATE {tabla} SET {columna} = :ahora WHERE {columna} = :antes"),
+                                {"ahora": ahora, "antes": antes})
+                cambiados += r.rowcount or 0
+    return cambiados
+
+
 def pendientes() -> list:
     """Columnas que faltan en la base actual (las tablas que no existen las crea create_all)."""
     insp = inspect(engine)
@@ -71,6 +91,26 @@ def actualizar_enlaces() -> int:
     return cambiados
 
 
+def migrar_seguimientos() -> int:
+    """Seguir pasó de mascota→perfil (tabla "seguimientos") a cuenta→perfil ("seguimientos_cuenta"): copia una
+    vez lo que seguía cada mascota a la cuenta de su dueño (sin repetir y sin sus propios perfiles) y renombra la
+    tabla vieja a "seguimientos_antiguos" (queda como respaldo). Devuelve cuántos copió."""
+    tablas = set(inspect(engine).get_table_names())
+    if "seguimientos" not in tablas or "seguimientos_cuenta" not in tablas:
+        return 0
+    with engine.begin() as con:
+        r = con.execute(text(
+            "INSERT INTO seguimientos_cuenta (usuario_id, perfil_id, creado) "
+            "SELECT yo.usuario_id, s.seguido_id, MIN(s.creado) FROM seguimientos s "
+            "JOIN perfiles yo ON yo.id = s.seguidor_id JOIN perfiles otro ON otro.id = s.seguido_id "
+            "WHERE otro.usuario_id <> yo.usuario_id AND NOT EXISTS (SELECT 1 FROM seguimientos_cuenta c "
+            "WHERE c.usuario_id = yo.usuario_id AND c.perfil_id = s.seguido_id) "
+            "GROUP BY yo.usuario_id, s.seguido_id"))
+        copiados = r.rowcount or 0
+        con.execute(text("ALTER TABLE seguimientos RENAME TO seguimientos_antiguos"))
+    return copiados
+
+
 def migrar(silencioso: bool = False) -> bool:
     """Aplica lo pendiente. Devuelve True si cambió algo."""
     if ES_SQLITE and not os.path.exists(DB_PATH):
@@ -83,7 +123,11 @@ def migrar(silencioso: bool = False) -> bool:
         with engine.begin() as con:
             for tabla, columna, tipo in faltan:
                 con.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}"))
+    if ES_SQLITE and not ruta and "seguimientos" in inspect(engine).get_table_names():
+        ruta = respaldar()  # antes de pasar los seguimientos a las cuentas
     crear_tablas()
+    seguimientos = migrar_seguimientos()
+    valores = renombrar_valores()
     enlaces = actualizar_enlaces()
     if not silencioso:
         if ruta:
@@ -92,7 +136,11 @@ def migrar(silencioso: bool = False) -> bool:
             print(f"  [migración] Columnas agregadas: {', '.join(f'{t}.{c}' for t, c, _ in faltan)}")
         if enlaces:
             print(f"  [migración] Enlaces de notificaciones actualizados: {enlaces}")
-    return bool(faltan or enlaces)
+        if seguimientos:
+            print(f"  [migración] Seguimientos pasados a las cuentas de los dueños: {seguimientos}")
+        if valores:
+            print(f"  [migración] Valores renombrados: {valores}")
+    return bool(faltan or enlaces or seguimientos or valores)
 
 
 if __name__ == "__main__":

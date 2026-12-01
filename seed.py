@@ -301,9 +301,14 @@ def cargar_demo_si_vacio():
             "max": ["rocky", "buen-chico"], "simba": ["mishi"], "chispa": ["rocky", "toby"],
             "kiwi": ["mishi"],
         }
+        # Seguir es de la cuenta: lo que "sigue" cada mascota demo lo sigue la cuenta de su dueño
+        vistos = set()
         for a, lista in sigue.items():
             for b in lista:
-                db.add(Seguimiento(seguidor_id=P[a].id, seguido_id=P[b].id))
+                clave = (P[a].usuario_id, P[b].id)
+                if P[a].usuario_id != P[b].usuario_id and clave not in vistos:
+                    vistos.add(clave)
+                    db.add(Seguimiento(usuario_id=P[a].usuario_id, perfil_id=P[b].id))
 
         # ---------------- publicaciones
         posts = [
@@ -362,24 +367,24 @@ def cargar_demo_si_vacio():
 
         # ---------------- anuncios
         anuncios = [
-            ("croqueta-feliz", "pagado", "promocion", "20 % en alimento premium",
+            ("croqueta-feliz", "comercial", "promocion", "20 % en alimento premium",
              "Solo este mes en todas las marcas premium. Delivery gratis desde S/ 120.", "mes"),
-            ("clinica-bigotes", "pagado", "servicio", "Chequeo geriátrico para mascotas senior",
+            ("clinica-bigotes", "comercial", "servicio", "Chequeo geriátrico para mascotas senior",
              "Evaluación completa para perros y gatos mayores de 7 años.", "mes"),
-            ("nutripet", "pagado", "producto", "NutriPet Cachorros",
+            ("nutripet", "comercial", "producto", "NutriPet Cachorros",
              "Nutrición balanceada para las primeras etapas. Marca ficticia de demostración.", "semana"),
-            ("segunda-oportunidad", "gratuito", "adopcion", "Jornada de adopción este sábado",
+            ("segunda-oportunidad", "solidario", "adopcion", "Jornada de adopción este sábado",
              "Parque Kennedy, 10:00 a 16:00. Lleva tu DNI y muchas ganas de amar.", None),
-            ("patas-unidas", "gratuito", "campana_esterilizacion", "Esterilización gratuita",
+            ("patas-unidas", "solidario", "campana_esterilizacion", "Esterilización gratuita",
              "Campaña para perros y gatos. Cupos limitados, inscríbete con anticipación.", None),
-            ("patitas-sanas", "gratuito", "campana_vacunacion", "Vacunación antirrábica gratuita",
+            ("patitas-sanas", "solidario", "campana_vacunacion", "Vacunación antirrábica gratuita",
              "Domingo de 9:00 a 13:00 en nuestra sede de Miraflores.", None),
         ]
         for clave, tipo, categoria, titulo, texto, plan in anuncios:
             db.add(Anuncio(perfil_id=P[clave].id, tipo=tipo, categoria=categoria, titulo=titulo, texto=texto,
                            plan=plan, estado="activo", fecha_inicio=hoy - timedelta(days=2),
                            fecha_fin=hoy + timedelta(days=28), impresiones=0, clics=0))
-        db.add(Anuncio(perfil_id=P["cola-alegre"].id, tipo="pagado", categoria="servicio",
+        db.add(Anuncio(perfil_id=P["cola-alegre"].id, tipo="comercial", categoria="servicio",
                        titulo="Primer paseo gratis", texto="Prueba nuestros paseos grupales.", plan="semana",
                        estado="pendiente"))
 

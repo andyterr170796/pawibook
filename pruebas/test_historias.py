@@ -69,7 +69,7 @@ class Escenario(unittest.TestCase):
                        categoria="veterinaria"),
                 Perfil(id=4, usuario_id=4, tipo="mascota", handle="rex", nombre="Rex", especie="perro"),
             ])
-            db.add(Seguimiento(seguidor_id=2, seguido_id=1))
+            db.add(Seguimiento(usuario_id=2, perfil_id=1))  # la cuenta de Beto sigue a Luna
             db.add(Publicacion(id=1, perfil_id=3, texto="Campaña de vacunación"))
             db.add_all([Comentario(id=1, publicacion_id=1, perfil_id=1, texto="¡Ahí estaremos!"),
                         Comentario(id=2, publicacion_id=1, perfil_id=3, texto="¡Los esperamos!")])
@@ -276,7 +276,7 @@ class PruebasHistorias(Escenario):
         with SessionLocal() as db:
             h = db.query(Historia).one()
             self.assertEqual(h.perfil_id, 3)
-            db.add(Seguimiento(seguidor_id=2, seguido_id=3))
+            db.add(Seguimiento(usuario_id=2, perfil_id=3))
             db.commit()
         toby = self.entrar("beto@gmail.com")
         self.assertIn('data-ver-historias="3"', toby.get("/").text)
