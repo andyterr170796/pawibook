@@ -75,6 +75,29 @@
       </tbody>
     </table>
   </div>
+  {% if lugares_osm %}
+  {% set ocultos = lugares_osm|selectattr('oculto')|list|length %}
+  <details class="card-pad lugares-osm" id="lugares-osm">
+    <summary><b>Locales de OpenStreetMap ({{ lugares_osm|length }}{% if ocultos %}, {{ ocultos }} oculto{{ '' if ocultos == 1 else 's' }}{% endif %})</b> <span class="tenue">· veterinarias, pet shops y más de Lima, cargados de <code>osm/lugares_lima.json</code>. Oculta los que hayan cerrado.</span></summary>
+    <div class="tabla-contenedor">
+      <table class="tabla">
+        <thead><tr><th>Local</th><th>Tipo</th><th>Distrito</th><th></th></tr></thead>
+        <tbody>
+        {% for l in lugares_osm %}
+        <tr {% if l.oculto %}class="fila-oculta"{% endif %}>
+          <td><b>{{ l.nombre }}</b>{% if l.direccion %}<div class="tenue">{{ l.direccion }}</div>{% endif %}</td>
+          <td>{{ cat.TIPOS_LUGAR.get(l.tipo, ('Otro', '📍'))[1] }} {{ cat.TIPOS_LUGAR.get(l.tipo, ('Otro', '📍'))[0] }}</td>
+          <td>{{ l.distrito or '' }}</td>
+          <td><form method="post" action="/admin/lugar/{{ l.id }}/eliminar">
+            <button class="btn btn-chico {{ 'btn-primario' if l.oculto else 'btn-secundario' }}">{{ 'Mostrar' if l.oculto else 'Ocultar' }}</button>
+          </form></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% endif %}
   <form class="seccion-form" method="post" action="/admin/lugar">
     <h2>Agregar lugar</h2>
     <div class="rejilla-3">

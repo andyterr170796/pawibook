@@ -93,10 +93,16 @@ CATEGORIA_A_CAPA = {
     "otro": "servicios",
 }
 
+# Lugares sin perfil: (etiqueta, emoji, capa del mapa). Los de OpenStreetMap usan también grooming,
+# refugio, hospedaje y parque_canino (ver lugares_osm.ETIQUETAS).
 TIPOS_LUGAR = {
     "parque": ("Parque", "🌳", "parques"),
+    "parque_canino": ("Parque para perros", "🐕", "parques"),
     "veterinaria": ("Veterinaria", "🩺", "veterinarias"),
-    "tienda": ("Tienda", "🛍️", "tiendas"),
+    "tienda": ("Tienda de mascotas (pet shop)", "🛍️", "tiendas"),
+    "grooming": ("Peluquería / grooming", "✂️", "servicios"),
+    "refugio": ("Refugio de animales", "🏡", "adopcion"),
+    "hospedaje": ("Hospedaje de mascotas", "🏨", "servicios"),
     "restaurante": ("Restaurante / café pet friendly", "🍽️", "petfriendly"),
     "otro": ("Otro", "📍", "servicios"),
 }

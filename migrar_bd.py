@@ -24,6 +24,12 @@ from models import DB_PATH, ES_SQLITE, crear_tablas, engine  # noqa: E402
 # (tabla, columna, tipo SQL) agregadas después de la primera versión de la base
 COLUMNAS_NUEVAS = [
     ("usuarios", "version_sesion", "INTEGER NOT NULL DEFAULT 0"),  # cerrar sesiones al cambiar la contraseña
+    # locales de OpenStreetMap en el mapa (lugares_osm.py)
+    ("lugares", "osm_id", "VARCHAR(40)"),
+    ("lugares", "telefono", "VARCHAR(60)"),
+    ("lugares", "web", "VARCHAR(250)"),
+    ("lugares", "horario", "VARCHAR(250)"),
+    ("lugares", "oculto", "BOOLEAN NOT NULL DEFAULT FALSE"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.

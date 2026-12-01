@@ -2097,10 +2097,13 @@ def api_mapa(request: Request):
                    + (" · " + e.direccion if e.direccion else ""), "horario": e.horario or "",
             "lat": e.lat, "lng": e.lng, "url": f"/p/{e.handle}", "emoji": emoji, "verificada": bool(e.verificada),
         })
-    for l in db.query(Lugar).all():
+    for l in db.query(Lugar).filter(Lugar.oculto.is_(False)).all():
         etiqueta, emoji, capa = cat.TIPOS_LUGAR.get(l.tipo, ("Otro", "📍", "servicios"))
-        marcadores.append({"capa": capa, "nombre": l.nombre, "sub": etiqueta + (" · " + l.distrito if l.distrito else ""),
-                           "horario": l.descripcion or "", "lat": l.lat, "lng": l.lng, "url": None, "emoji": emoji})
+        marcadores.append({"capa": capa, "nombre": l.nombre,
+                           "sub": " · ".join(x for x in (etiqueta, l.direccion, l.distrito) if x),
+                           "horario": l.horario or l.descripcion or "", "telefono": l.telefono or "",
+                           "web": url_segura(l.web) or "", "osm": bool(l.osm_id),
+                           "lat": l.lat, "lng": l.lng, "url": None, "emoji": emoji})
     seguidos = ids_seguidos(db, p.id)
     mios = {x.id for x in u.perfiles}
     mascotas = db.query(Perfil).filter(Perfil.tipo == "mascota", Perfil.lat.isnot(None), Perfil.lng.isnot(None),
@@ -2129,7 +2132,8 @@ def api_mapa(request: Request):
             "emoji": sello[1], "foto": r.foto_mostrar, "boton": "Ver aviso", "sin_ruta": True,
         })
     centro = [p.lat, p.lng] if p.lat is not None else list(cat.CENTRO_MAPA)
-    return {"centro": centro, "marcadores": marcadores, "capas": cat.CAPAS_MAPA}
+    return {"centro": centro, "marcadores": marcadores, "capas": cat.CAPAS_MAPA,
+            "registrar_negocio": portales.enlace_ir(request, "negocios", "/")}
 
 
 # =================================================================== anuncios
@@ -2171,7 +2175,7 @@ def pet_friendly(request: Request, q: str = "", distrito: str = "", amenidad: Li
                       "horario": e.horario, "descripcion": e.descripcion, "lat": e.lat, "lng": e.lng,
                       "verificada": bool(e.verificada),
                       "amenidades": [a for a in e.lista_tags if a in cat.AMENIDADES_PET_FRIENDLY]})
-    for l in db.query(Lugar).filter(Lugar.tipo == "restaurante").all():
+    for l in db.query(Lugar).filter(Lugar.tipo == "restaurante", Lugar.oculto.is_(False)).all():
         items.append({"perfil": None, "nombre": l.nombre, "distrito": l.distrito, "direccion": l.direccion,
                       "horario": "", "descripcion": l.descripcion, "lat": l.lat, "lng": l.lng,
                       "verificada": False, "amenidades": []})
@@ -2545,8 +2549,11 @@ def admin(request: Request):
         "avisos_perdidos": db.query(func.count(ReportePerdido.id)).filter(ReportePerdido.estado == "activo").scalar(),
     }
     entidades = db.query(Perfil).filter(Perfil.tipo == "entidad").order_by(Perfil.verificada, Perfil.nombre).all()
-    lugares = db.query(Lugar).order_by(Lugar.tipo, Lugar.nombre).all()
-    return render(request, db, "admin.html", u, p, anuncios=anuncios, stats=stats, entidades=entidades, lugares=lugares)
+    lugares = db.query(Lugar).filter(Lugar.osm_id.is_(None)).order_by(Lugar.tipo, Lugar.nombre).all()
+    lugares_osm = db.query(Lugar).filter(Lugar.osm_id.isnot(None)).order_by(
+        Lugar.oculto.desc(), Lugar.distrito, Lugar.nombre).all()
+    return render(request, db, "admin.html", u, p, anuncios=anuncios, stats=stats, entidades=entidades, lugares=lugares,
+                  lugares_osm=lugares_osm)
 
 
 @app.post("/admin/anuncio/{aid}/{accion}")
@@ -2610,6 +2617,13 @@ def admin_lugar_eliminar(request: Request, lid: int):
     db = obtener_db(request)
     u = requiere_admin(request, db)
     l = db.get(Lugar, lid)
+    if l and l.osm_id:  # viene de OpenStreetMap: se oculta (borrado volvería en la próxima carga)
+        l.oculto = not l.oculto
+        db.commit()
+        seguridad.registrar("admin_lugar_oculto" if l.oculto else "admin_lugar_visible", request, usuario=u.id,
+                            lugar=lid)
+        flash(request, f"{l.nombre} {'ya no se muestra' if l.oculto else 'vuelve a mostrarse'} en el mapa.")
+        return RedirectResponse("/admin#lugares-osm", 303)
     if l:
         db.delete(l)
         db.commit()
@@ -2675,6 +2689,12 @@ def inicializar():
     if os.getenv("PAWIBOOK_DEMO", "1") != "0":
         seed.cargar_demo_si_vacio()
         seed.complementar_demo()
+    import lugares_osm
+    with SessionLocal() as db:
+        cuenta = lugares_osm.cargar(db)  # locales reales de Lima (OpenStreetMap) para el mapa
+    if any(cuenta.values()):
+        print(f"  Locales de OpenStreetMap: {cuenta['agregados']} nuevos, {cuenta['cambiados']} actualizados, "
+              f"{cuenta['quitados']} quitados.")
 
 
 # Rutas del portal Negocios (negocios.py). Van al final: usan las funciones de este módulo.

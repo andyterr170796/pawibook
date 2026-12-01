@@ -247,17 +247,22 @@ class Evento(Base):
 
 
 class Lugar(Base):
-    """Lugares del mapa que no son perfiles (parques, etc.)."""
+    """Lugares del mapa que no son perfiles: los que agrega el admin y los locales de OpenStreetMap (lugares_osm.py)."""
     __tablename__ = "lugares"
     id = Column(Integer, primary_key=True)
     nombre = Column(String(150), nullable=False)
-    tipo = Column(String(30), nullable=False)  # 'parque' | 'veterinaria' | 'tienda' | 'otro'
+    tipo = Column(String(30), nullable=False)  # clave de catalogos.TIPOS_LUGAR
     direccion = Column(String(250))
     distrito = Column(String(120))
     descripcion = Column(Text)
     lat = Column(Float, nullable=False)
     lng = Column(Float, nullable=False)
     creado = Column(DateTime, default=datetime.now)
+    osm_id = Column(String(40), index=True)  # "node/123": vino de OpenStreetMap (lo actualiza lugares_osm.cargar)
+    telefono = Column(String(60))
+    web = Column(String(250))
+    horario = Column(String(250))
+    oculto = Column(Boolean, default=False, nullable=False)  # el admin lo quitó del mapa (p. ej. cerró)
 
 
 class Anuncio(Base):

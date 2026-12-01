@@ -88,7 +88,8 @@ HERRAMIENTAS = [
                     "type": ["string", "null"],
                     "description": (
                         "entidad: refugio, centro_adopcion, veterinaria, tienda, entrenamiento, paseador, grooming, "
-                        "marca, caridad, restaurante, otro. lugar: parque, veterinaria, tienda, restaurante, otro. "
+                        "marca, caridad, restaurante, otro. lugar (locales sin perfil, muchos de OpenStreetMap): parque, "
+                        "parque_canino, veterinaria, tienda, grooming, refugio, hospedaje, restaurante, otro. "
                         "mascota, perdido y adopcion: especie (perro, gato, conejo, ave, hamster, cuy, tortuga, pez, "
                         "huron, otro). producto: producto o servicio. null = todas."
                     ),
@@ -195,7 +196,7 @@ def _buscar(args: dict) -> dict:
                 })
             return {"total": len(resultados), "resultados": resultados[:15]}
         if tipo == "lugar":
-            q = db.query(Lugar)
+            q = db.query(Lugar).filter(Lugar.oculto.is_(False))
             if categoria:
                 q = q.filter(Lugar.tipo == categoria)
             for l in q.all():
@@ -207,7 +208,7 @@ def _buscar(args: dict) -> dict:
                 resultados.append({
                     "nombre": l.nombre, "tipo": cat.TIPOS_LUGAR.get(l.tipo, ("Otro",))[0],
                     "direccion": l.direccion, "distrito": l.distrito, "descripcion": (l.descripcion or "")[:200],
-                    "enlace": "/mapa",
+                    "telefono": l.telefono, "horario": l.horario, "enlace": "/mapa",
                 })
         else:
             q = db.query(Perfil).filter(Perfil.tipo == ("entidad" if tipo == "entidad" else "mascota"))

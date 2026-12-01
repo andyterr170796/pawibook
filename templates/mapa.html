@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block titulo %}Mapa{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
-{% block head %}<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
   <div><h1>Mapa pet friendly</h1><p>Veterinarias, tiendas, parques, restaurantes pet friendly, mascotas perdidas y amigos cerca de {{ perfil.nombre }}.</p></div>
@@ -16,6 +17,7 @@
   {% endfor %}
 </div>
 <div id="mapa" class="mapa-pagina card" aria-label="Mapa"></div>
+<p class="tenue mt chico">Veterinarias, pet shops y parques sin perfil en Pawibook: datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a> (ODbL).</p>
 {% if perfil.lat is none %}
 <p class="tenue mt">Consejo: agrega la ubicación de {{ perfil.nombre }} en <a href="/perfil/{{ perfil.id }}/editar">su perfil</a> para centrar el mapa en tu zona y ver amigos cerca.</p>
 {% endif %}
@@ -23,20 +25,31 @@
 
 {% block scripts %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <script>
   (async function () {
     if (!window.L) return;
     const mapa = L.map("mapa").setView({{ cat.CENTRO_MAPA|list|tojson }}, 13);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>",
+      maxZoom: 19, attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>colaboradores de OpenStreetMap</a>",
     }).addTo(mapa);
 
     const r = await fetch("/api/mapa");
     if (!r.ok) return;
     const datos = await r.json();
     mapa.setView(datos.centro, 13);
-    const grupos = {};
-    Object.keys(datos.capas).forEach((k) => { grupos[k] = L.layerGroup().addTo(mapa); });
+    // Con cientos de locales los marcadores se agrupan en círculos con el número (se separan al acercarse).
+    // Si la librería de grupos no cargó, cada capa es un grupo simple como antes.
+    const agrupar = typeof L.markerClusterGroup === "function";
+    const racimo = agrupar ? L.markerClusterGroup({
+      showCoverageOnHover: false, maxClusterRadius: 48, disableClusteringAtZoom: 16, spiderfyOnMaxZoom: true,
+      iconCreateFunction: (c) => {
+        const n = c.getChildCount();
+        return L.divIcon({ html: `<div class="racimo-mapa">${n}</div>`, className: "", iconSize: [42, 42] });
+      },
+    }).addTo(mapa) : null;
+    const grupos = {}, porCapa = {};
+    Object.keys(datos.capas).forEach((k) => { porCapa[k] = []; if (!agrupar) grupos[k] = L.layerGroup().addTo(mapa); });
 
     function el(tag, clase, texto) { const n = document.createElement(tag); if (clase) n.className = clase; if (texto) n.textContent = texto; return n; }
 
@@ -52,7 +65,17 @@
       const pop = el("div", "popup");
       pop.appendChild(el("b", "", mk.nombre + (mk.verificada ? " ✓" : "")));
       pop.appendChild(el("small", "", mk.sub));
-      if (mk.horario) pop.appendChild(el("div", "tenue", mk.horario));
+      if (mk.horario) pop.appendChild(el("div", "tenue", "🕒 " + mk.horario));
+      if (mk.telefono) {
+        const tel = el("a", "popup-dato", "📞 " + mk.telefono);
+        tel.href = "tel:" + mk.telefono.replace(/[^\d+]/g, "");
+        pop.appendChild(tel);
+      }
+      if (mk.web && /^https?:\/\//i.test(mk.web)) {
+        const web = el("a", "popup-dato", "🌐 Sitio web");
+        web.href = mk.web; web.target = "_blank"; web.rel = "noopener nofollow";
+        pop.appendChild(web);
+      }
       const acciones = el("div", "fila");
       acciones.style.marginTop = "8px";
       if (mk.url) { const a = el("a", "btn btn-primario btn-chico", mk.boton || "Ver perfil"); a.href = mk.url; a.style.color = "#fff"; acciones.appendChild(a); }
@@ -63,14 +86,29 @@
         acciones.appendChild(ir);
       }
       pop.appendChild(acciones);
-      L.marker([mk.lat, mk.lng], { icon: icono, title: mk.nombre }).bindPopup(pop).addTo(grupos[mk.capa] || mapa);
+      if (mk.osm) {  // locales sin perfil tomados de OpenStreetMap
+        const nota = el("div", "popup-fuente", "Datos de OpenStreetMap. ¿Es tu local? ");
+        const reg = el("a", "", "Regístralo gratis");
+        reg.href = datos.registrar_negocio || "/ir/business";
+        nota.appendChild(reg);
+        pop.appendChild(nota);
+      }
+      const marcador = L.marker([mk.lat, mk.lng], { icon: icono, title: mk.nombre }).bindPopup(pop);
+      if (agrupar && porCapa[mk.capa]) porCapa[mk.capa].push(marcador);
+      else marcador.addTo(grupos[mk.capa] || mapa);
     });
+    if (agrupar) racimo.addLayers([].concat(...Object.values(porCapa)));
 
     const conteo = {};
     datos.marcadores.forEach((mk) => { conteo[mk.capa] = (conteo[mk.capa] || 0) + 1; });
     document.querySelectorAll("[data-n]").forEach((n) => { n.textContent = conteo[n.dataset.n] || 0; });
 
     const aplicarCapa = (chk) => {
+      if (agrupar) {
+        const lista = porCapa[chk.value] || [];
+        if (chk.checked) racimo.addLayers(lista); else racimo.removeLayers(lista);
+        return;
+      }
       const g = grupos[chk.value];
       if (!g) return;
       if (chk.checked) g.addTo(mapa); else mapa.removeLayer(g);
