@@ -19,7 +19,7 @@
 {%- endmacro %}
 
 {% macro verificado(pf, tam=16) -%}
-{% if pf.verificada %}<span class="verificado" title="Entidad verificada por Pawibook" aria-label="Verificada">{{ icono('check', tam) }}</span>{% endif %}
+{% if pf.verificada %}<span class="verificado" title="Verificado por Pawibook con su RUC" aria-label="Verificado">{{ icono('check', tam) }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro boton_seguir(pf, siguiendo, chico=False) -%}

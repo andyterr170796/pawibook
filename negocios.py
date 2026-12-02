@@ -15,13 +15,15 @@ from sqlalchemy.orm import selectinload
 
 import catalogos as cat
 import correos
+import seguridad
 from models import (
     Anuncio, Comentario, Historia, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion,
     Seguimiento, SolicitudAdopcion, Usuario, VistaHistoria,
 )
 from portales import rn
 from utilidades import (
-    a_int, borrar_archivo, guardar_imagen, limpiar_precio, moneda_valida, nacimiento_desde_edad, url_segura,
+    a_int, borrar_archivo, guardar_imagen, limpiar_precio, moneda_valida, nacimiento_desde_edad, normalizar,
+    ruc_valido, url_segura,
 )
 
 router = APIRouter(prefix="/business")
@@ -218,15 +220,44 @@ async def editar_negocio(request: Request, pid: int):
     u = m.requiere_usuario(request, db)
     pf = negocio_propio(u, pid)
     form = await request.form()
+    nombre_antes = pf.nombre
     error = await m.aplicar_formulario_perfil(db, pf, form, nuevo=False)
     if error:
         db.rollback()
         datos = m.datos_desde_form(form, "entidad")
         datos.update({"id": pf.id, "foto": pf.foto, "portada": pf.portada})
         return _formulario(request, db, u, pf, datos, False, error)
+    revisar = pf.verificada and normalizar(pf.nombre) != normalizar(nombre_antes)
+    if revisar:  # el ✓ se dio a un nombre: con otro nombre se revisa de nuevo con el mismo RUC
+        pf.verificada, pf.verificacion, pf.verificacion_fecha, pf.verificacion_nota = False, "pendiente", datetime.now(), None
     db.commit()
-    m.flash(request, "Perfil del negocio actualizado.")
+    if revisar:
+        seguridad.registrar("verificacion_solicitada", request, usuario=u.id, perfil=pf.id, motivo="cambio_nombre")
+        m.flash(request, "Perfil actualizado. Como cambiaste el nombre, revisaremos de nuevo tu verificación con tu RUC.")
+    else:
+        m.flash(request, "Perfil del negocio actualizado.")
     return ir(request, "/")
+
+
+@router.post("/verificacion")
+async def solicitar_verificacion(request: Request):
+    """El negocio envía su RUC; un admin lo revisa en la SUNAT y le da el ✓ (main.admin_verificacion)."""
+    db = m.obtener_db(request)
+    u, n = requiere_negocio(request, db)
+    form = await request.form()
+    ruc = ruc_valido(form.get("ruc"))
+    if not ruc:
+        m.flash(request, "Ese RUC no es válido: revisa que tenga los 11 dígitos de tu ficha RUC.", "error")
+        return ir(request, "/#verificacion")
+    if n.verificada and ruc == n.ruc:
+        m.flash(request, "Tu negocio ya está verificado con ese RUC.")
+        return ir(request, "/")
+    n.ruc = ruc
+    n.verificada, n.verificacion, n.verificacion_fecha, n.verificacion_nota = False, "pendiente", datetime.now(), None
+    db.commit()
+    seguridad.registrar("verificacion_solicitada", request, usuario=u.id, perfil=n.id)
+    m.flash(request, "¡Listo! Revisaremos tu RUC en la SUNAT y te avisaremos aquí.")
+    return ir(request, "/#verificacion")
 
 
 @router.post("/perfil/{pid}/eliminar")

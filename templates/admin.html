@@ -16,7 +16,7 @@
 </div>
 
 <section class="card mb" id="anuncios">
-  <div class="card-pad" style="padding-bottom:0"><div class="card-titulo"><h3>{{ icono('megafono', 18) }} Anuncios</h3>{% if pendientes_admin %}<span class="estado estado-pendiente">{{ pendientes_admin }} pendiente(s)</span>{% endif %}</div></div>
+  <div class="card-pad" style="padding-bottom:0"><div class="card-titulo"><h3>{{ icono('megafono', 18) }} Anuncios</h3>{% if anuncios_pendientes %}<span class="estado estado-pendiente">{{ anuncios_pendientes }} pendiente(s)</span>{% endif %}</div></div>
   <div class="tabla-contenedor">
     <table class="tabla">
       <thead><tr><th>Anuncio</th><th>Anunciante</th><th>Tipo</th><th>Estado</th><th>Vistas / clics</th><th></th></tr></thead>
@@ -46,12 +46,41 @@
 </section>
 
 <section class="card card-pad mb" id="entidades">
-  <div class="card-titulo"><h3>{{ icono('escudo', 18) }} Entidades</h3><span class="tenue">La verificación muestra una insignia ✓ en el perfil.</span></div>
+  <div class="card-titulo"><h3>{{ icono('escudo', 18) }} Entidades y verificación</h3>{% if verificaciones %}<span class="estado estado-pendiente">{{ verificaciones }} por revisar</span>{% endif %}</div>
+  <p class="tenue verif-guia">La verificación es con RUC. Pega el RUC en la <a href="{{ consulta_ruc }}" target="_blank" rel="noopener noreferrer">Consulta RUC de la SUNAT</a> y revisa que esté <b>ACTIVO</b> y <b>HABIDO</b>, y que la razón social, el nombre comercial o la dirección coincidan con el perfil. Si dudas, llama al teléfono del local. El ✓ no cambia permisos: da confianza y prioridad en búsquedas.</p>
   {% for e in entidades %}
-  <div class="perfil-fila">
+  <div class="perfil-fila verif-fila">
     <a href="/p/{{ e.handle }}">{{ avatar(e, 40) }}</a>
-    <div class="info"><a href="/p/{{ e.handle }}">{{ e.nombre }} {{ m.verificado(e, 14) }}</a><span>{{ m.subtitulo(e) }}{% if e.telefono %} · {{ e.telefono }}{% endif %}</span></div>
-    <form method="post" action="/admin/perfil/{{ e.id }}/verificar"><button class="btn btn-chico {% if e.verificada %}btn-secundario{% else %}btn-suave{% endif %}">{% if e.verificada %}Quitar verificación{% else %}Verificar{% endif %}</button></form>
+    <div class="info">
+      <a href="/p/{{ e.handle }}">{{ e.nombre }} {{ m.verificado(e, 14) }}</a>
+      <span>{{ m.subtitulo(e) }}{% if e.direccion %} · {{ e.direccion }}{% endif %}{% if e.telefono %} · {{ e.telefono }}{% endif %}</span>
+      <span class="verif-datos">
+        {% if e.ruc %}RUC <code class="ruc">{{ e.ruc }}</code>{% else %}<span class="chip">Sin RUC</span>{% endif %}
+        {% if e.verificacion == 'pendiente' %}<span class="estado estado-pendiente verif-estado">Por revisar · {{ e.verificacion_fecha|hace }}</span>
+        {% elif e.verificacion == 'rechazada' %}<span class="estado estado-rechazado verif-estado">Rechazada</span> <span class="tenue">{{ e.verificacion_nota }}</span>
+        {% elif e.verificada and not e.ruc %}<span class="chip chip-arena">Verificada antes del RUC</span>{% endif %}
+        {% if e.ruc and por_ruc[e.ruc]|length > 1 %}<span class="chip chip-arena">Mismo RUC: {{ por_ruc[e.ruc]|reject('equalto', e.nombre)|join(', ') }}</span>{% endif %}
+      </span>
+    </div>
+    <div class="verif-acciones">
+      {% if e.verificada %}
+      <form method="post" action="/admin/perfil/{{ e.id }}/verificacion/quitar" data-confirmar="¿Quitar el ✓ a {{ e.nombre }}?"><button class="btn btn-chico btn-secundario">Quitar verificación</button></form>
+      {% elif e.ruc %}
+      <form method="post" action="/admin/perfil/{{ e.id }}/verificacion/aprobar"><button class="btn btn-chico btn-primario">Verificar</button></form>
+      {% if e.verificacion == 'pendiente' %}
+      <details class="verif-rechazo">
+        <summary class="btn btn-chico btn-fantasma">Rechazar</summary>
+        <form method="post" action="/admin/perfil/{{ e.id }}/verificacion/rechazar">
+          <label class="sr" for="nota-{{ e.id }}">Motivo</label>
+          <input id="nota-{{ e.id }}" name="nota" maxlength="300" placeholder="Motivo (lo verá el negocio)" value="El RUC no está activo o no coincide con el negocio.">
+          <button class="btn btn-chico btn-peligro">Rechazar y avisar</button>
+        </form>
+      </details>
+      {% endif %}
+      {% else %}
+      <span class="tenue verif-espera">Espera su RUC</span>
+      {% endif %}
+    </div>
   </div>
   {% else %}
   <p class="tenue">Aún no hay entidades.</p>

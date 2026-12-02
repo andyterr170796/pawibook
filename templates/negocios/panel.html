@@ -3,12 +3,41 @@
 {% macro enlace_aviso(enlace) -%}
 {%- if not enlace -%}#{%- elif enlace.startswith('/business') -%}{{ rp(enlace[9:] or '/') }}{%- else -%}{{ ir('personas', enlace) }}{%- endif -%}
 {%- endmacro %}
+{% macro form_ruc(boton) -%}
+<form class="verif-form" method="post" action="{{ rp('/verificacion') }}">
+  <div class="campo">
+    <label for="ruc">RUC del negocio</label>
+    <input id="ruc" name="ruc" type="text" inputmode="numeric" autocomplete="off" required maxlength="13"
+           pattern="[0-9 .\-]{11,13}" placeholder="11 dígitos, ej. 20123456789" value="{{ negocio.ruc or '' }}">
+  </div>
+  <button class="btn btn-primario" type="submit">{{ boton }}</button>
+</form>
+{%- endmacro %}
+{% macro tarjeta_verificacion() -%}
+<section class="card card-pad verificacion{% if negocio.verificada %} hecha{% endif %}" id="verificacion">
+  {% if negocio.verificada %}
+  <div class="card-titulo"><h3>{{ m.verificado(negocio, 18) }} Negocio verificado</h3></div>
+  <p class="suave">{% if negocio.ruc %}Verificado con el RUC <b>{{ negocio.ruc }}</b>. {% endif %}Las familias ven el ✓ junto a tu nombre. Si cambias el nombre del negocio o el RUC, lo revisaremos de nuevo.</p>
+  <details class="verif-cambiar"><summary>¿Cambió tu RUC?</summary>{{ form_ruc('Enviar el nuevo RUC') }}</details>
+  {% else %}
+  <div class="card-titulo"><h3>{{ icono('escudo', 18) }} Verifica tu negocio</h3>{% if negocio.verificacion == 'pendiente' %}<span class="estado estado-pendiente verif-estado">En revisión</span>{% endif %}</div>
+  {% if negocio.verificacion == 'pendiente' %}
+  <p>Recibimos tu RUC <b>{{ negocio.ruc }}</b> {{ negocio.verificacion_fecha|hace }}. Lo estamos revisando en la SUNAT y te avisaremos aquí.</p>
+  <details class="verif-cambiar"><summary>¿Te equivocaste de RUC?</summary>{{ form_ruc('Corregir RUC') }}</details>
+  {% else %}
+  {% if negocio.verificacion == 'rechazada' %}<div class="alerta alerta-error">No pudimos verificarlo: {{ negocio.verificacion_nota }}</div>{% endif %}
+  <p class="suave">Con el ✓ las familias saben que tu negocio es real y apareces primero en las búsquedas. Revisamos tu RUC en la SUNAT: que esté activo y que coincida con el nombre o la dirección de tu perfil. <b>Tu RUC no se muestra a las familias.</b></p>
+  {{ form_ruc('Enviar para verificar' if negocio.verificacion != 'rechazada' else 'Enviar de nuevo') }}
+  {% endif %}
+  {% endif %}
+</section>
+{%- endmacro %}
 {% block contenido %}
 {% set hechos = pendientes|selectattr(0)|list|length %}
 <div class="encabezado-pagina">
   <div>
     <h1>{{ negocio.nombre }}{{ m.verificado(negocio, 20) }}</h1>
-    <p>{{ m.subtitulo(negocio) }}{% if not negocio.verificada %} · <span class="chip chip-arena">Verificación pendiente</span>{% endif %}</p>
+    <p>{{ m.subtitulo(negocio) }}{% if negocio.verificacion == 'pendiente' %} · <a class="chip chip-arena" href="#verificacion">Verificación en revisión</a>{% elif not negocio.verificada %} · <a class="chip chip-arena" href="#verificacion">Sin verificar</a>{% endif %}</p>
   </div>
   <div class="fila envolver" style="gap:8px">
     <a class="btn btn-primario" href="{{ rp('/publicaciones') }}">{{ icono('mas', 18) }} Publicar</a>
@@ -47,6 +76,8 @@
     </section>
     {% endif %}
 
+    {% if not negocio.verificada %}{{ tarjeta_verificacion() }}{% endif %}
+
     <section class="card card-pad">
       <div class="card-titulo"><h3>{{ icono('comentario', 18) }} Comentarios recientes</h3><a href="{{ rp('/publicaciones') }}">Responder</a></div>
       {% for c in comentarios %}
@@ -65,7 +96,7 @@
       <div class="card-pad" style="padding-bottom:6px"><div class="card-titulo"><h3>{{ icono('campana', 18) }} Actividad</h3></div></div>
       {% for n in avisos %}
       <a class="notif {% if n.id in nuevas %}nueva{% endif %}" href="{{ enlace_aviso(n.enlace) }}">
-        {% if n.actor %}{{ avatar(n.actor, 40) }}{% else %}<span class="icono-tipo">{% if n.tipo == 'anuncio' %}📣{% else %}🐾{% endif %}</span>{% endif %}
+        {% if n.actor %}{{ avatar(n.actor, 40) }}{% else %}<span class="icono-tipo">{% if n.tipo == 'anuncio' %}📣{% elif n.tipo == 'verificacion' %}🛡️{% else %}🐾{% endif %}</span>{% endif %}
         <span class="texto"><span>{{ n.texto }}</span><span class="tenue" style="display:block">{{ n.creado|hace }}</span></span>
       </a>
       {% else %}
@@ -85,6 +116,8 @@
       <a class="btn btn-secundario btn-chico" href="{{ rp('/anuncios') }}">Crear un anuncio</a>
       {% endfor %}
     </section>
+
+    {% if negocio.verificada %}{{ tarjeta_verificacion() }}{% endif %}
   </div>
 </div>
 {% endblock %}

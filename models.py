@@ -129,6 +129,12 @@ class Perfil(Base):
     email_contacto = Column(String(200))
     web = Column(String(250))
     verificada = Column(Boolean, default=False)
+    # Verificación con el RUC (SUNAT): el negocio lo envía desde su panel y un admin lo revisa. El RUC no se
+    # muestra a las familias (el RUC 10 lleva el DNI del dueño). verificacion: 'pendiente' | 'rechazada' | None
+    ruc = Column(String(11))
+    verificacion = Column(String(12))
+    verificacion_fecha = Column(DateTime)
+    verificacion_nota = Column(String(300))
 
     usuario = relationship("Usuario", back_populates="perfiles")
     publicaciones = relationship("Publicacion", back_populates="autor", cascade="all, delete-orphan")

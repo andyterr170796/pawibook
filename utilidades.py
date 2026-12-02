@@ -128,6 +128,20 @@ def limpiar_tags(texto: str, maximo: int = 15) -> str:
     return ",".join(tags[:maximo])
 
 
+# ------------------------------------------------------------ RUC (Perú)
+_PESOS_RUC = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)
+
+
+def ruc_valido(texto):
+    """El RUC limpio (11 dígitos) si tiene un prefijo de la SUNAT (10 persona natural, 20 empresa; 15, 16, 17)
+    y su dígito verificador cuadra (módulo 11); si no, None. No dice si está activo: eso se revisa en la SUNAT."""
+    ruc = re.sub(r"[\s.\-]", "", str(texto or ""))
+    if not re.fullmatch(r"(?:10|15|16|17|20)\d{9}", ruc):
+        return None
+    suma = sum(int(d) * p for d, p in zip(ruc, _PESOS_RUC))
+    return ruc if (11 - suma % 11) % 10 == int(ruc[10]) else None
+
+
 # ------------------------------------------------------------ precios del catálogo
 _CON_SIMBOLO = re.compile(r"S/|\$|€|\bBs\b", re.IGNORECASE)  # el texto ya trae su moneda
 _MONTO = re.compile(r"\d[\d.,']*")

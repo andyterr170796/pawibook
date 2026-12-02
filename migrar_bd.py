@@ -36,6 +36,11 @@ COLUMNAS_NUEVAS = [
     ("perfiles", "mensaje_memoria", "VARCHAR(300)"),
     # moneda del precio en el catálogo (antes el símbolo iba escrito dentro del precio)
     ("productos", "moneda", "VARCHAR(3) NOT NULL DEFAULT 'PEN'"),
+    # verificación de negocios con su RUC (solo la ven el negocio y el admin)
+    ("perfiles", "ruc", "VARCHAR(11)"),
+    ("perfiles", "verificacion", "VARCHAR(12)"),
+    ("perfiles", "verificacion_fecha", "TIMESTAMP"),
+    ("perfiles", "verificacion_nota", "VARCHAR(300)"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.

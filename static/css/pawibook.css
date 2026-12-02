@@ -993,6 +993,31 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .lista-pendientes li .ico { color: var(--arena-texto); }
 .lista-pendientes li.hecho { color: var(--texto-3); text-decoration: line-through; font-weight: 400; }
 .lista-pendientes li.hecho .ico { color: var(--verde-oscuro); }
+
+/* verificación con RUC: tarjeta del panel de Negocios y revisión en /admin */
+.verificacion { border-left: 4px solid var(--arena); }
+.verificacion.hecha { border-left-color: var(--azul); }
+.verificacion p { margin: 0 0 12px; }
+.verif-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.verif-form .campo { flex: 1 1 200px; margin: 0; }
+.verif-form input { font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.verif-cambiar > summary { cursor: pointer; color: var(--azul); font-weight: 700; margin-bottom: 10px; }
+.verif-guia { margin: 0 0 10px; font-size: .88rem; }
+.estado.verif-estado { text-transform: none; }
+.perfil-fila .info span.verificado { display: inline-flex; vertical-align: -2px; overflow: visible; }
+.verif-fila { align-items: flex-start; border-top: 1px solid var(--borde); padding: 12px 0; }
+.perfil-fila .info .verif-datos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; white-space: normal; }
+.verif-datos .ruc { font-size: .85rem; color: var(--azul-900); background: var(--azul-50); padding: 1px 6px; border-radius: 6px; user-select: all; }
+.verif-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 6px; max-width: 46%; }
+.verif-rechazo > summary { list-style: none; }
+.verif-rechazo > summary::-webkit-details-marker { display: none; }
+.verif-rechazo form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.verif-rechazo input { min-width: 220px; flex: 1; }
+.verif-espera { font-size: .8rem; padding-top: 6px; }
+@media (max-width: 640px) {
+  .verif-fila { flex-wrap: wrap; }
+  .verif-acciones { max-width: none; width: 100%; justify-content: flex-start; padding-left: 52px; }
+}
 .post-negocio { margin-bottom: 16px; }
 .post-negocio .pub-imagen { border-radius: 12px; margin-bottom: 10px; }
 .comentarios-negocio { background: var(--superficie-2); border-radius: 12px; padding: 12px; margin: 10px 0; }

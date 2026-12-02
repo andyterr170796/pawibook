@@ -49,7 +49,7 @@ from utilidades import (
     coordenada_aproximada, cumple_en_fecha, dias_texto, distancia_km, edad_anios, edad_texto,
     emoji_perfil, enlazar_texto, fecha_corta, fecha_larga, gastar_verificacion, guardar_imagen, hace,
     hash_password, icono, limpiar_tags, MESES, meses_texto, necesita_rehash, normalizar, obtener_secret_key,
-    precio_texto, proximo_cumpleanos, slugify, url_segura, verificar_password,
+    precio_texto, proximo_cumpleanos, ruc_valido, slugify, url_segura, verificar_password,
 )
 
 PUERTO = int(os.getenv("PAWIBOOK_PUERTO", "8001"))
@@ -304,8 +304,9 @@ def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx)
         if ids:
             sin_leer = db.query(func.count(Notificacion.id)).filter(
                 Notificacion.perfil_id.in_(ids), Notificacion.leida.is_(False)).scalar()
-        if u.es_admin:
-            pendientes_admin = db.query(func.count(Anuncio.id)).filter(Anuncio.estado == "pendiente").scalar()
+        if u.es_admin:  # anuncios por aprobar + negocios que esperan la revisión de su RUC
+            pendientes_admin = (db.query(func.count(Anuncio.id)).filter(Anuncio.estado == "pendiente").scalar()
+                                + db.query(func.count(Perfil.id)).filter(Perfil.verificacion == "pendiente").scalar())
     datos = {
         "usuario": u, "perfil": p, "mis_perfiles": mascotas, "mis_negocios": entidades,
         "mis_recuerdos": [x for x in u.perfiles if x.es_mascota and x.en_memoria] if u else [],
@@ -2646,6 +2647,10 @@ def eliminar_aviso(request: Request, rid: int):
 
 # =================================================================== administración
 
+# Consulta RUC oficial de la SUNAT (no acepta el RUC en la dirección: el admin lo pega ahí)
+CONSULTA_RUC_SUNAT = "https://e-consultaruc.sunat.gob.pe/cl-ti-itmrconsruc/FrameCriterioBusquedaWeb.jsp"
+
+
 def requiere_admin(request: Request, db: Session) -> Usuario:
     u = requiere_usuario(request, db)
     if not u.es_admin:
@@ -2668,12 +2673,21 @@ def admin(request: Request):
         "anuncios_activos": db.query(func.count(Anuncio.id)).filter(Anuncio.estado == "activo").scalar(),
         "avisos_perdidos": db.query(func.count(ReportePerdido.id)).filter(ReportePerdido.estado == "activo").scalar(),
     }
-    entidades = db.query(Perfil).filter(Perfil.tipo == "entidad").order_by(Perfil.verificada, Perfil.nombre).all()
+    entidades = db.query(Perfil).filter(Perfil.tipo == "entidad").all()
+    # primero las que esperan revisión (la más antigua arriba), luego sin verificar y al final las verificadas
+    entidades.sort(key=lambda e: (e.verificacion != "pendiente", bool(e.verificada),
+                                  e.verificacion_fecha or datetime.max, normalizar(e.nombre)))
+    por_ruc = {}
+    for e in entidades:
+        if e.ruc:
+            por_ruc.setdefault(e.ruc, []).append(e.nombre)
     lugares = db.query(Lugar).filter(Lugar.osm_id.is_(None)).order_by(Lugar.tipo, Lugar.nombre).all()
     lugares_osm = db.query(Lugar).filter(Lugar.osm_id.isnot(None)).order_by(
         Lugar.oculto.desc(), Lugar.distrito, Lugar.nombre).all()
     return render(request, db, "admin.html", u, p, anuncios=anuncios, stats=stats, entidades=entidades, lugares=lugares,
-                  lugares_osm=lugares_osm)
+                  lugares_osm=lugares_osm, por_ruc=por_ruc, consulta_ruc=CONSULTA_RUC_SUNAT,
+                  verificaciones=sum(1 for e in entidades if e.verificacion == "pendiente"),
+                  anuncios_pendientes=sum(1 for a in anuncios if a.estado == "pendiente"))
 
 
 @app.post("/admin/anuncio/{aid}/{accion}")
@@ -2698,16 +2712,33 @@ def admin_anuncio(request: Request, aid: int, accion: str):
     return RedirectResponse("/admin", 303)
 
 
-@app.post("/admin/perfil/{pid}/verificar")
-def admin_verificar(request: Request, pid: int):
+@app.post("/admin/perfil/{pid}/verificacion/{accion}")
+async def admin_verificacion(request: Request, pid: int, accion: str):
+    """Verificar = el admin revisó el RUC en la SUNAT (activo y del negocio). Solo da el ✓ y prioridad en búsquedas."""
     db = obtener_db(request)
     u = requiere_admin(request, db)
     pf = db.get(Perfil, pid)
-    if not pf:
+    if not pf or not pf.es_entidad or accion not in ("aprobar", "rechazar", "quitar"):
         raise HTTPException(404)
-    pf.verificada = not pf.verificada
+    if accion == "aprobar":
+        if not ruc_valido(pf.ruc):
+            flash(request, f"{pf.nombre} no tiene un RUC válido: la verificación es con RUC.", "error")
+            return RedirectResponse("/admin#entidades", 303)
+        pf.verificada, pf.verificacion, pf.verificacion_nota = True, None, None
+        texto = "✅ ¡Tu negocio está verificado! Las familias ya ven el ✓ junto a su nombre."
+    elif accion == "rechazar":
+        nota = (await request.form()).get("nota") or ""
+        pf.verificada, pf.verificacion = False, "rechazada"
+        pf.verificacion_nota = " ".join(nota.split())[:300] or "No pudimos confirmar el RUC en la SUNAT."
+        texto = f"No pudimos verificar tu negocio: {pf.verificacion_nota} Revisa tu RUC y vuelve a enviarlo."
+    else:
+        pf.verificada, pf.verificacion, pf.verificacion_nota = False, None, None
+        texto = "Se quitó la verificación de tu negocio. Puedes volver a pedirla desde tu panel con tu RUC."
+    notificar(db, pf.id, "verificacion", texto, "/business/#verificacion")
     db.commit()
-    seguridad.registrar("admin_verificacion", request, usuario=u.id, perfil=pid, verificada=pf.verificada)
+    seguridad.registrar(f"admin_verificacion_{accion}", request, usuario=u.id, perfil=pid)
+    flash(request, {"aprobar": f"{pf.nombre} quedó verificado.", "rechazar": f"Se avisó a {pf.nombre} del rechazo.",
+                    "quitar": f"Se quitó la verificación de {pf.nombre}."}[accion])
     return RedirectResponse("/admin#entidades", 303)
 
 
