@@ -97,6 +97,11 @@ class PruebasSeguridad(unittest.TestCase):
         with TestClient(main.app, base_url="https://testserver") as seguro:
             self.assertIn("max-age=", seguro.get("/login").headers["strict-transport-security"])
 
+    def test_webp_con_su_tipo(self):
+        """Con nosniff, un WebP servido como application/octet-stream podría no mostrarse (Python 3.12)."""
+        r = self.cliente.get("/static/img/acceso-gato.webp")
+        self.assertEqual((r.status_code, r.headers["content-type"]), (200, "image/webp"))
+
     def test_cookie_de_sesion_segura_por_https(self):
         with TestClient(main.app, base_url="https://testserver") as seguro:
             r = seguro.post("/login", data={"email": "ana@gmail.com", "password": CLAVE}, follow_redirects=False)

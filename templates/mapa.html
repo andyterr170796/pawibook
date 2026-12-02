@@ -22,11 +22,18 @@
     <button type="button" class="capa" data-capa="{{ clave }}" aria-pressed="false" style="--color-capa:{{ color }}">{{ emoji }} {{ nombre }} <span class="n" data-n="{{ clave }}">0</span></button>
     {% endfor %}
   </div>
-  <p class="mapa-resumen" id="mapa-resumen" aria-live="polite"></p>
+  <div class="mapa-pie-filtros">
+    <p class="mapa-resumen" id="mapa-resumen" aria-live="polite"></p>
+    <label class="mapa-solo-perfil"><input type="checkbox" id="solo-perfil"> <span class="sello-perfil" aria-hidden="true">{{ icono('huella', 11, 'ico-huella') }}</span> Solo con perfil en Pawibook</label>
+  </div>
 </div>
 
 <div id="mapa" class="mapa-pagina card" aria-label="Mapa"></div>
-<p class="tenue mt chico">Veterinarias, pet shops y parques sin perfil en Pawibook: datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a> (ODbL).</p>
+<div class="mapa-leyenda">
+  <span><span class="sello-perfil" aria-hidden="true">{{ icono('huella', 10, 'ico-huella') }}</span> Con perfil en Pawibook</span>
+  <span><span class="sello-perfil verificado" aria-hidden="true">{{ icono('check', 10) }}</span> Verificado por Pawibook</span>
+  <span><i class="ley-osm" aria-hidden="true"></i> Sin perfil: datos de <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a> (ODbL)</span>
+</div>
 {% if perfil.lat is none %}
 <p class="tenue mt">Consejo: agrega la ubicación de {{ perfil.nombre }} en <a href="/perfil/{{ perfil.id }}/editar">su perfil</a> para centrar el mapa en tu zona y ver amigos cerca.</p>
 {% endif %}
@@ -49,14 +56,28 @@
     mapa.setView(datos.centro, 13);
     // Con cientos de locales los marcadores se agrupan en círculos con el número (se separan al acercarse).
     // Si la librería de grupos no cargó, se usa un grupo simple.
+    // Negocios con perfil en Pawibook: círculo más grande con el sello de la huella (o ✓ si el equipo los
+    // verificó), en una capa aparte que no se agrupa para que siempre se vean. Si algún día son muchos
+    // (más de MAX_SUELTOS) se agrupan entre ellos, y el grupo lleva el sello.
+    const HUELLA = {{ icono('huella', 11, 'ico-huella')|tojson }};
+    const CHECK = {{ icono('check', 11)|tojson }};
+    const MAX_SUELTOS = 200;
     const agrupar = typeof L.markerClusterGroup === "function";
-    const visibles = agrupar ? L.markerClusterGroup({
-      showCoverageOnHover: false, maxClusterRadius: 48, disableClusteringAtZoom: 16, spiderfyOnMaxZoom: true,
+    const racimo = (radio) => L.markerClusterGroup({
+      showCoverageOnHover: false, maxClusterRadius: radio, disableClusteringAtZoom: 16, spiderfyOnMaxZoom: true,
       iconCreateFunction: (c) => {
         const n = c.getChildCount();
-        return L.divIcon({ html: `<div class="racimo-mapa">${n}</div>`, className: "", iconSize: [42, 42] });
+        const conPerfil = c.getAllChildMarkers().filter((m) => m.options.conPerfil).length;
+        const sello = conPerfil ? `<span class="sello-perfil">${HUELLA}</span>` : "";
+        return L.divIcon({
+          html: `<div class="racimo-mapa${conPerfil ? " con-perfil" : ""}" title="${conPerfil ? `${conPerfil} con perfil en Pawibook` : ""}">${n}${sello}</div>`,
+          className: "", iconSize: [42, 42],
+        });
       },
-    }).addTo(mapa) : L.layerGroup().addTo(mapa);
+    });
+    const nPerfiles = datos.marcadores.filter((mk) => mk.perfil).length;
+    const visibles = (agrupar ? racimo(48) : L.layerGroup()).addTo(mapa);
+    const destacados = (agrupar && nPerfiles > MAX_SUELTOS ? racimo(30) : L.layerGroup()).addTo(mapa);
 
     function el(tag, clase, texto) { const n = document.createElement(tag); if (clase) n.className = clase; if (texto) n.textContent = texto; return n; }
     const normalizar = (t) => (t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -64,14 +85,33 @@
     const todos = datos.marcadores.map((mk) => {
       const capa = datos.capas[mk.capa] || ["", "📍", "#013A6F"];
       const html = document.createElement("div");
-      html.className = "marcador" + (mk.capa === "amigos" || mk.foto ? " amigo" : "");
+      html.className = "marcador" + (mk.capa === "amigos" || mk.foto || mk.perfil ? " amigo" : "") + (mk.url ? "" : " sin-perfil");
       html.style.background = capa[2];
       if (mk.foto) { const img = document.createElement("img"); img.src = mk.foto; img.alt = ""; html.appendChild(img); }
       else { html.appendChild(el("span", "", mk.emoji || capa[1])); }
-      const icono = L.divIcon({ html: html.outerHTML, className: "", iconSize: [38, 38], iconAnchor: [19, 38], popupAnchor: [0, -34] });
+      let icono;
+      if (mk.perfil) {
+        const caja = el("div", "marcador-perfil" + (mk.verificada ? " verificado" : ""));
+        caja.style.setProperty("--color-capa", capa[2]);
+        caja.appendChild(html);
+        const sello = el("span", "sello-perfil");
+        sello.innerHTML = mk.verificada ? CHECK : HUELLA;  // íconos propios, no datos del usuario
+        caja.appendChild(sello);
+        icono = L.divIcon({ html: caja.outerHTML, className: "", iconSize: [48, 48], iconAnchor: [24, 48], popupAnchor: [0, -44] });
+      } else if (mk.url) {
+        icono = L.divIcon({ html: html.outerHTML, className: "", iconSize: [38, 38], iconAnchor: [19, 38], popupAnchor: [0, -34] });
+      } else {
+        icono = L.divIcon({ html: html.outerHTML, className: "", iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -26] });
+      }
 
       const pop = el("div", "popup");
-      pop.appendChild(el("b", "", mk.nombre + (mk.verificada ? " ✓" : "")));
+      pop.appendChild(el("b", "", mk.nombre));
+      if (mk.perfil) {
+        const chips = el("div", "popup-chips");
+        chips.appendChild(el("span", "chip-mapa en-pawibook", "🐾 En Pawibook"));
+        if (mk.verificada) chips.appendChild(el("span", "chip-mapa verificado", "✓ Verificado"));
+        pop.appendChild(chips);
+      }
       pop.appendChild(el("small", "", mk.sub));
       if (mk.horario) pop.appendChild(el("div", "tenue", "🕒 " + mk.horario));
       if (mk.telefono) {
@@ -101,7 +141,9 @@
         nota.appendChild(reg);
         pop.appendChild(nota);
       }
-      const marcador = L.marker([mk.lat, mk.lng], { icon: icono, title: mk.nombre }).bindPopup(pop);
+      const marcador = L.marker([mk.lat, mk.lng], {
+        icon: icono, title: mk.nombre, conPerfil: !!mk.perfil, zIndexOffset: mk.perfil ? 1000 : (mk.url ? 0 : -500),
+      }).bindPopup(pop);
       return { mk, marcador, texto: normalizar(`${mk.nombre} ${mk.sub} ${mk.distrito || ""} ${mk.horario || ""}`) };
     });
 
@@ -109,17 +151,20 @@
     const botones = [...document.querySelectorAll("#capas [data-capa]")];
     const caja = document.getElementById("mapa-texto");
     const resumen = document.getElementById("mapa-resumen");
+    const soloPerfil = document.getElementById("solo-perfil");
     const solo = new URLSearchParams(location.search).get("solo");  // /mapa?solo=petfriendly
     let capaElegida = solo && datos.capas[solo] ? solo : "";
 
     function aplicar(acercar) {
       const terminos = normalizar(caja.value).split(/\s+/).filter(Boolean);
-      const coincide = (x) => terminos.every((t) => x.texto.includes(t));
+      const coincide = (x) => terminos.every((t) => x.texto.includes(t)) && (!soloPerfil.checked || x.mk.perfil);
       const porTexto = todos.filter(coincide);
       const lista = porTexto.filter((x) => !capaElegida || x.mk.capa === capaElegida);
-      visibles.clearLayers();
-      if (agrupar) visibles.addLayers(lista.map((x) => x.marcador));
-      else lista.forEach((x) => visibles.addLayer(x.marcador));
+      for (const [grupo, parte] of [[visibles, lista.filter((x) => !x.mk.perfil)], [destacados, lista.filter((x) => x.mk.perfil)]]) {
+        grupo.clearLayers();
+        if (grupo.addLayers) grupo.addLayers(parte.map((x) => x.marcador));
+        else parte.forEach((x) => grupo.addLayer(x.marcador));
+      }
       // contadores según el texto buscado
       const conteo = { "": porTexto.length };
       porTexto.forEach((x) => { conteo[x.mk.capa] = (conteo[x.mk.capa] || 0) + 1; });
@@ -131,10 +176,14 @@
         b.classList.toggle("vacia", !conteo[b.dataset.capa]);
       });
       const nombre = capaElegida ? datos.capas[capaElegida][0].toLowerCase() : "lugares";
+      const conPerfil = soloPerfil.checked ? " con perfil en Pawibook" : "";
+      const conTexto = terminos.length ? ` con «${caja.value.trim()}»` : "";
+      const enPawibook = lista.filter((x) => x.mk.perfil).length;
       resumen.textContent = lista.length
-        ? `Mostrando ${lista.length} ${lista.length === 1 && !capaElegida ? "lugar" : nombre}${terminos.length ? ` con «${caja.value.trim()}»` : ""}.`
-        : `No hay ${nombre}${terminos.length ? ` con «${caja.value.trim()}»` : ""}. Prueba con «Todo» u otras palabras.`;
-      if (acercar && lista.length && (terminos.length || capaElegida)) {
+        ? `Mostrando ${lista.length} ${lista.length === 1 && !capaElegida ? "lugar" : nombre}${conPerfil}${conTexto}`
+          + (!soloPerfil.checked && enPawibook ? ` (${enPawibook} en Pawibook).` : ".")
+        : `No hay ${nombre}${conPerfil}${conTexto}. Prueba con «Todo» u otras palabras.`;
+      if (acercar && lista.length && (terminos.length || capaElegida || soloPerfil.checked)) {
         if (lista.length === 1) {
           mapa.setView(lista[0].marcador.getLatLng(), 16);
           if (terminos.length) setTimeout(() => lista[0].marcador.openPopup(), 300);
@@ -153,6 +202,7 @@
     let espera = null;
     caja.addEventListener("input", () => { clearTimeout(espera); espera = setTimeout(() => aplicar(true), 300); });
     caja.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(espera); aplicar(true); } });
+    soloPerfil.addEventListener("change", () => aplicar(true));
     aplicar(false);
 
     let yo = null;

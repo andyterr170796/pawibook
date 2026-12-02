@@ -189,6 +189,7 @@ class PruebasMapaYAdmin(Escenario):
                          ("veterinarias", "+51 1 4445555", "https://patitas.pe", "Lu-Sá 09:00-20:00"))
         self.assertTrue(osm["Vet Rara"]["web"].startswith("https://"), "nunca un enlace javascript:")
         self.assertTrue(datos["registrar_negocio"].startswith("/ir/business"))
+        self.assertFalse(any(m.get("perfil") for m in osm.values()), "sin perfil en Pawibook: no se resaltan")
 
     def test_pawi_los_encuentra_por_distrito(self):
         r = asistente._buscar({"tipo": "lugar", "categoria": "veterinaria", "texto": None, "distrito": "Miraflores"})

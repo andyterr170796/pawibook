@@ -180,6 +180,8 @@ class PruebasParejaYBuscar(Escenario):
         datos = self.entrar("beto@gmail.com").get("/api/mapa").json()
         delta = next(m for m in datos["marcadores"] if m["nombre"] == "Veterinaria Delta")
         self.assertEqual(delta["distrito"], "Surco")
+        self.assertEqual((delta["perfil"], delta["verificada"]), (True, False),
+                         "se resalta por tener perfil, aunque no esté verificada")
 
 
 if __name__ == "__main__":

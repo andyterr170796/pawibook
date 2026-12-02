@@ -533,6 +533,38 @@ dialog.modal::backdrop { background: rgba(23, 43, 83, .45); backdrop-filter: blu
 .marcador.amigo { border-radius: 50%; transform: none; overflow: hidden; }
 .marcador.amigo span { transform: none; }
 .marcador.amigo img { width: 100%; height: 100%; object-fit: cover; }
+/* Negocios con perfil en Pawibook: más grandes, con anillo del color de su categoría y el sello (huella o ✓).
+   Los lugares sin perfil (OpenStreetMap y los del admin) van más chicos para que no compitan. */
+.marcador.sin-perfil { width: 30px; height: 30px; border-width: 2px; box-shadow: 0 2px 6px rgba(0, 0, 0, .22); }
+.marcador.sin-perfil span { font-size: 13px; }
+.marcador-perfil { position: relative; width: 48px; height: 48px; }
+.marcador-perfil .marcador { width: 48px; height: 48px; box-shadow: 0 0 0 3px var(--color-capa), 0 4px 14px rgba(0, 0, 0, .35); }
+.marcador-perfil .marcador span { font-size: 22px; }
+.marcador-perfil > .sello-perfil { position: absolute; right: -5px; bottom: 0; }
+.sello-perfil {
+  display: inline-grid; place-items: center; flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--verde-oscuro); color: #fff; border: 2px solid #fff; box-sizing: border-box;
+}
+.sello-perfil .ico { stroke-width: 3.2; }
+.sello-perfil .ico-huella { fill: currentColor; stroke: none; }
+.marcador-perfil.verificado > .sello-perfil, .sello-perfil.verificado { background: var(--azul); }
+.racimo-mapa { position: relative; }
+.racimo-mapa.con-perfil { box-shadow: 0 0 0 4px var(--verde-oscuro), var(--sombra); }
+.racimo-mapa > .sello-perfil { position: absolute; top: -7px; right: -7px; }
+.popup-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 2px; }
+.chip-mapa { font-size: .72rem; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+.chip-mapa.en-pawibook { background: var(--verde-50); color: var(--verde-oscuro); }
+.chip-mapa.verificado { background: var(--azul-50); color: var(--azul); }
+.mapa-pie-filtros { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.mapa-solo-perfil { display: inline-flex; align-items: center; gap: 7px; font-size: .86rem; font-weight: 800; color: var(--azul-900); cursor: pointer; }
+.mapa-solo-perfil input { width: 18px; height: 18px; margin: 0; accent-color: var(--azul); }
+.mapa-leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; font-size: .8rem; color: var(--texto-2); }
+.mapa-leyenda > span { display: inline-block; }
+.mapa-leyenda .sello-perfil, .mapa-leyenda .ley-osm { vertical-align: -4px; margin-right: 5px; }
+.ley-osm {
+  display: inline-block; flex-shrink: 0; width: 13px; height: 13px; border-radius: 50% 50% 50% 2px; transform: rotate(-45deg);
+  background: #8A96A3; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+}
 .leaflet-popup-content-wrapper { border-radius: 14px !important; font-family: var(--fuente) !important; }
 .popup b { font-family: var(--fuente-titulo); font-size: 1.02rem; color: var(--azul-900); display: block; }
 .popup small { color: var(--texto-2); display: block; margin: 2px 0 6px; }

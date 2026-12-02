@@ -7,6 +7,7 @@ Ejecutar:  python main.py            (local: http://localhost:8001 y http://busi
            python main.py --ngrok    (además publica un enlace https con ngrok)
 """
 import hashlib
+import mimetypes
 import os
 import random
 import re
@@ -81,6 +82,9 @@ app.add_middleware(seguridad.LimiteCuerpo)
 # El más externo: decide el portal y traduce business.host/... -> /business/... antes que todo lo demás.
 app.add_middleware(portales.PortalPorHost)
 
+# Python 3.12 (la imagen de Azure) no conoce .webp y lo serviría como application/octet-stream; con nosniff
+# algunos navegadores no lo mostrarían. Todas las fotos subidas son WebP.
+mimetypes.add_type("image/webp", ".webp")
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 
@@ -2211,7 +2215,7 @@ def api_mapa(request: Request):
             "sub": nombre_cat + (f" · 🐾 {n_adopcion} en adopción" if n_adopcion else "")
                    + (" · " + e.direccion if e.direccion else ""), "horario": e.horario or "",
             "lat": e.lat, "lng": e.lng, "url": f"/p/{e.handle}", "emoji": emoji, "verificada": bool(e.verificada),
-            "distrito": e.distrito or "",
+            "distrito": e.distrito or "", "perfil": True, "foto": e.foto,  # tiene perfil en Pawibook: resalta
         })
     for l in db.query(Lugar).filter(Lugar.oculto.is_(False)).all():
         etiqueta, emoji, capa = cat.TIPOS_LUGAR.get(l.tipo, ("Otro", "📍", "servicios"))
