@@ -4,16 +4,37 @@
 {% block og_titulo %}{{ pf.nombre }} en Pawibook{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block head %}
+{% if es_mio %}{{ m.recorte_css() }}{% endif %}
 {% if pf.es_entidad and pf.lat is not none %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 {% endif %}
 {% endblock %}
 
 {% block contenido %}
+{% set cambio_rapido = es_mio %}
 <section class="card" style="overflow:visible">
-  <div class="portada {% if pf.portada %}con-foto{% else %}portada-defecto{% endif %}" {% if pf.portada %}style="background-image:url('{{ pf.portada }}')"{% endif %} role="img" aria-label="Portada de {{ pf.nombre }}"></div>
+  <div class="portada-caja">
+    <div class="portada {% if pf.portada %}con-foto{% else %}portada-defecto{% endif %}" {% if pf.portada %}style="background-image:url('{{ pf.portada }}')"{% endif %} role="img" aria-label="Portada de {{ pf.nombre }}"></div>
+    {% if cambio_rapido %}
+    {# Cambiar la portada desde aquí: se elige, se encuadra y se guarda sola (data-autoenviar) #}
+    <form class="cambiar-portada" method="post" action="/perfil/{{ pf.id }}/imagen" enctype="multipart/form-data">
+      <input type="hidden" name="campo" value="portada">
+      <label class="btn-camara">{{ icono('camara', 18) }} {{ 'Cambiar portada' if pf.portada else 'Agregar portada' }}
+        <input type="file" name="imagen" accept="image/*" class="sr" data-recortar="3" data-autoenviar></label>
+    </form>
+    {% endif %}
+  </div>
   <div class="perfil-cabecera">
-    {{ avatar(pf, 128, 'avatar-grande') }}
+    <div class="avatar-caja">
+      {{ avatar(pf, 128, 'avatar-grande') }}
+      {% if cambio_rapido %}
+      <form class="cambiar-foto" method="post" action="/perfil/{{ pf.id }}/imagen" enctype="multipart/form-data">
+        <input type="hidden" name="campo" value="foto">
+        <label class="cambiar-foto-btn" title="Cambiar foto de perfil">{{ icono('camara', 22) }}<span>Cambiar</span>
+          <input type="file" name="imagen" accept="image/*" class="sr" data-recortar="1" data-autoenviar aria-label="Cambiar foto de perfil"></label>
+      </form>
+      {% endif %}
+    </div>
     <div class="perfil-botones">
       {% if es_mio and pf.es_entidad %}
         <a class="btn btn-verde btn-chico" href="{{ ir('negocios', '/perfil/' ~ pf.id ~ '/editar') }}">{{ icono('megafono', 16) }} Gestionar en Pawibook Negocios</a>
@@ -195,7 +216,10 @@
   </div>
 </div>
 {% if fotos %}{{ m.visor_fotos() }}{% endif %}
+{% if es_mio %}{{ m.dialogo_recorte() }}{% endif %}
 {% endblock %}
+
+{% block scripts_previos %}{% if es_mio %}{{ m.recorte_js() }}{% endif %}{% endblock %}
 
 {% block scripts %}
 {% if pf.es_entidad and pf.lat is not none %}

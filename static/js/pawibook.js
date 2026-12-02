@@ -898,6 +898,16 @@
     });
   })();
 
+  // ------------------------------------------------------------ cambio rápido de foto (input[data-autoenviar])
+  // Llega aquí la foto ya encuadrada (o la original si Cropper.js no cargó): se envía sola.
+  document.addEventListener("change", (e) => {
+    const inp = e.target;
+    if (!(inp instanceof HTMLInputElement) || !inp.matches("input[type=file][data-autoenviar]")) return;
+    if (!inp.files || !inp.files.length || !inp.form) return;
+    inp.form.classList.add("subiendo");
+    inp.form.submit();
+  });
+
   // ------------------------------------------------------------ Pawi (asistente)
   const pawiBoton = $("#pawi-boton");
   const pawiPanel = $("#pawi-panel");

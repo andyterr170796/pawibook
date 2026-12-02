@@ -1760,6 +1760,36 @@ async def aplicar_formulario_perfil(db: Session, pf: Perfil, form, nuevo: bool) 
     return None
 
 
+@app.post("/perfil/{pid}/imagen")
+async def cambiar_imagen_perfil(request: Request, pid: int):
+    """Cambio rápido desde el perfil: la foto de perfil o la portada, ya encuadradas en el navegador."""
+    db = obtener_db(request)
+    u = requiere_usuario(request, db)
+    pf = db.get(Perfil, pid)
+    if not pf or pf.usuario_id != u.id:
+        raise HTTPException(404)
+    form = await request.form()
+    campo = form.get("campo")
+    if campo not in ("foto", "portada"):
+        await form.close()  # libera el archivo temporal de la subida
+        raise HTTPException(400)
+    try:
+        ruta = await (guardar_imagen(form.get("imagen"), "perfiles", 600, cuadrada=True) if campo == "foto"
+                      else guardar_imagen(form.get("imagen"), "portadas", 1600))
+    except ValueError as e:
+        flash(request, str(e), "error")
+        return RedirectResponse(f"/p/{pf.handle}", 303)
+    if not ruta:
+        flash(request, "Elige una foto.", "error")
+        return RedirectResponse(f"/p/{pf.handle}", 303)
+    anterior = getattr(pf, campo)
+    setattr(pf, campo, ruta)
+    db.commit()
+    borrar_archivo(anterior)
+    flash(request, "Listo, cambiamos la foto de perfil." if campo == "foto" else "Listo, cambiamos la portada.")
+    return RedirectResponse(f"/p/{pf.handle}", 303)
+
+
 def borrar_perfil(db: Session, u: Usuario, pf: Perfil):
     """Elimina un perfil (mascota o negocio) con sus fotos, publicaciones y anuncios."""
     for post in pf.publicaciones:

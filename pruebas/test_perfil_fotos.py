@@ -2,6 +2,7 @@
 
 Ejecutar desde la carpeta del proyecto:   python -m unittest discover -s pruebas -v
 """
+import os
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -95,6 +96,49 @@ class PruebasPerfilFotos(unittest.TestCase):
         ajeno = self.entrar("beto@gmail.com").get("/p/zuka").text
         self.assertNotIn("menu-mas", ajeno)
         self.assertNotIn("/perfil/1/memoria", ajeno)
+
+    # ------------------------------------------------------------ cambio rápido de foto y portada desde el perfil
+    def png(self, color=(1, 58, 111), tam=(400, 300)):
+        import io as _io
+        from PIL import Image
+        b = _io.BytesIO()
+        Image.new("RGB", tam, color).save(b, "PNG")
+        return b.getvalue()
+
+    def test_cambio_rapido_solo_para_su_familia(self):
+        mio = self.entrar("ana@gmail.com").get("/p/zuka").text
+        self.assertIn('action="/perfil/1/imagen"', mio)
+        self.assertIn("cropperjs/1.6.2/cropper.min.js", mio, "encuadre antes de subir")
+        self.assertIn('id="dialogo-recorte"', mio)
+        ajeno = self.entrar("beto@gmail.com").get("/p/zuka").text
+        self.assertNotIn("/perfil/1/imagen", ajeno)
+        self.assertNotIn("cropper.min.js", ajeno)
+
+    def test_cambiar_foto_y_portada(self):
+        ana = self.entrar("ana@gmail.com")
+        for campo in ("foto", "portada"):
+            r = ana.post("/perfil/1/imagen", data={"campo": campo},
+                         files={"imagen": ("x.png", self.png(), "image/png")}, follow_redirects=False)
+            self.assertEqual((r.status_code, r.headers["location"]), (303, "/p/zuka"))
+        with SessionLocal() as db:
+            zuka = db.get(Perfil, 1)
+            foto, portada = zuka.foto, zuka.portada
+        self.assertTrue(foto.startswith("/uploads/perfiles/") and portada.startswith("/uploads/portadas/"))
+        archivo = os.path.join(utilidades.UPLOADS_DIR, foto[len("/uploads/"):])
+        self.assertTrue(os.path.exists(archivo))
+        ana.post("/perfil/1/imagen", data={"campo": "foto"}, files={"imagen": ("y.png", self.png((200, 0, 0)), "image/png")})
+        self.assertFalse(os.path.exists(archivo), "la foto anterior se borra")
+
+    def test_cambio_rapido_rechaza_lo_que_no_corresponde(self):
+        beto = self.entrar("beto@gmail.com")
+        r = beto.post("/perfil/1/imagen", data={"campo": "foto"}, files={"imagen": ("x.png", self.png(), "image/png")})
+        self.assertEqual(r.status_code, 404, "una mascota ajena")
+        ana = self.entrar("ana@gmail.com")
+        r = ana.post("/perfil/1/imagen", data={"campo": "nombre"}, files={"imagen": ("x.png", self.png(), "image/png")})
+        self.assertEqual(r.status_code, 400)
+        ana.post("/perfil/1/imagen", data={"campo": "foto"}, files={"imagen": ("x.png", b"no soy una imagen", "image/png")})
+        with SessionLocal() as db:
+            self.assertIsNone(db.get(Perfil, 1).foto)
 
 
 if __name__ == "__main__":

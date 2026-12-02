@@ -87,6 +87,34 @@ Cuenta oficial
 </div>
 {%- endmacro %}
 
+{# Encuadre de fotos (Cropper.js 1.6.2, MIT): recorte_css() en el head, recorte_js() en scripts_previos (antes que
+   pawibook.js) y dialogo_recorte() dentro del contenido. Ver «encuadrar fotos» en pawibook.js. #}
+{% macro recorte_css() -%}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.css" integrity="sha512-UtLOu9C7NuThQhuXXrGwx9Jb/z9zPQJctuAgNUBK3Z6kkSYT9wJ+2+dh6klS+TDBCV9kNPBbAxbVD+vCcfGPaA==" crossorigin="anonymous" referrerpolicy="no-referrer">
+{%- endmacro %}
+
+{% macro recorte_js() -%}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.2/cropper.min.js" integrity="sha512-JyCZjCOZoyeQZSd5+YEAcFgz2fowJ1F1hyJOXgtKu4llIa0KneLcidn5bwfutiehUTiOuK87A986BZJMko0eWQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+{%- endmacro %}
+
+{% macro dialogo_recorte() -%}
+<dialog class="modal recorte" id="dialogo-recorte" aria-labelledby="titulo-recorte">
+  <div class="modal-cabecera">
+    <h2 id="titulo-recorte">Encuadra tu foto</h2>
+    <button type="button" class="btn-icono" data-recorte-cancelar aria-label="Cancelar">{{ icono('cerrar', 20) }}</button>
+  </div>
+  <div class="modal-cuerpo">
+    <p class="tenue recorte-ayuda">Arrastra la foto para moverla y usa la barra (o dos dedos, o la rueda del mouse) para acercarla.</p>
+    <div class="recorte-area"><img alt="Foto que estás encuadrando"></div>
+    <label class="recorte-zoom">{{ icono('imagen', 16) }}<input type="range" min="0" max="1" step="0.01" value="0" aria-label="Acercar o alejar la foto">{{ icono('imagen', 22) }}</label>
+  </div>
+  <div class="modal-pie">
+    <button type="button" class="btn btn-secundario" data-recorte-cancelar>Cancelar</button>
+    <button type="button" class="btn btn-primario" data-recorte-usar>Usar esta foto</button>
+  </div>
+</dialog>
+{%- endmacro %}
+
 {% macro galeria_fotos(pf, fotos, clase='') -%}
 <div class="galeria-fotos {{ clase }}" data-galeria>
   {% for f in fotos %}<button type="button" class="foto-mini" data-foto="{{ f.imagen }}" data-post="{{ f.id }}" data-enlace="/p/{{ pf.handle }}?antes={{ f.id + 1 }}#post-{{ f.id }}" aria-label="Ver foto {{ loop.index }} de {{ pf.nombre }}"><img src="{{ f.imagen }}" alt="" loading="lazy"></button>{% endfor %}
