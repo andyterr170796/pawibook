@@ -435,7 +435,8 @@ class Producto(Base):
     tipo = Column(String(20), default="producto")  # catalogos.TIPOS_PRODUCTO
     nombre = Column(String(120), nullable=False)
     descripcion = Column(Text, default="")
-    precio = Column(String(40))  # texto libre: "S/ 45", "Desde S/ 30", "Consultar"
+    precio = Column(String(40))  # texto libre sin el símbolo: "45", "Desde 30", "Gratis" (utilidades.precio_texto)
+    moneda = Column(String(3), nullable=False, default="PEN", server_default="PEN")  # catalogos.MONEDAS
     imagen = Column(String(200))
     disponible = Column(Boolean, default=True)
     creado = Column(DateTime, default=datetime.now)

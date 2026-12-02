@@ -134,7 +134,6 @@ OPCIONES_ALERTA = [
     ("7", "1 semana antes"),
 ]
 
-# Anuncios pagados: (etiqueta, días, precio en soles). Precios referenciales: edítalos aquí.
 # ---------------- Anuncios: por ahora son GRATIS para todos los negocios (Pawibook todavía no cobra).
 # Los comerciales salen como "Destacado" en el inicio; los solidarios, en "Campañas solidarias".
 TIPOS_ANUNCIO = {"comercial": "Destacado", "solidario": "Campaña solidaria"}
@@ -180,7 +179,19 @@ TIPOS_PRODUCTO = {
     "servicio": ("Servicio", "⭐"),
 }
 MAX_PRODUCTOS = 60  # por negocio
-# Cualquier entidad puede anunciar gratis estas campañas (deben ser gratuitas para el público)
+# Moneda del precio de cada producto (Producto.moneda): código -> (nombre, símbolo). La primera es la de por defecto.
+MONEDAS = {
+    "PEN": ("Soles", "S/"),
+    "USD": ("Dólares", "US$"),
+    "EUR": ("Euros", "€"),
+    "MXN": ("Pesos mexicanos", "MX$"),
+    "COP": ("Pesos colombianos", "COL$"),
+    "CLP": ("Pesos chilenos", "CLP$"),
+    "ARS": ("Pesos argentinos", "AR$"),
+    "BOB": ("Bolivianos", "Bs"),
+    "BRL": ("Reales", "R$"),
+}
+MONEDA_PREDETERMINADA = "PEN"
 PAISES = [
     "Perú", "Argentina", "Bolivia", "Brasil", "Chile", "Colombia", "Costa Rica", "Cuba", "Ecuador",
     "El Salvador", "España", "Estados Unidos", "Guatemala", "Honduras", "México", "Nicaragua",

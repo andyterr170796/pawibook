@@ -16,7 +16,8 @@ from sqlalchemy.orm import selectinload
 import catalogos as cat
 from models import Evento, Lugar, MascotaAdopcion, Perfil, Producto, ReportePerdido, SessionLocal, Usuario
 from utilidades import (
-    DIAS, MESES, a_fecha, a_int, edad_texto, fecha_larga, meses_texto, normalizar, proximo_cumpleanos,
+    DIAS, MESES, a_fecha, a_int, edad_texto, fecha_larga, meses_texto, normalizar, precio_texto,
+    proximo_cumpleanos,
 )
 
 MAX_VUELTAS = 6
@@ -191,7 +192,7 @@ def _buscar(args: dict) -> dict:
                     continue
                 resultados.append({
                     "nombre": pr.nombre, "tipo": cat.TIPOS_PRODUCTO.get(pr.tipo, ("Producto",))[0],
-                    "precio": pr.precio or "consultar", "descripcion": (pr.descripcion or "")[:160],
+                    "precio": precio_texto(pr.precio, pr.moneda) or "consultar", "descripcion": (pr.descripcion or "")[:160],
                     "negocio": n.nombre, "distrito": n.distrito, "enlace": f"/p/{n.handle}",
                 })
             return {"total": len(resultados), "resultados": resultados[:15]}

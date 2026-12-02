@@ -1,23 +1,13 @@
 {% extends "negocios/base.html" %}
+{% import "_macros.html" as m with context %}
 {% block cuerpo %}
 <div class="acceso acceso-negocios">
-  <section class="acceso-arte">
-    <a href="{{ rp('/') }}" class="marca-negocios" style="align-self:flex-start;text-decoration:none">
-      <img class="logo-claro" src="/static/img/logo-claro.png" alt="Pawibook" width="195" height="54"><span class="sello-negocios sello-grande">Negocios</span>
-    </a>
-    <div>
-      <h1>Que las familias con mascotas <em>te encuentren</em></h1>
-      <p>Veterinarias, tiendas, refugios, peluquerías, paseadores y restaurantes pet friendly: crea el perfil de tu negocio y llega a las familias de tu zona.</p>
-      <div class="beneficios">
-        <div class="beneficio"><b>🗺️ En el mapa</b><span>Apareces en el mapa y en las búsquedas de tu distrito.</span></div>
-        <div class="beneficio"><b>📊 Panel con estadísticas</b><span>Seguidores, me gusta, vistas y clics.</span></div>
-        <div class="beneficio"><b>📣 Anuncios</b><span>Gratis para todos los negocios.</span></div>
-        <div class="beneficio"><b>💚 Gratis para refugios</b><span>Adopciones y campañas sin costo.</span></div>
-      </div>
-    </div>
-    <p class="tenue" style="color:rgba(255,255,255,.6);margin:24px 0 0">Misma cuenta que Pawibook · <a href="{{ ir('personas', '/') }}" style="color:#fff;font-weight:700">Ir a Pawibook</a></p>
-    <svg class="huellas-fondo" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><circle cx="7" cy="6" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="17" cy="6" r="2"/><path d="M12 10c-3 0-6 3.5-6 6 0 1.6 1.3 2.5 3 2.5 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.7 0 3-.9 3-2.5 0-2.5-3-6-6-6z"/></svg>
-  </section>
+  {{ m.arte_acceso("Que las familias con mascotas", "te encuentren.",
+                   "Veterinarias, tiendas, refugios, peluquerías y restaurantes pet friendly: llega gratis a las familias de tu zona.",
+                   [('pin', 'Aparece en el mapa', None), ('barras', 'Mira tus estadísticas', None),
+                    ('bolsa', 'Muestra tu catálogo', None), ('megafono', 'Anuncios gratis', None),
+                    ('adopcion', 'Adopciones para refugios', None)],
+                   inicio=rp('/'), negocios=True) }}
   <section class="acceso-form">
     <div class="acceso-caja">
       {% block formulario %}{% endblock %}

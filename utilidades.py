@@ -14,7 +14,7 @@ from datetime import date, datetime
 from markupsafe import Markup, escape
 from PIL import Image, ImageOps
 
-from catalogos import CATEGORIAS_ENTIDAD, ESPECIES, ICONOS
+from catalogos import CATEGORIAS_ENTIDAD, ESPECIES, ICONOS, MONEDA_PREDETERMINADA, MONEDAS
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UPLOADS_DIR = os.path.abspath(os.getenv("PAWIBOOK_UPLOADS") or os.path.join(BASE_DIR, "uploads"))
@@ -126,6 +126,36 @@ def limpiar_tags(texto: str, maximo: int = 15) -> str:
             vistos.add(t)
             tags.append(t)
     return ",".join(tags[:maximo])
+
+
+# ------------------------------------------------------------ precios del catálogo
+_CON_SIMBOLO = re.compile(r"S/|\$|€|\bBs\b", re.IGNORECASE)  # el texto ya trae su moneda
+_MONTO = re.compile(r"\d[\d.,']*")
+
+
+def moneda_valida(codigo) -> str:
+    codigo = (codigo or "").strip().upper()
+    return codigo if codigo in MONEDAS else MONEDA_PREDETERMINADA
+
+
+def limpiar_precio(texto: str, moneda: str) -> str:
+    """Quita el símbolo de la moneda elegida si lo escribieron ("S/ 45" con soles -> "45"): se agrega al mostrar."""
+    texto = re.sub(r"\s+", " ", texto or "").strip()
+    simbolo = MONEDAS[moneda_valida(moneda)][1]
+    patron = r"S/\.?" if simbolo == "S/" else re.escape(simbolo)
+    if "$" in simbolo:
+        patron += r"|(?<![A-Za-z])\$"  # "$20" con dólares o pesos (pero no el "US$" escrito con otra moneda)
+    return re.sub(r"\s+", " ", re.sub(f"(?:{patron})" + r"\s*", "", texto, flags=re.IGNORECASE)).strip()
+
+
+def precio_texto(precio: str, moneda: str = None) -> str:
+    """Precio para mostrar: el símbolo va delante del primer monto ("Desde 30" -> "Desde S/ 30").
+    Sin números ("Gratis") o si ya trae una moneda ("US$ 20") se deja como está. Vacío -> ""."""
+    precio = (precio or "").strip()
+    if not precio or _CON_SIMBOLO.search(precio) or not _MONTO.search(precio):
+        return precio
+    simbolo = MONEDAS[moneda_valida(moneda)][1]
+    return _MONTO.sub(lambda m: f"{simbolo} {m.group(0)}", precio, count=1)
 
 
 def url_segura(url: str) -> str:

@@ -71,23 +71,23 @@ ADOPCIONES_DEMO = [
          vacunado=True, desparasitado=True, esterilizado=True, estado="adoptado", adoptada_hace_dias=365,
          descripcion="Llegó al refugio muy asustada y hoy es la reina de su casa. ¡Gracias, familia!"),
 ]
-# Catálogo demo: handle -> [(tipo, nombre, descripción, precio)]
+# Catálogo demo: handle -> [(tipo, nombre, descripción, precio en soles sin el símbolo)]
 PRODUCTOS_DEMO = {
     "patitas-sanas": [
-        ("servicio", "Consulta general", "Evaluación completa, peso y control de vacunas.", "S/ 60"),
-        ("servicio", "Vacuna antirrábica", "Incluye certificado de vacunación.", "S/ 45"),
-        ("servicio", "Desparasitación interna", "Según el peso de la mascota.", "Desde S/ 25"),
-        ("servicio", "Baño medicado", "Para piel sensible, alergias u hongos.", "S/ 70"),
+        ("servicio", "Consulta general", "Evaluación completa, peso y control de vacunas.", "60"),
+        ("servicio", "Vacuna antirrábica", "Incluye certificado de vacunación.", "45"),
+        ("servicio", "Desparasitación interna", "Según el peso de la mascota.", "Desde 25"),
+        ("servicio", "Baño medicado", "Para piel sensible, alergias u hongos.", "70"),
     ],
     "croqueta-feliz": [
-        ("producto", "Alimento premium cachorro 3 kg", "Croquetas para razas pequeñas y medianas.", "S/ 89"),
-        ("producto", "Cama acolchada mediana", "Lavable y antideslizante.", "S/ 120"),
-        ("producto", "Mordedor de caucho", "Resistente, para perros medianos y grandes.", "S/ 35"),
-        ("servicio", "Delivery en Lima", "Gratis en pedidos desde S/ 120.", "S/ 10"),
+        ("producto", "Alimento premium cachorro 3 kg", "Croquetas para razas pequeñas y medianas.", "89"),
+        ("producto", "Cama acolchada mediana", "Lavable y antideslizante.", "120"),
+        ("producto", "Mordedor de caucho", "Resistente, para perros medianos y grandes.", "35"),
+        ("servicio", "Delivery en Lima", "Gratis en pedidos desde S/ 120.", "10"),
     ],
     "segunda-oportunidad": [
         ("producto", "Calendario solidario", "Con fotos de nuestros rescatados. Todo lo recaudado va al refugio.",
-         "S/ 30"),
+         "30"),
         ("servicio", "Voluntariado de fin de semana", "Paseos, baños y mucho cariño. Inscríbete por WhatsApp.",
          "Gratis"),
     ],

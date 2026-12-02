@@ -298,12 +298,49 @@ class PruebasCatalogo(Escenario):
         self.assertEqual(r.status_code, 303)
         with SessionLocal() as db:
             pr = db.query(Producto).one()
-            self.assertEqual((pr.perfil_id, pr.tipo, len(pr.nombre), pr.precio), (2, "servicio", 120, "S/ 60"))
+            self.assertEqual((pr.perfil_id, pr.tipo, len(pr.nombre), pr.precio, pr.moneda),
+                             (2, "servicio", 120, "60", "PEN"), "soles por defecto; el símbolo se guarda aparte")
         publico = self.cliente().get("/p/vet-beto").text
         self.assertIn("Productos y servicios", publico)
         self.assertIn("S/ 60", publico)
+        self.assertNotIn("S/ S/", publico)
         vacio = beto.post("/business/catalogo/guardar", data={"nombre": " "})
         self.assertEqual(vacio.status_code, 400)
+
+    def test_moneda_del_precio(self):
+        beto = self.entrar("beto@gmail.com")
+        self.assertIn('<option value="PEN" data-simbolo="S/" selected>', beto.get("/business/catalogo").text)
+        for nombre, precio, moneda in [("Collar importado", "$25.50", "USD"), ("Correa", "Desde 30", "PEN"),
+                                       ("Voluntariado", "Gratis", "EUR"), ("Juguete", "15", "XYZ")]:
+            r = beto.post("/business/catalogo/guardar", follow_redirects=False,
+                          data={"nombre": nombre, "precio": precio, "moneda": moneda, "disponible": "1"})
+            self.assertEqual(r.status_code, 303)
+        with SessionLocal() as db:
+            guardados = {p.nombre: (p.precio, p.moneda) for p in db.query(Producto).all()}
+        self.assertEqual(guardados, {"Collar importado": ("25.50", "USD"), "Correa": ("Desde 30", "PEN"),
+                                     "Voluntariado": ("Gratis", "EUR"), "Juguete": ("15", "PEN")},
+                         "una moneda que no existe pasa a soles")
+        publico = self.cliente().get("/p/vet-beto").text
+        for texto in ("US$ 25.50", "Desde S/ 30", "Gratis", "S/ 15"):
+            self.assertIn(texto, publico)
+        editar = beto.get("/business/catalogo?editar=1").text
+        self.assertIn('<option value="USD" data-simbolo="US$" selected>', editar, "al editar conserva la moneda")
+
+    def test_precios_viejos_pierden_el_simbolo_escrito(self):
+        import migrar_bd
+        with SessionLocal() as db:
+            db.add_all([Producto(id=1, perfil_id=2, nombre="Consulta", precio="S/ 60"),
+                        Producto(id=2, perfil_id=2, nombre="Baño", precio="Desde S/. 25"),
+                        Producto(id=3, perfil_id=2, nombre="Collar", precio="US$ 20"),
+                        Producto(id=4, perfil_id=2, nombre="Voluntariado", precio="Gratis")])
+            db.commit()
+        self.assertEqual(migrar_bd.separar_monedas(), 2)
+        self.assertEqual(migrar_bd.separar_monedas(), 0, "idempotente")
+        with SessionLocal() as db:
+            self.assertEqual([db.get(Producto, i).precio for i in (1, 2, 3, 4)], ["60", "Desde 25", "US$ 20", "Gratis"])
+        publico = self.cliente().get("/p/vet-beto").text
+        for texto in ("S/ 60", "Desde S/ 25", "US$ 20"):
+            self.assertIn(texto, publico)
 
     def test_catalogo_ajeno_no_se_toca(self):
         beto = self.entrar("beto@gmail.com")

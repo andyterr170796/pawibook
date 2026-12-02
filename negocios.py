@@ -20,7 +20,9 @@ from models import (
     Seguimiento, SolicitudAdopcion, Usuario, VistaHistoria,
 )
 from portales import rn
-from utilidades import a_int, borrar_archivo, guardar_imagen, nacimiento_desde_edad, url_segura
+from utilidades import (
+    a_int, borrar_archivo, guardar_imagen, limpiar_precio, moneda_valida, nacimiento_desde_edad, url_segura,
+)
 
 router = APIRouter(prefix="/business")
 m = None  # módulo principal (main.py); lo fija instalar() para no importarlo dos veces
@@ -620,9 +622,9 @@ async def responder_solicitud(request: Request, sid: int):
 
 def producto_a_datos(pr: Optional[Producto]) -> dict:
     if not pr:
-        return {"tipo": "producto", "disponible": True}
+        return {"tipo": "producto", "disponible": True, "moneda": cat.MONEDA_PREDETERMINADA}
     return {"id": pr.id, "tipo": pr.tipo, "nombre": pr.nombre, "descripcion": pr.descripcion, "precio": pr.precio,
-            "imagen": pr.imagen, "disponible": pr.disponible}
+            "moneda": pr.moneda, "imagen": pr.imagen, "disponible": pr.disponible}
 
 
 def _pagina_catalogo(request, db, u, n, datos, error=None, codigo=200):
@@ -660,7 +662,8 @@ async def guardar_producto(request: Request):
         pr = Producto(perfil_id=n.id)
     datos = {"id": pid, "tipo": form.get("tipo"), "nombre": (form.get("nombre") or "").strip(),
              "descripcion": (form.get("descripcion") or "").strip(), "precio": (form.get("precio") or "").strip(),
-             "imagen": pr.imagen, "disponible": form.get("disponible") == "1"}
+             "moneda": moneda_valida(form.get("moneda")), "imagen": pr.imagen,
+             "disponible": form.get("disponible") == "1"}
     if len(datos["nombre"]) < 2:
         return _pagina_catalogo(request, db, u, n, datos, "Escribe el nombre del producto o servicio.", 400)
     try:
@@ -670,7 +673,8 @@ async def guardar_producto(request: Request):
     pr.tipo = datos["tipo"] if datos["tipo"] in cat.TIPOS_PRODUCTO else "producto"
     pr.nombre = datos["nombre"][:120]
     pr.descripcion = datos["descripcion"][:600]
-    pr.precio = datos["precio"][:40] or None
+    pr.moneda = datos["moneda"]
+    pr.precio = limpiar_precio(datos["precio"], pr.moneda)[:40] or None
     pr.disponible = datos["disponible"]
     if imagen:
         borrar_archivo(pr.imagen)

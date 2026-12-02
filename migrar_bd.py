@@ -34,6 +34,8 @@ COLUMNAS_NUEVAS = [
     ("perfiles", "en_memoria", "BOOLEAN NOT NULL DEFAULT FALSE"),
     ("perfiles", "fecha_partida", "DATE"),
     ("perfiles", "mensaje_memoria", "VARCHAR(300)"),
+    # moneda del precio en el catálogo (antes el símbolo iba escrito dentro del precio)
+    ("productos", "moneda", "VARCHAR(3) NOT NULL DEFAULT 'PEN'"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.
@@ -115,6 +117,23 @@ def migrar_seguimientos() -> int:
     return copiados
 
 
+def separar_monedas() -> int:
+    """Los precios guardados antes de existir Producto.moneda traían "S/" escrito ("S/ 45"). Lo quita para que
+    no salga dos veces (la moneda ya es soles por defecto). Idempotente: después ya no queda ninguno con "S/"."""
+    from utilidades import limpiar_precio
+    if "productos" not in inspect(engine).get_table_names():
+        return 0
+    cambiados = 0
+    with engine.begin() as con:
+        filas = con.execute(text("SELECT id, precio FROM productos WHERE moneda = 'PEN' AND precio LIKE '%S/%'"))
+        for pid, precio in filas.all():
+            nuevo = limpiar_precio(precio, "PEN")[:40] or None
+            if nuevo != precio:
+                con.execute(text("UPDATE productos SET precio = :p WHERE id = :id"), {"p": nuevo, "id": pid})
+                cambiados += 1
+    return cambiados
+
+
 def migrar(silencioso: bool = False) -> bool:
     """Aplica lo pendiente. Devuelve True si cambió algo."""
     if ES_SQLITE and not os.path.exists(DB_PATH):
@@ -133,6 +152,7 @@ def migrar(silencioso: bool = False) -> bool:
     seguimientos = migrar_seguimientos()
     valores = renombrar_valores()
     enlaces = actualizar_enlaces()
+    precios = separar_monedas()
     if not silencioso:
         if ruta:
             print(f"  [migración] Respaldo creado: {os.path.basename(ruta)}")
@@ -144,7 +164,9 @@ def migrar(silencioso: bool = False) -> bool:
             print(f"  [migración] Seguimientos pasados a las cuentas de los dueños: {seguimientos}")
         if valores:
             print(f"  [migración] Valores renombrados: {valores}")
-    return bool(faltan or enlaces or seguimientos or valores)
+        if precios:
+            print(f"  [migración] Precios del catálogo sin el símbolo S/: {precios}")
+    return bool(faltan or enlaces or seguimientos or valores or precios)
 
 
 if __name__ == "__main__":

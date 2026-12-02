@@ -20,7 +20,19 @@
     </div>
     <div class="rejilla-2">
       <div class="campo"><label for="nombre">Nombre</label><input id="nombre" type="text" name="nombre" required maxlength="120" value="{{ datos.nombre or '' }}" placeholder="{% if negocio.categoria == 'veterinaria' %}Ej. Consulta general{% elif negocio.categoria in cat.ENTIDADES_ADOPCION %}Ej. Kit de bienvenida para adoptantes{% else %}Ej. Alimento para cachorros 3 kg{% endif %}"></div>
-      <div class="campo"><label for="precio">Precio <span class="tenue">(opcional)</span></label><input id="precio" type="text" name="precio" maxlength="40" value="{{ datos.precio or '' }}" placeholder="Ej. S/ 45 · Desde S/ 30 · Gratis"><span class="ayuda">Si lo dejas vacío dirá «Consultar precio».</span></div>
+      {% set moneda = datos.moneda or cat.MONEDA_PREDETERMINADA %}
+      <div class="campo">
+        <label for="precio">Precio <span class="tenue">(opcional)</span></label>
+        <div class="precio-grupo">
+          <select name="moneda" id="moneda" aria-label="Moneda">
+            {% for codigo, (nombre_m, simbolo) in cat.MONEDAS.items() %}
+            <option value="{{ codigo }}" data-simbolo="{{ simbolo }}" {% if codigo == moneda %}selected{% endif %}>{{ simbolo }} · {{ nombre_m }}</option>
+            {% endfor %}
+          </select>
+          <input id="precio" type="text" name="precio" maxlength="40" value="{{ datos.precio or '' }}" placeholder="Ej. 45 · Desde 30 · Gratis" aria-describedby="precio-ayuda">
+        </div>
+        <span class="ayuda" id="precio-ayuda" aria-live="polite">Escribe solo el monto: la moneda se agrega sola. Si lo dejas vacío dirá «Consultar precio».</span>
+      </div>
     </div>
     <div class="campo"><label for="descripcion">Descripción <span class="tenue">(opcional)</span></label><textarea id="descripcion" name="descripcion" rows="2" maxlength="600" style="min-height:70px" placeholder="Qué incluye, tamaños, duración…">{{ datos.descripcion or '' }}</textarea></div>
     <div class="rejilla-2">
@@ -57,4 +69,33 @@
 {% else %}
 <div class="card vacio"><div class="emoji">🛍️</div><p>Tu catálogo está vacío. Agrega tus productos o servicios más pedidos con su precio: es lo primero que buscan las familias.</p></div>
 {% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Vista previa del precio tal como lo verán las familias (mismas reglas que utilidades.limpiar_precio y
+  // utilidades.precio_texto: se quita el símbolo de la moneda elegida y se pone delante del primer monto)
+  (function () {
+    const moneda = document.getElementById("moneda"), precio = document.getElementById("precio");
+    const ayuda = document.getElementById("precio-ayuda");
+    if (!moneda || !precio || !ayuda) return;
+    const base = ayuda.textContent;
+    function limpiar(texto, simbolo) {
+      let patron = simbolo === "S/" ? "S/\\.?" : simbolo.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&");
+      if (simbolo.includes("$")) patron += "|(?<![A-Za-z])\\$";
+      return texto.replace(new RegExp(`(?:${patron})\\s*`, "gi"), "").replace(/\s+/g, " ").trim();
+    }
+    function mostrar() {
+      const simbolo = moneda.selectedOptions[0].dataset.simbolo;
+      const texto = limpiar(precio.value.replace(/\s+/g, " ").trim(), simbolo);
+      if (!texto) { ayuda.textContent = base; return; }
+      let final = texto;
+      if (!/S\/|\$|€|\bBs\b/i.test(texto) && /\d/.test(texto)) final = texto.replace(/\d[\d.,']*/, (n) => `${simbolo} ${n}`);
+      ayuda.textContent = `Se verá así: ${final}`;
+    }
+    moneda.addEventListener("change", mostrar);
+    precio.addEventListener("input", mostrar);
+    mostrar();
+  })();
+</script>
 {% endblock %}

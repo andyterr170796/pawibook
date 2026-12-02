@@ -548,34 +548,75 @@ p.chico { font-size: .8rem; }
 .lugares-osm .tabla-contenedor { max-height: 520px; overflow-y: auto; margin-top: 8px; }
 .tabla tr.fila-oculta td { opacity: .55; }
 
-/* ------------------------------------------------------------ landing / acceso */
-.acceso { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+/* ------------------------------------------------------------ landing / acceso (entrar, registro, recuperar) */
+/* Izquierda: panel blanco con olas lima y azul, el gato y la fila de funciones. Derecha: azul con la tarjeta. */
+.acceso { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; background: var(--azul); }
 .acceso-arte {
-  background:
-    url("/static/img/deco/mancha-verde.svg") right -150px top -170px / 360px no-repeat,
-    radial-gradient(circle at 10% 110%, rgba(135, 173, 86, .35), transparent 45%),
-    linear-gradient(135deg, var(--azul) 0%, var(--azul-900) 100%);
-  color: #fff; padding: 48px; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
+  --lima: #97D700; --lima-suave: #D9F0A6; --celeste: #8CC5FF;
+  position: relative; overflow: hidden; background: #fff; color: var(--azul);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 44px 40px 92px;
 }
-.acceso-arte h1 { color: #fff; font-size: clamp(2rem, 3.6vw, 3.1rem); max-width: 14ch; margin: 0 0 14px; }
-.acceso-arte h1 em { font-style: normal; color: var(--verde-hover); }
-.acceso-arte p { font-size: 1.1rem; color: rgba(255, 255, 255, .85); max-width: 44ch; }
-.acceso-arte .logo-claro { height: 54px; width: auto; align-self: flex-start; }
-.huellas-fondo { position: absolute; right: -60px; bottom: -40px; width: 420px; opacity: .08; pointer-events: none; }
-.beneficios { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 26px; max-width: 560px; }
-.beneficio { background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; padding: 12px 14px; }
-.beneficio b { display: block; font-family: var(--fuente-titulo); font-weight: 600; font-size: 1rem; }
-.beneficio span { font-size: .86rem; color: rgba(255, 255, 255, .78); }
-.acceso-form { display: flex; align-items: center; justify-content: center; padding: 40px 24px; background: var(--fondo); }
-.acceso-caja { width: 100%; max-width: 400px; }
-.acceso-caja .logo { height: 50px; width: auto; margin: 0 auto 26px; }
-.acceso-caja .card { padding: 28px; }
+.arte-ola { position: absolute; pointer-events: none; }
+.arte-ola-izq { top: 0; left: 0; width: 220px; height: 140px; fill: var(--lima); }
+.arte-ola-der { top: 0; right: 0; width: 200px; height: 136px; fill: var(--azul); }
+.arte-ola-pie { left: 0; bottom: 0; width: 100%; height: 76px; fill: var(--azul); }
+.arte-ola .borde { fill: var(--lima); }
+.arte-contenido { position: relative; z-index: 1; width: min(100%, 470px); display: flex; flex-direction: column; }
+.arte-marca { display: inline-flex; align-items: center; gap: 10px; align-self: flex-start; margin-bottom: min(24px, 2.4vh); text-decoration: none !important; }
+.arte-marca img { height: 46px; width: auto; }
+.arte-destello { width: 24px; height: 24px; fill: none; stroke: var(--lima); stroke-width: 2.6; stroke-linecap: round; align-self: flex-start; margin: -10px 0 0 -6px; }
+.acceso-arte h1 { font-size: clamp(1.9rem, min(3.2vw, 5.4vh), 2.85rem); font-weight: 700; color: var(--azul); line-height: 1.12; margin: 0 0 14px; letter-spacing: -.01em; }
+.acceso-arte h1 mark {
+  display: inline-block; background: var(--lima); color: var(--azul); padding: 0 .32em .04em; margin-top: 4px; border-radius: 999px;
+}
+.arte-lema { font-size: 1.12rem; font-weight: 800; color: var(--azul-900); margin: 0; max-width: 36ch; line-height: 1.35; }
+.arte-foto { position: relative; align-self: center; width: min(100%, 380px, 46vh); margin-top: min(22px, 2.4vh); }
+.arte-foto img { display: block; width: 100%; height: auto; }
+.arte-huella { position: absolute; width: 46px; height: 46px; fill: var(--celeste); }
+.huella-1 { left: -62px; top: 20%; transform: rotate(-18deg); }
+.huella-2 { right: -54px; top: 38%; transform: rotate(16deg); width: 52px; height: 52px; }
+.huella-3 { right: -40px; top: -10%; fill: var(--lima); transform: rotate(24deg); width: 40px; height: 40px; }
+.arte-corazon { position: absolute; left: 1%; top: 34%; width: 44px; height: 44px; fill: none; stroke: var(--lima); stroke-width: 2.4; transform: rotate(-12deg); }
+.arte-funciones {
+  position: relative; z-index: 1; list-style: none; margin: min(30px, 3vh) 0 0; padding: 0; width: min(100%, 580px);
+  display: grid; grid-template-columns: repeat(5, 1fr);
+}
+.arte-funciones li, .arte-funciones a { display: flex; flex-direction: column; align-items: center; gap: 7px; text-align: center; }
+.arte-funciones li { padding: 2px 8px; }
+.arte-funciones li + li { border-left: 2px solid var(--lima-suave); }
+.arte-funciones a { color: inherit; text-decoration: none !important; }
+.arte-funciones a:hover span { text-decoration: underline; }
+.arte-funciones .ico { color: var(--azul); }
+.arte-funciones .ico-huella { fill: currentColor; }
+.arte-funciones span { font-size: .84rem; font-weight: 800; color: var(--azul); line-height: 1.2; }
+.acceso-form { display: flex; align-items: center; justify-content: center; padding: 40px 24px; background: var(--azul); }
+.acceso-caja { width: 100%; max-width: 430px; }
+.acceso-caja .card { padding: 30px; border: 0; border-radius: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .28); }
+.acceso-caja .card h2 { color: var(--azul); font-weight: 700; font-size: 1.45rem; }
+.acceso-form .aviso-privacidad, .acceso-form .cambio-portal, .acceso-pie { color: rgba(255, 255, 255, .78); }
+.acceso-form .aviso-privacidad a, .acceso-form .cambio-portal a { color: #fff; }
+.acceso-pie { text-align: center; font-size: .88rem; font-weight: 700; margin: 16px 0 0; }
+.acceso-pie:empty { display: none; }
 .divisor { display: flex; align-items: center; gap: 12px; color: var(--texto-3); font-size: .82rem; font-weight: 700; margin: 18px 0; }
 .divisor::before, .divisor::after { content: ""; flex: 1; height: 1px; background: var(--borde); }
 @media (max-width: 900px) {
   .acceso { grid-template-columns: 1fr; }
-  .acceso-arte { padding: 32px 20px; }
-  .beneficios { grid-template-columns: 1fr; }
+  .acceso-arte { padding: 26px 16px 78px; justify-content: flex-start; }
+  .arte-ola-izq { width: 110px; height: 70px; }
+  .arte-ola-der { width: 100px; height: 68px; }
+  .arte-ola-pie { height: 54px; }
+  .arte-marca { align-self: center; margin-bottom: 18px; }
+  .arte-marca img { height: 40px; }
+  .acceso-arte h1 { font-size: 1.8rem; }
+  .arte-lema { font-size: 1rem; }
+  .arte-foto { width: min(76%, 300px); margin-top: 12px; }
+  .arte-huella { width: 30px; height: 30px; }
+  .huella-1 { left: -36px; } .huella-2 { right: -34px; width: 32px; height: 32px; } .huella-3 { right: -22px; width: 26px; height: 26px; }
+  .arte-corazon { width: 32px; height: 32px; }
+  .arte-funciones { margin-top: 16px; }
+  .arte-funciones li { padding: 0 3px; }
+  .arte-funciones .ico { width: 24px; height: 24px; }
+  .arte-funciones span { font-size: .7rem; }
   .acceso-form { padding: 28px 16px 48px; }
 }
 
@@ -830,6 +871,9 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .producto-cuerpo p { margin: 0; font-size: .85rem; color: var(--texto-2); overflow-wrap: anywhere; }
 .producto-tipo { font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--texto-3); }
 .producto-precio { margin-top: auto; padding-top: 6px; font-weight: 800; color: var(--verde-oscuro); }
+.precio-grupo { display: flex; gap: 8px; }
+.campo .precio-grupo select { width: 10.5em; flex: 0 0 auto; max-width: 48%; padding-right: 8px; }
+.campo .precio-grupo input { flex: 1; min-width: 0; }
 .producto-gestion { display: flex; flex-direction: column; gap: 6px; }
 .stat-enlace { color: inherit; text-decoration: none !important; transition: box-shadow .15s; }
 .stat-enlace:hover { box-shadow: var(--sombra-alta); }
@@ -847,17 +891,10 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
   display: inline-block; background: var(--verde); color: var(--azul-900); font-family: var(--fuente-titulo); font-weight: 600;
   font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; white-space: nowrap;
 }
-.sello-grande { font-size: .9rem; padding: 5px 12px; }
 .btn-portal { background: rgba(255, 255, 255, .1); color: #fff; border: 1px solid rgba(255, 255, 255, .25); }
 .btn-portal:hover { background: rgba(255, 255, 255, .18); color: #fff; }
 .topbar-negocios .selector > button { border-color: transparent; }
 .portal-negocios .nav-lateral a.activo { background: var(--azul-50); box-shadow: inset 3px 0 0 var(--verde); }
-.acceso-negocios .acceso-arte {
-  background:
-    url("/static/img/deco/mancha-verde.svg") left -160px bottom -170px / 360px no-repeat,
-    radial-gradient(circle at 90% 0%, rgba(135, 173, 86, .3), transparent 45%),
-    linear-gradient(160deg, var(--azul-900) 0%, var(--azul) 100%);
-}
 
 /* enlaces entre portales */
 .cambio-portal { text-align: center; color: var(--texto-2); font-size: .9rem; margin: 16px 0 0; }

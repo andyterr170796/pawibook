@@ -48,7 +48,7 @@ from utilidades import (
     coordenada_aproximada, cumple_en_fecha, dias_texto, distancia_km, edad_anios, edad_texto,
     emoji_perfil, enlazar_texto, fecha_corta, fecha_larga, gastar_verificacion, guardar_imagen, hace,
     hash_password, icono, limpiar_tags, MESES, meses_texto, necesita_rehash, normalizar, obtener_secret_key,
-    proximo_cumpleanos, slugify, url_segura, verificar_password,
+    precio_texto, proximo_cumpleanos, slugify, url_segura, verificar_password,
 )
 
 PUERTO = int(os.getenv("PAWIBOOK_PUERTO", "8001"))
@@ -88,7 +88,7 @@ templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
 templates.env.globals.update(
     icono=icono, avatar=avatar, cat=cat, edad_texto=edad_texto, emoji_perfil=emoji_perfil,
     proximo_cumpleanos=proximo_cumpleanos, dias_texto=dias_texto, fecha_larga=fecha_larga,
-    fecha_corta=fecha_corta, MESES=MESES, meses_texto=meses_texto,
+    fecha_corta=fecha_corta, MESES=MESES, meses_texto=meses_texto, precio_texto=precio_texto,
 )
 templates.env.filters.update(hace=hace, enlazar=enlazar_texto, fecha_corta=fecha_corta, fecha_larga=fecha_larga)
 
