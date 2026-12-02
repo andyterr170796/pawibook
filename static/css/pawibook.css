@@ -394,6 +394,7 @@ p { margin: 0 0 .8em; }
 .tarjeta-perfil { padding: 20px 16px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; }
 .tarjeta-perfil .nombre { font-family: var(--fuente-titulo); font-size: 1.1rem; font-weight: 600; color: var(--azul-900); }
 .tarjeta-perfil .sub { font-size: .85rem; color: var(--texto-2); }
+.tarjeta-perfil .apellido-familia { font-size: .85rem; font-weight: 800; color: var(--azul-700); margin-top: -4px; }
 .tarjeta-perfil .chips { justify-content: center; margin: 4px 0 8px; }
 .tarjeta-perfil .distancia { position: absolute; top: 12px; right: 12px; font-size: .75rem; font-weight: 800; color: var(--texto-2); background: var(--superficie-2); padding: 2px 8px; border-radius: 999px; }
 .tarjeta-perfil .btn { margin-top: auto; }

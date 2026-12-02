@@ -240,6 +240,7 @@ def _buscar(args: dict) -> dict:
                     resultados.append({
                         "nombre": p.nombre, "especie": cat.ESPECIES.get(p.especie or "otro", ("Otro",))[0],
                         "raza": p.raza, "sexo": p.sexo, "edad": edad_texto(p), "distrito": p.distrito,
+                        "familia": f"Familia {p.familia}" if p.familia else None,  # distingue a las del mismo nombre
                         "tags": p.tags, "enlace": f"/p/{p.handle}",
                     })
     return {"total": len(resultados), "resultados": resultados[:15]}

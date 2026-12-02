@@ -118,6 +118,61 @@ def normalizar(texto: str) -> str:
     return texto.lower().strip()
 
 
+# ---------------------------------------------------------------- apellido de la familia
+# Las mascotas se muestran con «Familia Pérez» para distinguir a las que se llaman igual. Si la cuenta no eligió
+# uno (Usuario.apellido es NULL), se toma el primer apellido de su nombre.
+MAX_APELLIDO = 40
+_PARTICULAS = {"de", "del", "la", "las", "los", "y", "da", "das", "do", "dos", "van", "von", "di", "san"}
+# Segundos nombres frecuentes: en «María José Pérez» el apellido es la tercera palabra, no la segunda
+_NOMBRES = set("""jose maria carlos luis alberto antonio manuel miguel fernando andres eduardo enrique javier jesus
+juan pablo pedro alejandro angel daniel david diego francisco gabriel ignacio rafael ricardo roberto sergio alonso
+mauricio martin jorge cesar victor hugo raul oscar arturo gonzalo sebastian nicolas mateo santiago emilio felipe
+isabel elena fernanda alejandra andrea carolina cristina gabriela lucia luisa paula patricia rosa teresa victoria
+valeria sofia camila ana ines carmen pilar rosario milagros fatima mercedes guadalupe eugenia beatriz josefina
+lourdes angela silvia monica claudia veronica adriana natalia daniela mariana renata ximena alexandra margarita""".split())
+
+
+def apellido_de(nombre: str):
+    """Primer apellido a partir del nombre completo de la cuenta: «Andrés Campaña» -> «Campaña», «Juan Carlos Pérez
+    García» -> «Pérez», «María del Carmen de la Cruz» -> «de la Cruz». None si no se puede saber."""
+    texto = re.sub(r"\(.*?\)|[^\w\s'\-]", " ", nombre or "")
+    if "pawibook" in texto.lower():  # cuentas del sistema ("Administrador Pawibook")
+        return None
+    piezas, pendientes = [], []
+    for palabra in texto.split():
+        if palabra.lower() in _PARTICULAS:
+            pendientes.append(palabra.lower())
+        else:
+            piezas.append(" ".join(pendientes + [palabra]))
+            pendientes = []
+    if len(piezas) < 2:
+        return None
+    if len(piezas) == 2:
+        apellido = piezas[1]
+    elif len(piezas) == 3:
+        apellido = piezas[2] if normalizar(piezas[1].split()[-1]) in _NOMBRES else piezas[1]
+    else:
+        apellido = piezas[2]
+    if any(c.isdigit() or c == "_" for c in apellido):
+        return None
+    if apellido.islower() or apellido.isupper():  # «campaña» o «CAMPAÑA» -> «Campaña»
+        apellido = " ".join(p if p in _PARTICULAS else p.capitalize() for p in apellido.lower().split())
+    return apellido[:MAX_APELLIDO]
+
+
+def limpiar_apellido(texto: str):
+    """Apellido que la familia escribe en Mi cuenta. Devuelve (apellido, error); "" = no mostrarlo."""
+    texto = re.sub(r"\s+", " ", texto or "").strip()
+    texto = re.sub(r"^(la\s+)?familia\b[\s:]*", "", texto, flags=re.I).strip()  # «Familia Pérez» -> «Pérez»
+    if not texto:
+        return "", None
+    if len(texto) > MAX_APELLIDO:
+        return None, f"Usa como máximo {MAX_APELLIDO} caracteres."
+    if not re.fullmatch(r"[^\W\d_]+(?:[ '’\-.][^\W\d_]+)*\.?", texto):
+        return None, "Escribe solo letras (puedes usar espacios, guiones o apóstrofos)."
+    return texto, None
+
+
 def limpiar_tags(texto: str, maximo: int = 15) -> str:
     vistos, tags = set(), []
     for t in re.split(r"[,#\n]+", texto or ""):

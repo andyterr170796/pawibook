@@ -7,7 +7,24 @@
     <h2>{{ icono('usuario', 20) }} Mi cuenta</h2>
     <p style="margin:0"><b>{{ usuario.nombre }}</b></p>
     <p class="suave" style="margin:0">{{ usuario.email }}</p>
-    <p class="tenue" style="margin:8px 0 0">Tu nombre y correo no se muestran en los perfiles públicos. Con esta cuenta manejas {{ mis_perfiles|length }} perfil{{ '' if mis_perfiles|length == 1 else 'es' }}.</p>
+    <p class="tenue" style="margin:8px 0 0">Tu correo y tu nombre completo no se muestran en los perfiles públicos. Con esta cuenta manejas {{ mis_perfiles|length }} perfil{{ '' if mis_perfiles|length == 1 else 'es' }}.</p>
+  </div>
+
+  <div class="seccion-form" id="familia">
+    <h2>{{ icono('usuarios', 20) }} Apellido de tu familia</h2>
+    <p class="suave">Tus mascotas se muestran con el apellido de su familia para que no las confundan con otras del mismo nombre{% set ejemplo = mis_perfiles[0].nombre if mis_perfiles else 'Michi' %}: <b>{{ ejemplo }}</b> · {% if usuario.apellido_familia %}Familia {{ usuario.apellido_familia }}{% else %}<span class="tenue">(sin apellido)</span>{% endif %}.</p>
+    {% if es_demo %}
+    <div class="alerta alerta-info" role="note">La cuenta demo es compartida: su apellido no se puede cambiar.</div>
+    {% else %}
+    <form method="post" action="/cuenta/familia" class="fila envolver" style="max-width:520px;align-items:flex-end">
+      <div class="campo" style="flex:1;min-width:200px;margin:0">
+        <label for="apellido">Apellido</label>
+        <input id="apellido" type="text" name="apellido" maxlength="48" autocomplete="family-name" value="{{ usuario.apellido_familia or '' }}" placeholder="Ej. Pérez" data-sin-emojis>
+      </div>
+      <button class="btn btn-primario" type="submit">Guardar</button>
+    </form>
+    <p class="tenue">Puedes usar uno o los dos apellidos, o el nombre con el que conocen a tu familia. Déjalo vacío para no mostrarlo.</p>
+    {% endif %}
   </div>
 
   <div class="seccion-form">

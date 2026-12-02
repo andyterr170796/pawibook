@@ -49,8 +49,8 @@ from utilidades import (
     BASE_DIR, UPLOADS_DIR, a_fecha, a_float, a_int, avatar, borrar_archivo, contar_palabras,
     coordenada_aproximada, cumple_en_fecha, dias_texto, distancia_km, edad_anios, edad_texto,
     emoji_perfil, enlazar_texto, fecha_corta, fecha_larga, gastar_verificacion, guardar_imagen, hace,
-    hash_password, icono, limpiar_tags, MESES, meses_texto, necesita_rehash, normalizar, obtener_secret_key,
-    precio_texto, proximo_cumpleanos, ruc_valido, slugify, url_segura, verificar_password,
+    hash_password, icono, limpiar_apellido, limpiar_tags, MESES, meses_texto, necesita_rehash, normalizar,
+    obtener_secret_key, precio_texto, proximo_cumpleanos, ruc_valido, slugify, url_segura, verificar_password,
 )
 
 PUERTO = int(os.getenv("PAWIBOOK_PUERTO", "8001"))
@@ -441,7 +441,7 @@ def preparar_comentarios(db: Session, comentarios: list, p: Optional[Perfil]):
 
 def consulta_publicaciones(db: Session):
     return db.query(Publicacion).options(
-        selectinload(Publicacion.autor),
+        selectinload(Publicacion.autor).selectinload(Perfil.usuario),  # «Familia …» en las mascotas
         selectinload(Publicacion.comentarios).selectinload(Comentario.autor),
     )
 
@@ -1000,6 +1000,25 @@ async def cambiar_password(request: Request):
     avisar_cambio_password(u)
     flash(request, "Contraseña actualizada. Cerramos tu sesión en los demás dispositivos.")
     return RedirectResponse("/cuenta", 303)
+
+
+@app.post("/cuenta/familia")
+async def cambiar_apellido(request: Request):
+    """Apellido con el que se muestran las mascotas de la cuenta («Familia Pérez»); vacío = no mostrarlo."""
+    db = obtener_db(request)
+    u = requiere_usuario(request, db)
+    if es_cuenta_demo(u):
+        flash(request, "La cuenta demo es compartida: su apellido no se puede cambiar.", "error")
+        return RedirectResponse("/cuenta", 303)
+    apellido, error = limpiar_apellido((await request.form()).get("apellido"))
+    if error:
+        flash(request, error, "error")
+        return RedirectResponse("/cuenta#familia", 303)
+    u.apellido = apellido
+    db.commit()
+    flash(request, f"Listo: tus mascotas se verán como «Familia {apellido}»." if apellido
+          else "Listo: tus mascotas ya no mostrarán el apellido de tu familia.")
+    return RedirectResponse("/cuenta#familia", 303)
 
 
 @app.post("/cuenta/cerrar-sesiones")
@@ -1738,7 +1757,7 @@ def buscar(request: Request, q: str = "", tipo: str = "mascota", especie: str = 
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
     # Los perfiles propios también salen (p. ej. para ver cómo aparece tu negocio); sin botón de seguir.
-    consulta = db.query(Perfil).filter(Perfil.en_memoria.is_(False))
+    consulta = db.query(Perfil).options(selectinload(Perfil.usuario)).filter(Perfil.en_memoria.is_(False))
     if tipo in ("mascota", "entidad"):
         consulta = consulta.filter(Perfil.tipo == tipo)
     if tipo == "mascota":

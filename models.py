@@ -57,10 +57,20 @@ class Usuario(Base):
     version_sesion = Column(Integer, nullable=False, default=0, server_default="0")
     # Recorridos guiados (driver.js) que la cuenta ya vio, separados por comas: "negocios"
     recorridos = Column(String(120), nullable=False, default="", server_default="")
+    # Apellido que se muestra en sus mascotas («Familia Pérez»). NULL = se toma del nombre; "" = no mostrarlo.
+    apellido = Column(String(40))
     creado = Column(DateTime, default=datetime.now)
 
     perfiles = relationship("Perfil", back_populates="usuario", cascade="all, delete-orphan",
                             order_by="Perfil.id")
+
+    @property
+    def apellido_familia(self):
+        """Apellido con el que se muestran sus mascotas, o None. El nombre completo nunca se muestra."""
+        if self.apellido is not None:
+            return self.apellido or None
+        from utilidades import apellido_de
+        return apellido_de(self.nombre)
 
 
 class TokenRecuperacion(Base):
@@ -151,6 +161,11 @@ class Perfil(Base):
     @property
     def es_entidad(self):
         return self.tipo == "entidad"
+
+    @property
+    def familia(self):
+        """Mascotas: apellido de su familia («Familia Pérez»), para distinguir a las que se llaman igual."""
+        return self.usuario.apellido_familia if self.tipo == "mascota" and self.usuario else None
 
     @property
     def presente(self):

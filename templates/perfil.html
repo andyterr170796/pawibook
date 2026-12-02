@@ -58,6 +58,7 @@
 
     <div class="perfil-datos">
       {% if pf.es_mascota %}
+        {% if pf.familia %}<span>{{ icono('usuarios', 16) }} Familia {{ pf.familia }}</span>{% endif %}
         <span>{{ cat.ESPECIES.get(pf.especie or 'otro')[1] }} {{ cat.ESPECIES.get(pf.especie or 'otro')[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}</span>
         {% if pf.sexo %}<span>{{ cat.SEXOS[pf.sexo][1] }} {{ cat.SEXOS[pf.sexo][0] }}</span>{% endif %}
         {% set e = edad_texto(pf) %}{% if e and not pf.en_memoria %}<span>{{ icono('reloj', 16) }} {{ e }}</span>{% endif %}

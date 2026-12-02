@@ -14,6 +14,7 @@ from models import (
 from utilidades import BASE_DIR, hash_password, nacimiento_desde_edad
 
 DEMO_EMAIL = "demo@pawibook.demo"
+APELLIDO_DEMO = "Rivera"  # «Familia Rivera» en Rocky y Mishi (ficticio)
 # Las cuentas demo no tienen una contraseña conocida (el código es público): la cuenta demo se usa con el
 # botón "Explorar con la cuenta demo" y las cuentas "Vecinos" y "Negocios" solo son dueñas de los datos.
 
@@ -252,6 +253,7 @@ def cargar_demo_si_vacio():
             return u
 
         demo = usuario("Cuenta Demo", DEMO_EMAIL)
+        demo.apellido = APELLIDO_DEMO
         vecinos = usuario("Vecinos Pawibook (demo)", "vecinos@pawibook.demo")
         negocios = usuario("Negocios Pawibook (demo)", "negocios@pawibook.demo")
 
@@ -525,6 +527,10 @@ def complementar_demo():
         vecinos = db.query(Usuario).filter(Usuario.email == "vecinos@pawibook.demo").first()
         if not negocios or not vecinos:
             return
+        demo = db.query(Usuario).filter(Usuario.email == DEMO_EMAIL).first()
+        if demo and demo.apellido is None:  # bases demo de antes del apellido de la familia
+            demo.apellido = APELLIDO_DEMO
+            db.commit()
         # Adopciones y catálogos (si el refugio demo existe y aún no hay ninguna adopción ni producto)
         if not db.query(MascotaAdopcion.id).first() and not db.query(Producto.id).first():
             P = {p.handle: p for p in db.query(Perfil).filter(Perfil.usuario_id == negocios.id)}

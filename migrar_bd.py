@@ -45,6 +45,8 @@ COLUMNAS_NUEVAS = [
     ("usuarios", "recorridos", "VARCHAR(120) NOT NULL DEFAULT ''"),
     # cuenta oficial «Pawibook» (consejos que salen en el inicio de todos)
     ("perfiles", "oficial", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    # apellido de la familia que se muestra en sus mascotas (NULL = se toma del nombre de la cuenta)
+    ("usuarios", "apellido", "VARCHAR(40)"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.

@@ -10,9 +10,9 @@
 {% if pf.oficial %}Cuenta oficial{% elif pf.es_mascota %}{{ cat.ESPECIES.get(pf.especie or 'otro', ('Mascota', ''))[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}{% else %}{{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro', ('Entidad', ''))[0] }}{% endif %}
 {%- endmacro %}
 
-{% macro subtitulo(pf) -%}
+{% macro subtitulo(pf, con_familia=True) -%}
 {% if pf.es_mascota -%}
-{{ pf.raza or cat.ESPECIES.get(pf.especie or 'otro', ('Mascota', ''))[0] }}{% if pf.sexo %} {{ cat.SEXOS[pf.sexo][1] }}{% endif %}{% set e = edad_texto(pf) %}{% if e %} · {{ e }}{% endif %}{% if pf.distrito %} · {{ pf.distrito }}{% endif %}
+{% if con_familia and pf.familia %}Familia {{ pf.familia }} · {% endif %}{{ pf.raza or cat.ESPECIES.get(pf.especie or 'otro', ('Mascota', ''))[0] }}{% if pf.sexo %} {{ cat.SEXOS[pf.sexo][1] }}{% endif %}{% set e = edad_texto(pf) %}{% if e %} · {{ e }}{% endif %}{% if pf.distrito %} · {{ pf.distrito }}{% endif %}
 {%- elif pf.oficial -%}
 Cuenta oficial
 {%- else -%}
@@ -36,8 +36,9 @@ Cuenta oficial
   {% if distancia is not none %}<span class="distancia">{{ '%.1f'|format(distancia) }} km</span>{% endif %}
   <a href="/p/{{ pf.handle }}" aria-label="Ver perfil de {{ pf.nombre }}">{{ avatar(pf, 84) }}</a>
   <a class="nombre" href="/p/{{ pf.handle }}">{{ pf.nombre }}</a>
+  {% if pf.familia %}<div class="apellido-familia">Familia {{ pf.familia }}</div>{% endif %}
   {% set con_marcas = marcas and pf.es_entidad and not pf.oficial %}
-  <div class="sub">{{ subtitulo(pf) }} {% if not con_marcas %}{{ verificado(pf, 14) }}{% endif %}</div>
+  <div class="sub">{{ subtitulo(pf, con_familia=False) }} {% if not con_marcas %}{{ verificado(pf, 14) }}{% endif %}</div>
   {% if con_marcas %}<div class="marcas-negocio"><span class="chip-mapa en-pawibook">🐾 En Pawibook</span>{% if pf.verificada %}<span class="chip-mapa verificado">✓ Verificado</span>{% endif %}</div>{% endif %}
   {% if usuario and pf.usuario_id == usuario.id %}<span class="chip chip-verde">{{ 'Tu negocio' if pf.es_entidad else 'Tu mascota' }}</span>{% endif %}
   {% if pf.es_mascota and pf.lista_tags %}
