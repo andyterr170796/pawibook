@@ -157,6 +157,77 @@ def asegurar_admin():
                 print(f"  Contraseña generada y guardada en: credenciales_admin.txt\n")
 
 
+# ---------------------------------------------------------------- cuenta oficial «Pawibook»
+# Perfil de la cuenta administradora: el admin publica más consejos desde Pawibook Negocios. Sus publicaciones
+# salen en el inicio de todas las familias (main.ids_oficiales). {url} = dirección pública de la web.
+DESCRIPCION_OFICIAL = ("Cuenta oficial de Pawibook 🐾 Consejos para cuidar a tu amigo, novedades de la web y trivias "
+                       "de mascotas. Nuestros consejos son generales: ante cualquier duda de salud, consulta a tu "
+                       "veterinario.")
+CONSEJOS_OFICIALES = [  # del más antiguo al más nuevo (el último queda arriba del inicio)
+    "💉 Vacunas y desparasitación al día = más años juntos.\n\n"
+    "Pídele a tu veterinario el calendario de tu mascota (cada especie y cada edad tiene el suyo), anótalo en el "
+    "Calendario de Pawibook y activa la alerta: te avisamos antes de cada cita.\n\n"
+    "Tip: tómale una foto a su cartilla de vacunas para tenerla siempre en el celular 📸\n"
+    "{url}/calendario\n#salud #vacunas",
+
+    "🚫 Lo que NUNCA debe comer tu perro o tu gato:\n\n"
+    "🍫 Chocolate y café\n🍇 Uvas y pasas\n🧅 Cebolla y ajo (también en salsas y sopas)\n"
+    "🍬 Xilitol: chicles y dulces «sin azúcar»\n🦴 Huesos cocidos (se astillan)\n🍺 Alcohol\n\n"
+    "Y si tienes gato, cuidado con los lirios: son muy tóxicos para ellos. Si comió algo de esta lista, llama a tu "
+    "veterinario de inmediato.\n#alimentacion",
+
+    "🎆 Se vienen Navidad y Año Nuevo, y con ellas los cohetes: son las noches en que más mascotas se pierden.\n\n"
+    "✅ Ponle una placa con tu teléfono y ten fotos recientes a la mano.\n"
+    "✅ Cierra puertas y ventanas antes de medianoche y prepárale un rincón tranquilo con su cama y música suave.\n"
+    "✅ No lo regañes si tiene miedo: acompáñalo con calma.\n"
+    "✅ Sácalo a pasear temprano y siempre con correa.\n\n"
+    "Si aun así se escapa, publica un aviso en Perdidos y encontrados: Pawibook avisa al instante a tus vecinos y "
+    "amigos.\n{url}/perdidos\n#FiestasSinMiedo",
+
+    "☀️ Llega el verano: cuida a tu amigo del calor.\n\n"
+    "💧 Agua fresca siempre, también en los paseos.\n"
+    "🐾 Pasea temprano o al atardecer. Pon el dorso de tu mano en la pista 7 segundos: si te quema, también quema "
+    "sus almohadillas.\n"
+    "🚗 Nunca lo dejes en el auto, ni «un ratito».\n"
+    "🐶 Los de hocico chato (bulldog, pug, shih tzu) y los perros mayores sufren más con el calor.\n\n"
+    "Jadeo muy fuerte, babeo o decaimiento pueden ser un golpe de calor: llévalo a la sombra, refréscalo con agua "
+    "fresca (no helada) y corre al veterinario.\n#verano",
+
+    "🎾 Una mascota que juega es una mascota feliz (y con menos travesuras 😉). Ideas para cada especie:\n\n"
+    "🐶 Perros: paseos diarios y juegos de olfato: esconde premios por la casa.\n"
+    "🐱 Gatos: 2 o 3 ratos cortos de juego con una caña al día y lugares altos para mirar.\n"
+    "🐰 Conejos y cuyes: tiempo fuera de la jaula, túneles y heno ilimitado.\n"
+    "🐦 Aves: juguetes para picotear y tiempo fuera de la jaula, con las ventanas cerradas.\n\n"
+    "¿Y tú, cuánto sabes de tu especie favorita? Ponte a prueba en la nueva trivia de Pawibook 🧠\n"
+    "{url}/trivia\n#juego #trivia",
+]
+
+
+def asegurar_cuenta_oficial(url_base: str) -> bool:
+    """Crea una sola vez el perfil oficial «Pawibook» (de la cuenta administradora) con sus primeros consejos.
+    Si ya existe no lo toca: después lo maneja el admin desde Pawibook Negocios. Devuelve True si lo creó."""
+    with SessionLocal() as db:
+        if db.query(Perfil.id).filter(Perfil.oficial.is_(True)).first():
+            return False
+        admin = db.query(Usuario).filter(Usuario.es_admin.is_(True)).order_by(Usuario.id).first()
+        if not admin:
+            return False
+        handle = next(h for h in ("pawibook", "pawibook-oficial", f"pawibook-{secrets.token_hex(3)}")
+                      if not db.query(Perfil.id).filter(Perfil.handle == h).first())
+        oficial = Perfil(usuario_id=admin.id, tipo="entidad", categoria="otro", handle=handle, nombre="Pawibook",
+                         oficial=True, foto="/static/img/icono.png", descripcion=DESCRIPCION_OFICIAL,
+                         web=url_base[:250], pais="Perú", ciudad="Lima", mostrar_en_mapa=False)
+        db.add(oficial)
+        db.flush()
+        ahora = datetime.now()
+        for i, texto in enumerate(CONSEJOS_OFICIALES):  # en orden: el último queda arriba del inicio
+            db.add(Publicacion(perfil_id=oficial.id, texto=texto.replace("{url}", url_base),
+                               creado=ahora - timedelta(hours=4 * (len(CONSEJOS_OFICIALES) - 1 - i))))
+            db.flush()
+        db.commit()
+        return True
+
+
 def _fecha_hace(anios: int, dias_para_cumple: int) -> date:
     """Fecha de nacimiento para que la mascota tenga `anios` y cumpla dentro de `dias_para_cumple` días."""
     hoy = date.today()

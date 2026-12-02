@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}{% if info_tema %}Trivia: {{ info_tema[0] }}{% else %}Trivia de mascotas{% endif %}{% endblock %}
+{% block og_titulo %}{% if info_tema %}¿Cuánto sabes de {{ info_tema[2] }}? Trivia de Pawibook{% else %}Trivia de mascotas · Pawibook{% endif %}{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>{% if info_tema %}{{ info_tema[1] }} Trivia: {{ info_tema[0] }}{% else %}Trivia de mascotas{% endif %}</h1>
+    <p>{% if info_tema %}{{ por_ronda }} preguntas al azar. Cada respuesta trae un dato para cuidar mejor a tu amigo.{% else %}¿Cuánto sabes de tu especie favorita? Elige una: son {{ por_ronda }} preguntas por ronda, con un dato curioso en cada respuesta.{% endif %}</p>
+  </div>
+  {% if tema %}<a class="btn btn-secundario" href="/trivia">{{ icono('izq', 16) }} Otras especies</a>{% endif %}
+</div>
+
+{% if not tema %}
+<div class="trivia-temas">
+  {% for t in temas %}
+  <a class="card trivia-tema {% if t.clave == sugerido %}sugerido{% endif %}" href="/trivia/{{ t.clave }}" data-record="{{ t.clave }}">
+    <span class="trivia-emoji" aria-hidden="true">{{ t.emoji }}</span>
+    <b>{{ t.nombre }}</b>
+    <small>{{ t.total }} preguntas</small>
+    {% if t.clave == sugerido and perfil %}<span class="chip chip-verde">Para {{ perfil.nombre }}</span>{% endif %}
+    <span class="trivia-record" hidden></span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card trivia-juego" data-tema="{{ tema }}">
+  <noscript><p>Activa JavaScript en tu navegador para jugar.</p></noscript>
+  <div class="trivia-pantalla" data-pantalla="pregunta" hidden>
+    <div class="trivia-progreso"><span class="trivia-paso"></span><span class="trivia-puntos"></span></div>
+    <div class="barra-progreso" aria-hidden="true"><span style="width:0"></span></div>
+    <h2 class="trivia-pregunta" tabindex="-1"></h2>
+    <div class="trivia-opciones"></div>
+    <div class="trivia-dato" hidden role="status"><b class="trivia-veredicto"></b><p></p></div>
+    <button type="button" class="btn btn-primario trivia-siguiente" hidden>Siguiente</button>
+  </div>
+  <div class="trivia-pantalla trivia-final" data-pantalla="final" hidden>
+    <div class="trivia-trofeo" aria-hidden="true"></div>
+    <h2 class="trivia-resultado" tabindex="-1"></h2>
+    <p class="trivia-mensaje"></p>
+    <p class="trivia-record-final" hidden></p>
+    <div class="fila envolver trivia-botones">
+      <button type="button" class="btn btn-primario trivia-otra">{{ icono('cambiar', 16) }} Jugar otra vez</button>
+      <a class="btn btn-secundario" href="/trivia">Elegir otra especie</a>
+    </div>
+    {% if usuario and perfil %}
+    <form method="post" action="/trivia/compartir" class="trivia-compartir">
+      <input type="hidden" name="tema" value="{{ tema }}">
+      <input type="hidden" name="aciertos" value="0">
+      <button class="btn btn-verde">{{ icono('compartir', 16) }} Compartir mi resultado como {{ perfil.nombre }}</button>
+    </form>
+    {% elif not usuario %}
+    <p class="trivia-unete"><a href="/registro">Crea tu cuenta gratis</a> para compartir tu resultado con otras familias.</p>
+    {% endif %}
+  </div>
+</section>
+<script type="application/json" id="datos-trivia">{{ {"preguntas": preguntas, "por_ronda": por_ronda}|tojson }}</script>
+{% endif %}
+<p class="tenue trivia-aviso">Son datos generales de cuidado: ante cualquier duda de salud, consulta a tu veterinario.</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // Récord por tema: comodidad de este navegador (localStorage), no se guarda en Pawibook.
+  const CLAVE = "pawibook-trivia";
+  const records = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || "{}") || {}; } catch (e) { return {}; } };
+  function guardarRecord(tema, n) {
+    try {
+      const r = records();
+      if (!(r[tema] >= n)) { r[tema] = n; localStorage.setItem(CLAVE, JSON.stringify(r)); }
+    } catch (e) { /* sin almacenamiento: solo no se recuerda */ }
+  }
+  const caja = document.querySelector(".trivia-juego");
+  const datos = caja ? JSON.parse(document.getElementById("datos-trivia").textContent) : null;
+  const total = datos ? datos.por_ronda : {{ por_ronda }};
+
+  document.querySelectorAll("[data-record]").forEach(el => {
+    const r = records()[el.dataset.record];
+    if (typeof r === "number") {
+      const s = el.querySelector(".trivia-record");
+      s.textContent = "Tu récord: " + r + " de " + total;
+      s.hidden = false;
+    }
+  });
+  if (!caja) return;
+
+  const $ = sel => caja.querySelector(sel);
+  const pantallas = caja.querySelectorAll(".trivia-pantalla");
+  const tema = caja.dataset.tema;
+  const opciones = $(".trivia-opciones"), dato = $(".trivia-dato"), siguiente = $(".trivia-siguiente");
+  let ronda = [], i = 0, aciertos = 0, anteriores = [];
+
+  function mezclar(lista) {
+    const a = lista.slice();
+    for (let k = a.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [a[k], a[j]] = [a[j], a[k]];
+    }
+    return a;
+  }
+  function mostrar(nombre) {
+    pantallas.forEach(p => { p.hidden = p.dataset.pantalla !== nombre; });
+  }
+  function marcador() {
+    $(".trivia-puntos").textContent = aciertos + (aciertos === 1 ? " acierto" : " aciertos");
+  }
+  function nuevaRonda() {
+    // Evita repetir las preguntas de la ronda anterior mientras alcancen.
+    const frescas = datos.preguntas.filter(q => anteriores.indexOf(q.pregunta) === -1);
+    ronda = mezclar(frescas.length >= total ? frescas : datos.preguntas).slice(0, total);
+    anteriores = ronda.map(q => q.pregunta);
+    i = 0;
+    aciertos = 0;
+    mostrar("pregunta");
+    pintar();
+  }
+  function pintar() {
+    const q = ronda[i];
+    $(".trivia-paso").textContent = "Pregunta " + (i + 1) + " de " + ronda.length;
+    marcador();
+    $(".barra-progreso span").style.width = (100 * i / ronda.length) + "%";
+    $(".trivia-pregunta").textContent = (tema === "mezcla" ? q.emoji + " " : "") + q.pregunta;
+    opciones.replaceChildren();
+    mezclar([q.correcta].concat(q.incorrectas)).forEach(texto => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "trivia-opcion";
+      b.textContent = texto;
+      if (texto === q.correcta) b.dataset.correcta = "1";
+      b.addEventListener("click", () => responder(b));
+      opciones.appendChild(b);
+    });
+    dato.hidden = true;
+    siguiente.hidden = true;
+    if (i > 0) $(".trivia-pregunta").focus();
+  }
+  function responder(boton) {
+    const q = ronda[i];
+    const bien = boton.dataset.correcta === "1";
+    opciones.querySelectorAll("button").forEach(b => {
+      b.disabled = true;
+      if (b.dataset.correcta) b.classList.add("correcta");
+    });
+    if (bien) aciertos++; else boton.classList.add("incorrecta");
+    marcador();
+    $(".barra-progreso span").style.width = (100 * (i + 1) / ronda.length) + "%";
+    dato.className = "trivia-dato " + (bien ? "bien" : "mal");
+    $(".trivia-veredicto").textContent = bien ? "¡Correcto! 🎉" : "Casi… era: " + q.correcta;
+    dato.querySelector("p").textContent = q.dato;
+    dato.hidden = false;
+    siguiente.textContent = i + 1 < ronda.length ? "Siguiente" : "Ver mi resultado";
+    siguiente.hidden = false;
+    siguiente.focus();
+  }
+  function final() {
+    mostrar("final");
+    const antes = records()[tema];
+    guardarRecord(tema, aciertos);
+    $(".trivia-trofeo").textContent = aciertos === total ? "🏆" : aciertos * 2 >= total ? "🎉" : "🐾";
+    $(".trivia-resultado").textContent = "Acertaste " + aciertos + " de " + total;
+    $(".trivia-mensaje").textContent = aciertos === total
+      ? "¡Puntaje perfecto! Tu mascota está en muy buenas manos."
+      : aciertos * 2 >= total
+        ? "¡Muy bien! Con los datos de cada respuesta cuidarás todavía mejor a tu amigo."
+        : "¡Buen intento! Cada respuesta trae un dato para cuidar mejor a tu amigo. ¿Otra ronda?";
+    const rec = $(".trivia-record-final");
+    if (typeof antes === "number") {
+      rec.textContent = aciertos > antes ? "¡Nuevo récord! 🥳" : "Tu récord: " + antes + " de " + total;
+      rec.hidden = false;
+    }
+    const form = caja.querySelector(".trivia-compartir");
+    if (form) form.elements.aciertos.value = aciertos;
+    $(".trivia-resultado").focus();
+  }
+  siguiente.addEventListener("click", () => {
+    i++;
+    if (i < ronda.length) pintar(); else final();
+  });
+  $(".trivia-otra").addEventListener("click", nuevaRonda);
+  nuevaRonda();
+})();
+</script>
+{% endblock %}

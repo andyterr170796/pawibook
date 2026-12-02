@@ -55,7 +55,7 @@
       <a href="/p/{{ e.handle }}">{{ e.nombre }} {{ m.verificado(e, 14) }}</a>
       <span>{{ m.subtitulo(e) }}{% if e.direccion %} · {{ e.direccion }}{% endif %}{% if e.telefono %} · {{ e.telefono }}{% endif %}</span>
       <span class="verif-datos">
-        {% if e.ruc %}RUC <code class="ruc">{{ e.ruc }}</code>{% else %}<span class="chip">Sin RUC</span>{% endif %}
+        {% if e.oficial %}<span class="chip chip-verde">Cuenta oficial</span>{% elif e.ruc %}RUC <code class="ruc">{{ e.ruc }}</code>{% else %}<span class="chip">Sin RUC</span>{% endif %}
         {% if e.verificacion == 'pendiente' %}<span class="estado estado-pendiente verif-estado">Por revisar · {{ e.verificacion_fecha|hace }}</span>
         {% elif e.verificacion == 'rechazada' %}<span class="estado estado-rechazado verif-estado">Rechazada</span> <span class="tenue">{{ e.verificacion_nota }}</span>
         {% elif e.verificada and not e.ruc %}<span class="chip chip-arena">Verificada antes del RUC</span>{% endif %}
@@ -63,7 +63,9 @@
       </span>
     </div>
     <div class="verif-acciones">
-      {% if e.verificada %}
+      {% if e.oficial %}
+      {% if e.usuario_id == usuario.id %}<a class="btn btn-chico btn-secundario" href="{{ ir('negocios', '/') }}">Publicar como Pawibook</a>{% else %}<span class="tenue verif-espera">Cuenta oficial</span>{% endif %}
+      {% elif e.verificada %}
       <form method="post" action="/admin/perfil/{{ e.id }}/verificacion/quitar" data-confirmar="¿Quitar el ✓ a {{ e.nombre }}?"><button class="btn btn-chico btn-secundario">Quitar verificación</button></form>
       {% elif e.ruc %}
       <form method="post" action="/admin/perfil/{{ e.id }}/verificacion/aprobar"><button class="btn btn-chico btn-primario">Verificar</button></form>

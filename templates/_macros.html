@@ -7,19 +7,22 @@
 {%- endmacro %}
 
 {% macro tipo_corto(pf) -%}
-{% if pf.es_mascota %}{{ cat.ESPECIES.get(pf.especie or 'otro', ('Mascota', ''))[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}{% else %}{{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro', ('Entidad', ''))[0] }}{% endif %}
+{% if pf.oficial %}Cuenta oficial{% elif pf.es_mascota %}{{ cat.ESPECIES.get(pf.especie or 'otro', ('Mascota', ''))[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}{% else %}{{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro', ('Entidad', ''))[0] }}{% endif %}
 {%- endmacro %}
 
 {% macro subtitulo(pf) -%}
 {% if pf.es_mascota -%}
 {{ pf.raza or cat.ESPECIES.get(pf.especie or 'otro', ('Mascota', ''))[0] }}{% if pf.sexo %} {{ cat.SEXOS[pf.sexo][1] }}{% endif %}{% set e = edad_texto(pf) %}{% if e %} · {{ e }}{% endif %}{% if pf.distrito %} · {{ pf.distrito }}{% endif %}
+{%- elif pf.oficial -%}
+Cuenta oficial
 {%- else -%}
 {{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro', ('Entidad', ''))[0] }}{% if pf.distrito %} · {{ pf.distrito }}{% endif %}
 {%- endif %}
 {%- endmacro %}
 
 {% macro verificado(pf, tam=16) -%}
-{% if pf.verificada %}<span class="verificado" title="Verificado por Pawibook con su RUC" aria-label="Verificado">{{ icono('check', tam) }}</span>{% endif %}
+{% if pf.oficial %}<span class="verificado" title="Cuenta oficial de Pawibook" aria-label="Cuenta oficial">{{ icono('check', tam) }}</span>
+{%- elif pf.verificada %}<span class="verificado" title="Verificado por Pawibook con su RUC" aria-label="Verificado">{{ icono('check', tam) }}</span>{% endif %}
 {%- endmacro %}
 
 {% macro boton_seguir(pf, siguiendo, chico=False) -%}

@@ -1199,3 +1199,60 @@ body.sin-scroll { overflow: hidden; }
 .recuerdo-mensaje { margin: 16px 0 0; padding: 12px 16px; border-left: 4px solid #C9B6E6; background: var(--superficie-2); border-radius: 0 12px 12px 0; font-style: italic; }
 .recuerdo-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 16px 0; }
 .recuerdo-fotos img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
+
+/* ------------------------------------------------------------ trivia de mascotas */
+.trivia-juego [hidden], .trivia-dia [hidden], .trivia-tema [hidden] { display: none !important; }
+.trivia-temas { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 14px; }
+.trivia-tema {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 20px 14px 16px; text-align: center;
+  color: var(--texto); border: 2px solid transparent; transition: transform .15s, border-color .15s;
+}
+.trivia-tema:hover { text-decoration: none; border-color: var(--azul-100); transform: translateY(-2px); }
+.trivia-tema.sugerido { border-color: var(--verde); }
+.trivia-tema b { font-family: var(--fuente-titulo); font-weight: 600; font-size: 1.15rem; color: var(--azul-900); }
+.trivia-tema small { color: var(--texto-3); font-weight: 700; }
+.trivia-emoji { font-size: 2.6rem; line-height: 1.1; }
+.trivia-record { margin-top: 4px; font-size: .8rem; font-weight: 800; color: var(--verde-oscuro); background: var(--verde-50); border-radius: 999px; padding: 1px 10px; }
+.trivia-juego { max-width: 720px; margin: 0 auto; padding: 22px 24px; }
+.trivia-progreso { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; color: var(--texto-2); font-size: .9rem; margin-bottom: 8px; }
+.trivia-pregunta { font-size: 1.35rem; color: var(--azul-900); margin: 10px 0 16px; outline: none; }
+.trivia-opciones, .trivia-dia-opciones { display: grid; gap: 10px; }
+.trivia-opcion {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px;
+  padding: 11px 16px; border: 2px solid var(--borde); border-radius: 12px; background: var(--superficie);
+  font: inherit; font-weight: 700; color: var(--texto); text-align: left; cursor: pointer;
+}
+.trivia-opcion:hover:not(:disabled) { border-color: var(--azul); background: var(--azul-50); }
+.trivia-opcion:focus-visible { outline: 3px solid var(--azul-100); outline-offset: 2px; }
+.trivia-opcion:disabled { cursor: default; }
+.trivia-opcion:disabled:not(.correcta):not(.incorrecta) { opacity: .6; }
+.trivia-opcion.correcta { border-color: var(--verde-oscuro); background: var(--verde-50); color: var(--verde-oscuro); }
+.trivia-opcion.correcta::after { content: "✓"; font-weight: 900; }
+.trivia-opcion.incorrecta { border-color: var(--rojo); background: var(--rojo-50); color: #A11F25; }
+.trivia-opcion.incorrecta::after { content: "✗"; font-weight: 900; }
+.trivia-dato { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: var(--azul-50); }
+.trivia-dato b { display: block; }
+.trivia-dato.bien b { color: var(--verde-oscuro); }
+.trivia-dato.mal b { color: #A11F25; }
+.trivia-dato p { margin: 4px 0 0; color: var(--texto); }
+.trivia-siguiente { margin-top: 16px; }
+.trivia-final { text-align: center; padding: 10px 0; }
+.trivia-trofeo { font-size: 3.6rem; line-height: 1.1; }
+.trivia-resultado { margin: 8px 0 4px; font-size: 1.6rem; color: var(--azul-900); outline: none; }
+.trivia-mensaje { color: var(--texto-2); margin: 0 auto 6px; max-width: 460px; }
+.trivia-record-final { font-weight: 800; color: var(--verde-oscuro); margin: 0 0 10px; }
+.trivia-botones { justify-content: center; margin-top: 14px; }
+.trivia-compartir { margin-top: 12px; }
+.trivia-unete { margin: 14px 0 0; color: var(--texto-2); }
+.trivia-aviso { text-align: center; font-size: .85rem; margin: 16px 0 0; }
+.trivia-dia-pregunta { font-weight: 700; margin: 0 0 10px; }
+.trivia-dia .trivia-opcion { min-height: 0; padding: 8px 12px; font-size: .9rem; border-radius: 10px; }
+.trivia-dia .trivia-dato { font-size: .9rem; padding: 10px 12px; }
+.trivia-dia-mas { margin-top: 12px; }
+.trivia-en-feed { display: none; margin-bottom: 18px; }
+@media (max-width: 1100px) { .trivia-en-feed { display: block; } }
+@media (max-width: 520px) {
+  .trivia-temas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .trivia-juego { padding: 18px 16px; }
+  .trivia-pregunta { font-size: 1.2rem; }
+}

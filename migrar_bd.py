@@ -43,6 +43,8 @@ COLUMNAS_NUEVAS = [
     ("perfiles", "verificacion_nota", "VARCHAR(300)"),
     # recorridos guiados ya vistos por la cuenta (para no repetirlos en otro dispositivo)
     ("usuarios", "recorridos", "VARCHAR(120) NOT NULL DEFAULT ''"),
+    # cuenta oficial «Pawibook» (consejos que salen en el inicio de todos)
+    ("perfiles", "oficial", "BOOLEAN NOT NULL DEFAULT FALSE"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.

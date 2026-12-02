@@ -63,7 +63,7 @@
         {% set e = edad_texto(pf) %}{% if e and not pf.en_memoria %}<span>{{ icono('reloj', 16) }} {{ e }}</span>{% endif %}
         {% if pf.fecha_nacimiento and not pf.en_memoria %}<span>{{ icono('regalo', 16) }} {{ pf.fecha_nacimiento.day }} de {{ MESES[pf.fecha_nacimiento.month - 1] }}</span>{% endif %}
       {% else %}
-        <span>{{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro')[1] }} {{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro')[0] }}</span>
+        <span>{% if pf.oficial %}🐾 Cuenta oficial{% else %}{{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro')[1] }} {{ cat.CATEGORIAS_ENTIDAD.get(pf.categoria or 'otro')[0] }}{% endif %}</span>
       {% endif %}
       {% if pf.distrito or pf.ciudad or pf.pais %}<span>{{ icono('pin', 16) }} {{ [pf.distrito, pf.ciudad, pf.pais]|select|join(', ') }}</span>{% endif %}
       {% if distancia is not none %}<span>a {{ '%.1f'|format(distancia) }} km de {{ perfil.nombre }}</span>{% endif %}

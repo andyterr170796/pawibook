@@ -38,6 +38,7 @@ import negocios
 import portales
 import seguridad
 import social
+import trivia
 from models import (
     Anuncio, Comentario, CuentaSocial, Evento, Historia, InteresPareja, Lugar, MascotaAdopcion, MeGusta,
     MeGustaComentario, Notificacion, Perfil, Producto, Publicacion, ReportePerdido, SessionLocal, Seguimiento,
@@ -93,6 +94,7 @@ templates.env.globals.update(
     icono=icono, avatar=avatar, cat=cat, edad_texto=edad_texto, emoji_perfil=emoji_perfil,
     proximo_cumpleanos=proximo_cumpleanos, dias_texto=dias_texto, fecha_larga=fecha_larga,
     fecha_corta=fecha_corta, MESES=MESES, meses_texto=meses_texto, precio_texto=precio_texto,
+    trivia_temas=trivia.TEMAS,
 )
 templates.env.filters.update(hace=hace, enlazar=enlazar_texto, fecha_corta=fecha_corta, fecha_larga=fecha_larga)
 
@@ -469,6 +471,11 @@ def ids_en_memoria(db: Session) -> set:
     return {i for (i,) in db.query(Perfil.id).filter(Perfil.en_memoria.is_(True))}
 
 
+def ids_oficiales(db: Session) -> set:
+    """Cuenta oficial «Pawibook»: sus consejos salen en el inicio de todas las familias, la sigan o no."""
+    return {i for (i,) in db.query(Perfil.id).filter(Perfil.oficial.is_(True))}
+
+
 # =================================================================== acceso
 
 @app.get("/", response_class=HTMLResponse)
@@ -485,7 +492,7 @@ def inicio(request: Request, antes: Optional[int] = None):
 
     seguidos = ids_seguidos(db, u.id)  # el inicio es de la cuenta: no cambia al cambiar de mascota
     memoria = ids_en_memoria(db)
-    autores = (seguidos | {x.id for x in u.perfiles}) - memoria
+    autores = (seguidos | {x.id for x in u.perfiles} | ids_oficiales(db)) - memoria
     q = consulta_publicaciones(db).filter(Publicacion.perfil_id.in_(autores))
     if antes:
         q = q.filter(Publicacion.id < antes)
@@ -508,7 +515,7 @@ def inicio(request: Request, antes: Optional[int] = None):
                   avisos_cerca=avisos_cercanos(db, p, 3),
                   destacado_lateral=destacados[0] if destacados else None,
                   destacado_feed=destacados[1] if len(destacados) > 1 else None,
-                  campanas=campanas, sugerencias=sugerencias,
+                  campanas=campanas, sugerencias=sugerencias, trivia_dia=trivia.pregunta_del_dia(p.especie),
                   mas_antiguo=posts[-1].id if len(posts) == 20 else None)
 
 
@@ -1417,7 +1424,7 @@ def datos_desde_form(form, tipo: str) -> dict:
 def perfil_a_datos(pf: Perfil) -> dict:
     campos = ["tipo", "nombre", "descripcion", "pais", "ciudad", "distrito", "lat", "lng", "mostrar_en_mapa",
               "especie", "raza", "sexo", "edad_aprox", "tags", "busca_pareja", "categoria", "direccion",
-              "horario", "telefono", "email_contacto", "web", "foto", "portada"]
+              "horario", "telefono", "email_contacto", "web", "foto", "portada", "oficial"]
     d = {c: getattr(pf, c) for c in campos}
     d["fecha_nacimiento"] = pf.fecha_nacimiento.isoformat() if pf.fecha_nacimiento else ""
     d["id"] = pf.id
@@ -2324,6 +2331,46 @@ def pet_friendly(request: Request, q: str = "", distrito: str = "", amenidad: Li
                   ids_sigo=ids_seguidos(db, u.id) if u else set())
 
 
+# =================================================================== trivia de mascotas
+# Pública (se puede compartir sin cuenta). Las preguntas están en trivia.py; el juego corre en el navegador.
+
+@app.get("/trivia", response_class=HTMLResponse)
+@app.get("/trivia/{tema}", response_class=HTMLResponse)
+def trivia_pagina(request: Request, tema: str = ""):
+    if tema and tema not in trivia.TEMAS:
+        raise HTTPException(404)
+    db = obtener_db(request)
+    u = usuario_sesion(request, db)
+    p = perfil_activo(u, db) if u else None
+    return render(request, db, "trivia.html", u, p, temas=trivia.temas(), tema=tema,
+                  info_tema=trivia.TEMAS.get(tema), preguntas=trivia.preguntas(tema) if tema else [],
+                  por_ronda=trivia.PREGUNTAS_POR_RONDA, sugerido=trivia.tema_de(p.especie) if p else None)
+
+
+@app.post("/trivia/compartir")
+async def trivia_compartir(request: Request):
+    """Publica el resultado de una ronda en el inicio, como la mascota activa. El texto lo arma el servidor."""
+    db = obtener_db(request)
+    u, p = requiere_perfil(request, db)
+    form = await request.form()
+    tema = str(form.get("tema") or "")
+    try:
+        aciertos = int(form.get("aciertos"))
+    except (TypeError, ValueError):
+        aciertos = -1
+    total = trivia.PREGUNTAS_POR_RONDA
+    if tema not in trivia.TEMAS or not 0 <= aciertos <= total:
+        raise HTTPException(400, "Resultado no válido.")
+    if intentos_agotados(request, ("trivia-compartir", str(u.id), 10, 3600)):
+        flash(request, "Ya compartiste varios resultados. Inténtalo más tarde.", "error")
+        return RedirectResponse(f"/trivia/{tema}", 303)
+    enlace = f"{url_publica()}/trivia/{tema}"
+    db.add(Publicacion(perfil_id=p.id, texto=trivia.texto_compartir(tema, aciertos, total, enlace)))
+    db.commit()
+    flash(request, f"¡Listo! Compartiste tu resultado como {p.nombre}.")
+    return RedirectResponse("/", 303)
+
+
 # =================================================================== mascotas perdidas y encontradas
 
 FEMENINO_ESPECIE = {"perro": "perrita", "gato": "gata", "conejo": "coneja"}
@@ -2836,8 +2883,10 @@ def inicializar():
     import seed
     seed.asegurar_admin()
     if os.getenv("PAWIBOOK_DEMO", "1") != "0":
-        seed.cargar_demo_si_vacio()
+        seed.cargar_demo_si_vacio()  # antes que la cuenta oficial: solo carga la demo si no hay ningún perfil
         seed.complementar_demo()
+    if seed.asegurar_cuenta_oficial(url_publica()):
+        print("  Cuenta oficial «Pawibook» creada con sus primeros consejos (la maneja el admin en Negocios).")
     import lugares_osm
     with SessionLocal() as db:
         cuenta = lugares_osm.cargar(db)  # locales reales de Lima (OpenStreetMap) para el mapa

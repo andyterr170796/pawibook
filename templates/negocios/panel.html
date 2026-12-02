@@ -37,7 +37,7 @@
 <div class="encabezado-pagina">
   <div>
     <h1>{{ negocio.nombre }}{{ m.verificado(negocio, 20) }}</h1>
-    <p>{{ m.subtitulo(negocio) }}{% if negocio.verificacion == 'pendiente' %} · <a class="chip chip-arena" href="#verificacion">Verificación en revisión</a>{% elif not negocio.verificada %} · <a class="chip chip-arena" href="#verificacion">Sin verificar</a>{% endif %}</p>
+    <p>{{ m.subtitulo(negocio) }}{% if negocio.verificacion == 'pendiente' %} · <a class="chip chip-arena" href="#verificacion">Verificación en revisión</a>{% elif not negocio.verificada and not negocio.oficial %} · <a class="chip chip-arena" href="#verificacion">Sin verificar</a>{% endif %}</p>
   </div>
   <div class="fila envolver" style="gap:8px" data-recorrido="acciones">
     <a class="btn btn-primario" href="{{ rp('/publicaciones') }}">{{ icono('mas', 18) }} Publicar</a>
@@ -65,7 +65,7 @@
 
 <div class="panel-columnas">
   <div class="pila">
-    {% if hechos < pendientes|length %}
+    {% if hechos < pendientes|length and not negocio.oficial %}
     <section class="card card-pad" data-recorrido="perfil">
       <div class="card-titulo"><h3>{{ icono('check', 18) }} Completa tu perfil</h3><span class="tenue">{{ hechos }} de {{ pendientes|length }}</span></div>
       <div class="barra-progreso" role="progressbar" aria-valuemin="0" aria-valuemax="{{ pendientes|length }}" aria-valuenow="{{ hechos }}"><span style="width:{{ (100 * hechos / pendientes|length)|round|int }}%"></span></div>
@@ -76,7 +76,7 @@
     </section>
     {% endif %}
 
-    {% if not negocio.verificada %}{{ tarjeta_verificacion() }}{% endif %}
+    {% if not negocio.verificada and not negocio.oficial %}{{ tarjeta_verificacion() }}{% endif %}
 
     <section class="card card-pad">
       <div class="card-titulo"><h3>{{ icono('comentario', 18) }} Comentarios recientes</h3><a href="{{ rp('/publicaciones') }}">Responder</a></div>
@@ -145,7 +145,7 @@
 {% set pasos = pasos + [{"claves": ["catalogo"], "titulo": "Tus productos y servicios",
    "texto": "Agrega lo que ofreces con su precio. Se ve en tu perfil y Pawi, nuestro asistente, lo recomienda a las familias."}] %}
 {% endif %}
-{% if not negocio.verificada %}
+{% if not negocio.verificada and not negocio.oficial %}
 {% set pasos = pasos + [{"claves": ["verificacion"], "titulo": "Verifica tu negocio",
    "texto": "Envía tu RUC y, cuando lo revisemos en la SUNAT, tendrás el ✓: más confianza y apareces primero en las búsquedas. Tu RUC no se muestra a las familias."}] %}
 {% endif %}

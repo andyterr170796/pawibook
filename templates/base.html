@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=17">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=18">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -66,6 +66,7 @@
             <a class="menu-item" href="/adopciones">{{ icono('adopcion', 18) }} Adopciones</a>
             <a class="menu-item" href="/perdidos">{{ icono('alerta', 18) }} Perdidos y encontrados</a>
             <a class="menu-item" href="/pet-friendly">{{ icono('cubiertos', 18) }} Restaurantes pet friendly</a>
+            <a class="menu-item" href="/trivia">{{ icono('pregunta', 18) }} Trivia de mascotas</a>
           </div>
           {% if usuario.es_admin %}<a class="menu-item" href="/admin">{{ icono('escudo', 18) }} Administración</a>{% endif %}
           <hr>
@@ -105,6 +106,7 @@
       {{ m.nav('/mapa', 'mapa', 'Mapa') }}
       {{ m.nav('/pet-friendly', 'cubiertos', 'Pet friendly') }}
       {{ m.nav('/perdidos', 'alerta', 'Perdidos') }}
+      {{ m.nav('/trivia', 'pregunta', 'Trivia') }}
       {{ m.nav('/notificaciones', 'campana', 'Notificaciones', notif_sin_leer) }}
       <div class="sep"></div>
       <a href="#" data-abrir-pawi>{{ icono('chispas', 20) }} Pregúntale a Pawi</a>
@@ -126,6 +128,7 @@
       <a href="/adopciones" class="{% if ruta.startswith('/adopciones') %}activo{% endif %}">{{ icono('adopcion', 18) }}<span>Adopciones</span></a>
       <a href="/perdidos" class="{% if ruta.startswith('/perdidos') %}activo{% endif %}">{{ icono('alerta', 18) }}<span>Perdidos</span></a>
       <a href="/pet-friendly" class="{% if ruta == '/pet-friendly' %}activo{% endif %}">{{ icono('cubiertos', 18) }}<span>Pet friendly</span></a>
+      <a href="/trivia" class="{% if ruta.startswith('/trivia') %}activo{% endif %}">{{ icono('pregunta', 18) }}<span>Trivia</span></a>
       <a href="{{ ir('negocios', '/') }}">{{ icono('megafono', 18) }}<span>Negocios</span></a>
     </nav>
     <div class="acciones-top">

@@ -287,6 +287,9 @@ async def eliminar_negocio(request: Request, pid: int):
     db = m.obtener_db(request)
     u = m.requiere_usuario(request, db)
     pf = negocio_propio(u, pid)
+    if pf.oficial:  # si se borrara, seed.asegurar_cuenta_oficial la volvería a crear al reiniciar
+        m.flash(request, "La cuenta oficial de Pawibook no se puede eliminar.", "error")
+        return ir(request, f"/perfil/{pid}/editar")
     form = await request.form()
     if (form.get("confirmar") or "").strip().lower() != pf.nombre.strip().lower():
         m.flash(request, "Para eliminar escribe el nombre exacto del negocio.", "error")

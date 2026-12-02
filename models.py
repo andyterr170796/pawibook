@@ -137,6 +137,9 @@ class Perfil(Base):
     verificacion = Column(String(12))
     verificacion_fecha = Column(DateTime)
     verificacion_nota = Column(String(300))
+    # Cuenta oficial «Pawibook» (seed.asegurar_cuenta_oficial): la maneja el admin desde Negocios y sus
+    # publicaciones salen en el inicio de todas las familias, la sigan o no.
+    oficial = Column(Boolean, default=False, nullable=False)
 
     usuario = relationship("Usuario", back_populates="perfiles")
     publicaciones = relationship("Publicacion", back_populates="autor", cascade="all, delete-orphan")

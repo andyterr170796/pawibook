@@ -1,6 +1,17 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
 {% block titulo %}Inicio{% endblock %}
+{% macro pregunta_del_dia(q, clase='') -%}
+<section class="card card-pad trivia-dia {{ clase }}" aria-label="Pregunta del día">
+  <div class="card-titulo"><h3>{{ icono('pregunta', 18) }} Pregunta del día</h3><a href="/trivia/{{ q.tema }}">Trivia</a></div>
+  <p class="trivia-dia-pregunta">{{ q.emoji }} {{ q.pregunta }}</p>
+  <div class="trivia-dia-opciones">
+    {% for o in q.opciones %}<button type="button" class="trivia-opcion"{% if o == q.correcta %} data-correcta="1"{% endif %}>{{ o }}</button>{% endfor %}
+  </div>
+  <div class="trivia-dato" hidden role="status"><b></b><p>{{ q.dato }}</p></div>
+  <a class="btn btn-suave btn-chico trivia-dia-mas" href="/trivia/{{ q.tema }}" hidden>{{ icono('pregunta', 16) }} Jugar la trivia de {{ trivia_temas[q.tema][2] }}</a>
+</section>
+{%- endmacro %}
 
 {% block contenido %}
 {% if mostrar_historias %}
@@ -64,8 +75,10 @@
 
 {% for post in posts %}
   {{ m.publicacion(post) }}
+  {% if loop.index == 2 and trivia_dia %}{{ pregunta_del_dia(trivia_dia, 'trivia-en-feed') }}{% endif %}
   {% if loop.index == 3 and destacado_feed %}{{ m.anuncio_lateral(destacado_feed) }}<div class="mb"></div>{% endif %}
 {% endfor %}
+{% if posts|length < 2 and trivia_dia %}{{ pregunta_del_dia(trivia_dia, 'trivia-en-feed') }}{% endif %}
 
 {% if mas_antiguo %}
 <div class="cargar-mas"><a class="btn btn-secundario" href="/?antes={{ mas_antiguo }}">Ver publicaciones anteriores</a></div>
@@ -129,6 +142,44 @@
 {% endif %}
 {% endblock %}
 
+{% block scripts %}
+{% if trivia_dia %}
+<script>
+(function () {
+  // Pregunta del día: la misma para todo el día; lo que se respondió se recuerda en este navegador.
+  const CLAVE = "pawibook-pregunta-dia", HOY = {{ hoy.isoformat()|tojson }}, PREGUNTA = {{ trivia_dia.pregunta|tojson }};
+  let guardada = null;
+  try { guardada = JSON.parse(localStorage.getItem(CLAVE) || "null"); } catch (e) { guardada = null; }
+  const tarjetas = document.querySelectorAll(".trivia-dia");
+  function responder(elegida) {
+    try { localStorage.setItem(CLAVE, JSON.stringify({ fecha: HOY, pregunta: PREGUNTA, elegida: elegida })); } catch (e) { /* sin almacenamiento */ }
+    tarjetas.forEach(t => revelar(t, elegida));
+  }
+  function revelar(tarjeta, elegida) {
+    let bien = false;
+    tarjeta.querySelectorAll(".trivia-opcion").forEach(b => {
+      b.disabled = true;
+      if (b.dataset.correcta) b.classList.add("correcta");
+      if (b.textContent === elegida) {
+        bien = !!b.dataset.correcta;
+        if (!bien) b.classList.add("incorrecta");
+      }
+    });
+    const dato = tarjeta.querySelector(".trivia-dato");
+    dato.className = "trivia-dato " + (bien ? "bien" : "mal");
+    dato.querySelector("b").textContent = bien ? "¡Correcto! 🎉" : "Casi… la respuesta correcta está marcada.";
+    dato.hidden = false;
+    tarjeta.querySelector(".trivia-dia-mas").hidden = false;
+  }
+  tarjetas.forEach(t => t.querySelectorAll(".trivia-opcion").forEach(b => {
+    b.addEventListener("click", () => responder(b.textContent));
+  }));
+  if (guardada && guardada.fecha === HOY && guardada.pregunta === PREGUNTA) tarjetas.forEach(t => revelar(t, guardada.elegida));
+})();
+</script>
+{% endif %}
+{% endblock %}
+
 {% block derecha %}
 <aside class="columna-derecha" aria-label="Información adicional">
   <section class="card card-pad">
@@ -139,6 +190,8 @@
       <p class="tenue" style="margin:0">Sin eventos en los próximos 30 días. <a href="/calendario">Agenda una cita o vacuna</a>.</p>
     {% endif %}
   </section>
+
+  {% if trivia_dia %}{{ pregunta_del_dia(trivia_dia) }}{% endif %}
 
   {% if avisos_cerca %}
   <section class="card card-pad">
