@@ -49,6 +49,7 @@ COLUMNAS_NUEVAS = [
     ("usuarios", "apellido", "VARCHAR(40)"),
     # correo confirmado (las cuentas creadas antes con contraseña lo confirman al volver a entrar: ver migrar())
     ("usuarios", "correo_verificado", "BOOLEAN NOT NULL DEFAULT TRUE"),
+    ("usuarios", "verificacion_enviada", "TIMESTAMP"),  # para no reenviar el enlace solo mientras siga vigente
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.

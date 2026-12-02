@@ -62,6 +62,7 @@ class Usuario(Base):
     # El registro con contraseña crea la cuenta sin confirmar: no se puede entrar hasta abrir el enlace que llega
     # al correo. Las cuentas de Google/Facebook, del admin y demo ya vienen confirmadas.
     correo_verificado = Column(Boolean, nullable=False, default=True, server_default=text("true"))
+    verificacion_enviada = Column(DateTime)  # último enlace enviado: mientras siga vigente no se manda otro solo
     creado = Column(DateTime, default=datetime.now)
 
     perfiles = relationship("Perfil", back_populates="usuario", cascade="all, delete-orphan",

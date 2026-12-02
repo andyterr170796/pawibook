@@ -303,6 +303,23 @@ def correo_password_cambiada(nombre: str, url_base: str) -> tuple:
                               preencabezado="La contraseña de tu cuenta acaba de cambiar."), texto
 
 
+def correo_cuenta_eliminada(nombre: str, url_base: str) -> tuple:
+    """Confirmación de que la cuenta y sus datos se borraron (la persona la eliminó desde Mi cuenta)."""
+    asunto = "Tu cuenta de Pawibook se eliminó"
+    cuerpo = (
+        _p(f"Hola <b>{html.escape(nombre)}</b>, eliminamos tu cuenta de Pawibook y todos sus datos: perfiles, "
+           "fotos, publicaciones, historias, avisos y solicitudes.")
+        + _p("Gracias por haber sido parte de la comunidad. Si algún día quieres volver, puedes crear una cuenta "
+             "nueva cuando quieras. 🐾")
+        + _nota("<b>¿No fuiste tú?</b> Alguien entró con tu contraseña. Responde este correo para avisarnos y "
+                "cambia esa contraseña donde la uses.")
+    )
+    texto = (f"Hola {nombre}, eliminamos tu cuenta de Pawibook y todos sus datos.\n\n"
+             "Si no fuiste tú, responde este correo para avisarnos.")
+    return asunto, _plantilla("Cuenta eliminada", cuerpo, url_base,
+                              preencabezado="Eliminamos tu cuenta y todos sus datos."), texto
+
+
 def correo_solicitud_adopcion(refugio: str, mascota: str, solicitante: str, enlace: str) -> tuple:
     """Al refugio: una familia quiere adoptar (enlace = página de Adopciones en Pawibook Negocios)."""
     asunto = f"🏡 Nueva solicitud para adoptar a {mascota}"

@@ -784,20 +784,23 @@
   })();
 
   // ------------------------------------------------------------ encuadrar fotos de perfil y portada (Cropper.js)
-  // Al elegir una foto en un input[data-recortar] (1 = cuadrada para el perfil, 3 = 3:1 para la portada) se abre
-  // una ventana para moverla y acercarla, como en Facebook o WhatsApp. Lo que se sube es la foto ya encuadrada.
+  // Al elegir una foto en un input[data-recortar] (1 = círculo para el perfil, 3 = 3:1 para la portada) se abre una
+  // ventana como la de WhatsApp o Facebook: un marco fijo y grande en el centro, y la foto se mueve y se acerca por
+  // detrás, siempre cubriendo el marco (nunca quedan bordes vacíos). Lo que se sube es la foto ya encuadrada.
   // Sin la librería (si el CDN no carga) la foto se sube tal cual y el servidor la recorta al centro.
   (function () {
     const dialogo = $("#dialogo-recorte");
     if (!dialogo || !window.Cropper) return;
     const img = $(".recorte-area img", dialogo), barra = $(".recorte-zoom input", dialogo);
     const SALIDA = { "1": [800, 800], "3": [1800, 600] };
-    let cropper = null, input = null, url = null, minimo = 1, propio = false;
+    const ACERCAR_MAX = 4;  // hasta 4 veces el tamaño mínimo
+    let cropper = null, input = null, url = null, minimo = 1, propio = false, listo = false;
 
     function limpiar() {
       if (cropper) { cropper.destroy(); cropper = null; }
       if (url) { URL.revokeObjectURL(url); url = null; }
       img.removeAttribute("src");
+      listo = false;
     }
     function cancelar() {
       if (input) input.value = "";  // sin foto elegida: queda la que tenía
@@ -808,6 +811,32 @@
     dialogo.addEventListener("cancel", (e) => { e.preventDefault(); cancelar(); });  // tecla Escape
     $$("[data-recorte-cancelar]", dialogo).forEach((b) => b.addEventListener("click", cancelar));
 
+    // Que la foto cubra todo el marco: si quedó corrida, vuelve a su lugar (como en WhatsApp al soltar)
+    function encajar() {
+      if (!cropper || !listo) return;
+      const caja = cropper.getCropBoxData(), lienzo = cropper.getCanvasData();
+      let left = Math.min(lienzo.left, caja.left), top = Math.min(lienzo.top, caja.top);
+      left = Math.max(left, caja.left + caja.width - lienzo.width);
+      top = Math.max(top, caja.top + caja.height - lienzo.height);
+      if (Math.abs(left - lienzo.left) > 0.5 || Math.abs(top - lienzo.top) > 0.5) cropper.setCanvasData({ left, top });
+    }
+    function preparar() {
+      // Marco: lo más grande posible dentro de la ventana (con margen), centrado. Foto: la cubre justo y centrada.
+      const area = cropper.getContainerData(), forma = Number(input.dataset.recortar === "1" ? 1 : 3);
+      let ancho = area.width * 0.9, alto = ancho / forma;
+      if (alto > area.height * 0.86) { alto = area.height * 0.86; ancho = alto * forma; }
+      const caja = { left: (area.width - ancho) / 2, top: (area.height - alto) / 2, width: ancho, height: alto };
+      cropper.setCropBoxData(caja);
+      const foto = cropper.getImageData();
+      minimo = Math.max(caja.width / foto.naturalWidth, caja.height / foto.naturalHeight);
+      cropper.zoomTo(minimo);
+      const lienzo = cropper.getCanvasData();
+      cropper.setCanvasData({ left: caja.left + (caja.width - lienzo.width) / 2,
+                              top: caja.top + (caja.height - lienzo.height) / 2 });
+      barra.value = 0;
+      listo = true;
+    }
+
     // Se escucha en la fase de captura del documento: así la vista previa normal no ve la foto sin encuadrar.
     document.addEventListener("change", (e) => {
       const inp = e.target;
@@ -817,36 +846,40 @@
       if (!archivo || !/^image\/(jpeg|png|webp|gif|bmp)$/i.test(archivo.type)) return;
       e.stopPropagation();
       input = inp;
-      const forma = inp.dataset.recortar === "1" ? "1" : "3";
-      dialogo.classList.toggle("circulo", forma === "1");
-      $("#titulo-recorte").textContent = forma === "1" ? "Encuadra tu foto de perfil" : "Encuadra tu portada";
+      const circulo = inp.dataset.recortar === "1";
+      dialogo.classList.toggle("circulo", circulo);
+      $("#titulo-recorte").textContent = circulo ? "Encuadra tu foto de perfil" : "Encuadra tu portada";
       url = URL.createObjectURL(archivo);
       img.onerror = () => { dialogo.close(); };  // formato que el navegador no abre: se sube tal cual
       img.src = url;
       dialogo.showModal();
       cropper = new window.Cropper(img, {
-        aspectRatio: Number(forma), viewMode: 1, dragMode: "move", autoCropArea: 1, checkOrientation: false,
+        aspectRatio: circulo ? 1 : 3, viewMode: 0, dragMode: "move", autoCropArea: 1, checkOrientation: false,
         cropBoxMovable: false, cropBoxResizable: false, toggleDragModeOnDblclick: false, guides: false,
-        center: false, highlight: false, background: false, responsive: true, restore: false,
-        ready() {
-          const caja = cropper.getCropBoxData(), foto = cropper.getImageData();
-          minimo = Math.max(caja.width / foto.naturalWidth, caja.height / foto.naturalHeight);  // cubre el marco
-          barra.value = 0;
-        },
+        center: false, highlight: false, background: false, responsive: false, restore: false,
+        ready: preparar,
+        cropend: encajar,
         zoom(ev) {
-          if (ev.detail.ratio < minimo) { ev.preventDefault(); cropper.zoomTo(minimo); return; }
-          if (ev.detail.ratio > minimo * 4) { ev.preventDefault(); return; }
-          barra.value = (ev.detail.ratio / minimo - 1) / 3;
+          if (!listo) return;
+          if (ev.detail.ratio < minimo || ev.detail.ratio > minimo * ACERCAR_MAX) {
+            ev.preventDefault();
+            const limite = ev.detail.ratio < minimo ? minimo : minimo * ACERCAR_MAX;
+            if (Math.abs(ev.detail.oldRatio - limite) > 1e-6) setTimeout(() => { cropper.zoomTo(limite); }, 0);
+            return;
+          }
+          barra.value = (ev.detail.ratio / minimo - 1) / (ACERCAR_MAX - 1);
+          setTimeout(encajar, 0);
         },
       });
     }, true);
 
     barra.addEventListener("input", () => {
-      if (cropper) cropper.zoomTo(minimo * (1 + 3 * Number(barra.value)));
+      if (cropper && listo) cropper.zoomTo(minimo * (1 + (ACERCAR_MAX - 1) * Number(barra.value)));
     });
 
     $("[data-recorte-usar]", dialogo).addEventListener("click", () => {
-      if (!cropper || !input) return;
+      if (!cropper || !input || !listo) return;
+      encajar();
       const destino = input, [ancho, alto] = SALIDA[destino.dataset.recortar === "1" ? "1" : "3"];
       const lienzo = cropper.getCroppedCanvas({ width: ancho, height: alto, fillColor: "#fff",
                                                 imageSmoothingEnabled: true, imageSmoothingQuality: "high" });

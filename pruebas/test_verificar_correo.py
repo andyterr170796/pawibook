@@ -70,10 +70,27 @@ class PruebasConfirmarCorreo(unittest.TestCase):
         self.assertIn("caro@gmail.com", c.get("/verificar/pendiente").text)
         self.assertFalse(self.usuario().correo_verificado)
         self.assertIn("/login", c.get("/perfil/nuevo", follow_redirects=False).headers["location"], "sin sesión")
-        r = self.entrar(self.cliente())
-        self.assertEqual(r.status_code, 403)
-        self.assertIn("aún no está confirmado", r.text)
-        self.assertEqual(len(self.correos), 2, "al intentar entrar se reenvía el enlace")
+        for _ in range(2):
+            r = self.entrar(self.cliente())
+            self.assertEqual(r.status_code, 403)
+            self.assertIn("aún no está confirmado", r.text)
+        self.assertEqual(len(self.correos), 1, "un solo correo: entrar sin confirmar no manda otro enlace")
+
+    def test_cuenta_vieja_recibe_el_enlace_al_entrar_una_vez(self):
+        from datetime import datetime, timedelta
+        with SessionLocal() as db:  # como las que dejó sin confirmar la migración: nunca recibieron un enlace
+            db.add(Usuario(nombre="Vieja", email="vieja@gmail.com", correo_verificado=False,
+                           password_hash=utilidades.hash_password(CLAVE)))
+            db.commit()
+        for _ in range(3):
+            self.assertEqual(self.entrar(self.cliente(), "vieja@gmail.com").status_code, 403)
+        self.assertEqual(len(self.correos), 1, "la primera vez sí lo recibe, después ya no")
+        with SessionLocal() as db:  # el enlace venció: al entrar recibe uno nuevo
+            u = db.query(Usuario).filter(Usuario.email == "vieja@gmail.com").one()
+            u.verificacion_enviada = datetime.now() - timedelta(hours=main.HORAS_VERIFICACION + 1)
+            db.commit()
+        self.entrar(self.cliente(), "vieja@gmail.com")
+        self.assertEqual(len(self.correos), 2)
 
     def test_el_enlace_activa_la_cuenta_una_sola_vez(self):
         self.registrar()

@@ -1389,7 +1389,9 @@ dialog.modal.recorte { width: min(620px, calc(100vw - 24px)); }
 .recorte-area { height: min(56vh, 420px); background: #10203a; border-radius: 12px; overflow: hidden; }
 .recorte-area img { display: block; max-width: 100%; }
 .recorte .cropper-view-box { outline: 3px solid rgba(255, 255, 255, .95); outline-offset: -1px; }
-.recorte .cropper-modal { background: #0b1d33; opacity: .6; }
+.recorte .cropper-modal { background: #0b1d33; opacity: .62; }
+.recorte .cropper-view-box { box-shadow: 0 0 0 1px rgba(1, 58, 111, .35); }
+.recorte .cropper-move { cursor: grab; }
 .recorte.circulo .cropper-view-box, .recorte.circulo .cropper-face { border-radius: 50%; }
 .recorte-zoom { display: flex; align-items: center; gap: 12px; margin-top: 14px; color: var(--texto-2); }
 .recorte-zoom input { flex: 1; accent-color: var(--azul); }

@@ -54,6 +54,24 @@
       <button class="btn btn-secundario" type="submit">Cerrar sesión en los demás dispositivos</button>
     </form>
   </div>
+
+  <div class="seccion-form zona-peligro" id="eliminar">
+    <h2 style="color:var(--rojo)">{{ icono('basura', 20) }} Eliminar mi cuenta</h2>
+    {% if usuario.es_admin %}
+    <p class="suave">La cuenta administradora (dueña también de la cuenta oficial «Pawibook») no se puede eliminar desde aquí.</p>
+    {% else %}
+    <p class="suave">Se borra para siempre: tu cuenta, tus mascotas{% if mis_negocios %} y negocios{% endif %}, sus fotos, publicaciones, historias, comentarios, avisos de perdidos, solicitudes de adopción y a quién sigues. No se puede deshacer.</p>
+    {% if error_eliminar %}<div class="alerta alerta-error" role="alert">{{ error_eliminar }}</div>{% endif %}
+    <form method="post" action="/cuenta/eliminar" style="max-width:520px" data-confirmar="¿Eliminar tu cuenta y todos sus datos para siempre?">
+      <div class="rejilla-2">
+        <div class="campo"><label for="confirmar-eliminar">Escribe ELIMINAR</label><input id="confirmar-eliminar" type="text" name="confirmar" required autocomplete="off" data-sin-emojis></div>
+        <div class="campo"><label for="password-eliminar">Tu contraseña</label><input id="password-eliminar" type="password" name="password" required autocomplete="current-password"></div>
+      </div>
+      <button class="btn btn-peligro" type="submit">{{ icono('basura', 16) }} Eliminar mi cuenta para siempre</button>
+    </form>
+    <p class="tenue mt">¿Entraste con Google o Facebook y no tienes contraseña? Crea una con <a href="/recuperar">«¿Olvidaste tu contraseña?»</a> y vuelve aquí.</p>
+    {% endif %}
+  </div>
   {% endif %}
 </div>
 {% endblock %}

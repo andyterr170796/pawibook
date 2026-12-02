@@ -637,11 +637,15 @@ async def login(request: Request):
         db.commit()
     if not u.correo_verificado:
         seguridad.registrar("login_sin_confirmar", request, usuario=u.id)
-        enviado = enviar_verificacion(request, u)
+        # Un solo correo: si ya tiene un enlace vigente no se manda otro (puede pedirlo con «Reenviar el enlace»).
+        # Las cuentas viejas que nunca recibieron uno lo reciben la primera vez que intentan entrar.
+        enviado = not enlace_vigente(u) and enviar_verificacion(request, db, u)
         request.session["confirmar"] = u.email
         return pagina_confirmar(request, db, u.email, codigo=403, aviso=(
-            "Tu correo aún no está confirmado. " + ("Te enviamos un enlace nuevo: ábrelo para activar tu cuenta."
-                                                    if enviado else "Usa el último enlace que te enviamos.")))
+            "Tu correo aún no está confirmado. " + (
+                "Te enviamos un enlace: ábrelo para activar tu cuenta." if enviado else
+                "Abre el enlace que te enviamos (revisa también spam o promociones). Si no lo encuentras, pide "
+                "otro abajo.")))
     seguridad.registrar("login_ok", request, usuario=u.id)
     iniciar_sesion(request, u)
     return RedirectResponse(destino, 303)
@@ -700,7 +704,7 @@ async def registro(request: Request):
     db.add(u)
     db.commit()
     seguridad.registrar("registro", request, usuario=u.id, portal=request.state.portal)
-    enviar_verificacion(request, u)  # la cuenta se activa al abrir el enlace (verificar_correo)
+    enviar_verificacion(request, db, u)  # la cuenta se activa al abrir el enlace (verificar_correo)
     request.session.clear()
     request.session["confirmar"] = u.email
     return RedirectResponse(portales.rp(request, "/verificar/pendiente"), 303)
@@ -717,7 +721,13 @@ def huella_correo(email: str) -> str:
     return hashlib.sha256(("pawibook-correo:" + email).encode("utf-8")).hexdigest()[:20]
 
 
-def enviar_verificacion(request: Request, u: Usuario) -> bool:
+def enlace_vigente(u: Usuario) -> bool:
+    """Ya tiene un enlace para confirmar que no venció: no se le manda otro sin que lo pida."""
+    return bool(u.verificacion_enviada
+                and datetime.now() - u.verificacion_enviada < timedelta(hours=HORAS_VERIFICACION))
+
+
+def enviar_verificacion(request: Request, db: Session, u: Usuario) -> bool:
     """Envía el enlace para confirmar el correo (máx. 3 por hora por cuenta). True si lo envió."""
     if intentos_agotados(request, ("confirmar-cuenta", f"u:{u.id}", 3, 3600)):
         return False
@@ -729,6 +739,8 @@ def enviar_verificacion(request: Request, u: Usuario) -> bool:
         u.nombre, enlace, HORAS_VERIFICACION, base, negocio=portal == "negocios"))
     if not correos.configurado() and os.getenv("PAWIBOOK_PROXY") != "azure":
         print(f"  [confirmar correo] {enlace}", flush=True)  # solo en tu PC sin Resend, para poder probar (nunca en Azure)
+    u.verificacion_enviada = datetime.now()
+    db.commit()
     seguridad.registrar("verificacion_enviada", request, usuario=u.id)
     return True
 
@@ -754,7 +766,7 @@ async def verificar_reenviar(request: Request):
         return pagina_confirmar(request, db, email, codigo=429, error=seguridad.MENSAJE_LIMITE)
     u = db.query(Usuario).filter(Usuario.email == email).first() if email else None
     if u and not u.correo_verificado and not seguridad.error_correo(email):
-        enviar_verificacion(request, u)
+        enviar_verificacion(request, db, u)  # lo pidió: se envía aunque el anterior siga vigente
     request.session["confirmar"] = email
     # Misma respuesta haya o no una cuenta pendiente: no sirve para averiguar qué correos están registrados.
     return pagina_confirmar(request, db, email, aviso="Si hay una cuenta pendiente con ese correo, te enviamos un "
@@ -1112,6 +1124,45 @@ async def cambiar_apellido(request: Request):
     flash(request, f"Listo: tus mascotas se verán como «Familia {apellido}»." if apellido
           else "Listo: tus mascotas ya no mostrarán el apellido de tu familia.")
     return RedirectResponse("/cuenta#familia", 303)
+
+
+@app.post("/cuenta/eliminar")
+async def eliminar_cuenta(request: Request):
+    """La persona borra su cuenta y todos sus datos. Pide escribir ELIMINAR y la contraseña actual."""
+    db = obtener_db(request)
+    u = requiere_usuario(request, db)
+    p = perfil_activo(u, db)
+    form = await request.form()
+
+    def con_error(texto, codigo=400):
+        return sin_cache(con_estado(render(request, db, "cuenta.html", u, p, es_demo=es_cuenta_demo(u),
+                                           correo_activo=correos.configurado(), error_eliminar=texto), codigo))
+
+    if es_cuenta_demo(u):
+        return con_error("La cuenta demo es compartida: no se puede eliminar.", 403)
+    if u.es_admin:  # también es dueña de la cuenta oficial «Pawibook»
+        return con_error("La cuenta administradora no se puede eliminar desde aquí.", 403)
+    if intentos_agotados(request, ("eliminar-cuenta", f"u:{u.id}", 5, 900)):
+        return con_error(seguridad.MENSAJE_LIMITE, 429)
+    if (form.get("confirmar") or "").strip().upper() != "ELIMINAR":
+        return con_error("Escribe ELIMINAR (en mayúsculas o minúsculas) para confirmar.")
+    if not verificar_password((form.get("password") or "")[:1024], u.password_hash):
+        seguridad.registrar("eliminar_cuenta_fallido", request, usuario=u.id)
+        return con_error("La contraseña no es correcta.")
+    uid, email, nombre = u.id, u.email, u.nombre
+    for pf in list(u.perfiles):  # sus fotos, publicaciones, historias, catálogo, adopciones y anuncios
+        borrar_perfil(db, u, pf)
+    for (foto,) in db.query(ReportePerdido.foto).filter(ReportePerdido.usuario_id == uid):
+        borrar_archivo(foto)
+    # Lo demás de la cuenta (avisos, seguimientos, solicitudes, Google/Facebook, enlaces) lo borra la base en cascada
+    db.refresh(u)  # su lista de perfiles ya está vacía: que no intente borrarlos otra vez
+    db.delete(u)
+    db.commit()
+    seguridad.registrar("cuenta_eliminada", request, usuario=uid)
+    correos.enviar_en_segundo_plano(email, *correos.correo_cuenta_eliminada(nombre, url_publica()))
+    request.session.clear()
+    flash(request, "Tu cuenta y todos sus datos se eliminaron. Gracias por haber sido parte de Pawibook 🐾")
+    return RedirectResponse("/", 303)
 
 
 @app.post("/cuenta/cerrar-sesiones")
