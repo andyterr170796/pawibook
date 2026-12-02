@@ -107,6 +107,14 @@ TIPOS_LUGAR = {
     "otro": ("Otro", "📍", "servicios"),
 }
 
+# Buscar: categorías de negocios + parques (que solo existen como lugares del mapa)
+CATEGORIAS_BUSCAR = {**CATEGORIAS_ENTIDAD, "parque": ("Parques", "🌳")}
+# Lugar.tipo -> categoría de CATEGORIAS_BUSCAR (para filtrar los lugares del mapa en Buscar)
+LUGAR_A_CATEGORIA = {
+    "parque": "parque", "parque_canino": "parque", "veterinaria": "veterinaria", "tienda": "tienda",
+    "grooming": "grooming", "refugio": "refugio", "hospedaje": "otro", "restaurante": "restaurante", "otro": "otro",
+}
+
 # Avisos de mascotas perdidas / encontradas: (etiqueta corta, emoji, texto del sello)
 TIPOS_AVISO = {
     "perdido": ("Perdida", "🚨", "Se busca"),

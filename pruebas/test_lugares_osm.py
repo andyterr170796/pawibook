@@ -208,5 +208,61 @@ class PruebasMapaYAdmin(Escenario):
         self.assertFalse(self.lugares()["node/1"].oculto)
 
 
+TARJETA_SOL = 'class="nombre" href="/p/vet-sol"'  # la tarjeta del negocio con perfil en los resultados
+
+
+class PruebasBuscar(Escenario):
+    """Buscar muestra, como el mapa, los lugares sin perfil después de los negocios con perfil en Pawibook."""
+
+    def setUp(self):
+        super().setUp()
+        self.escribir([local("node/1", "Vet Patitas"), local("node/2", "Pet Shop Firulais", tipo="tienda"),
+                       local("node/3", "Parque de Perros Kennedy", tipo="parque_canino"),
+                       local("node/4", "Vet Lejana", lat=-12.30, lng=-76.95),
+                       local("node/5", "Vet Cerrada")])
+        self.cargar()
+        with SessionLocal() as db:
+            db.query(Lugar).filter(Lugar.osm_id == "node/5").update({"oculto": True})
+            db.commit()
+
+    def test_perfiles_primero_y_lugares_con_su_fuente(self):
+        r = self.entrar().get("/buscar?tipo=entidad").text
+        for nombre in ("Vet Patitas", "Pet Shop Firulais", "Parque de Perros Kennedy"):
+            self.assertIn(nombre, r)
+        self.assertIn(TARJETA_SOL, r)
+        self.assertNotIn("Vet Cerrada", r, "lo que el admin ocultó tampoco sale en Buscar")
+        self.assertLess(r.index(TARJETA_SOL), r.index("Vet Patitas"), "los registrados en Pawibook primero")
+        self.assertIn("🐾 En Pawibook", r)
+        self.assertIn("colaboradores de OpenStreetMap", r, "atribución obligatoria (ODbL)")
+        self.assertIn("destination=-12.12,-77.03", r, "«Cómo llegar» a los lugares")
+        self.assertNotIn("Vet Patitas", self.entrar().get("/buscar?tipo=mascota").text)
+        self.assertNotIn("Vet Patitas", self.entrar().get("/buscar?tipo=entidad&pais=Chile").text)
+
+    def test_filtros(self):
+        c = self.entrar()
+        r = c.get("/buscar?tipo=entidad&categoria=veterinaria").text
+        self.assertIn("Vet Patitas", r)
+        self.assertNotIn("Pet Shop Firulais", r)
+        r = c.get("/buscar?tipo=entidad&categoria=parque").text
+        self.assertIn("Parque de Perros Kennedy", r)
+        self.assertNotIn(TARJETA_SOL, r, "los parques solo existen como lugares del mapa")
+        r = c.get("/buscar?tipo=todos&q=firulais").text
+        self.assertIn("Pet Shop Firulais", r)
+        self.assertNotIn("Vet Patitas", r)
+        r = c.get("/buscar?tipo=entidad&cerca=3").text
+        self.assertIn("Vet Patitas", r)
+        self.assertNotIn("Vet Lejana", r)
+
+    def test_verificado_es_otra_marca(self):
+        c = self.entrar()
+        self.assertNotIn("✓ Verificado</span>", c.get("/buscar?tipo=entidad&q=sol").text)
+        with SessionLocal() as db:
+            db.get(Perfil, 2).verificada = True
+            db.commit()
+        r = c.get("/buscar?tipo=entidad&q=sol").text
+        self.assertIn("🐾 En Pawibook", r)
+        self.assertIn("✓ Verificado</span>", r)
+
+
 if __name__ == "__main__":
     unittest.main()

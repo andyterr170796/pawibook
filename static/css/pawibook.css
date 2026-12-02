@@ -1256,3 +1256,18 @@ body.sin-scroll { overflow: hidden; }
   .trivia-juego { padding: 18px 16px; }
   .trivia-pregunta { font-size: 1.2rem; }
 }
+
+/* ------------------------------------------------------------ buscar: negocios con perfil y lugares del mapa */
+.marcas-negocio { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.leyenda-buscar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: -6px 0 14px; font-size: .85rem; color: var(--texto-2); }
+.leyenda-buscar .ley-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tarjeta-lugar { background: var(--superficie-2); box-shadow: none; }
+.tarjeta-lugar .lugar-emoji {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; font-size: 30px;
+  background: var(--superficie); border: 1px solid var(--borde);
+}
+.tarjeta-lugar .tenue { font-size: .84rem; }
+.lugar-dato { font-size: .88rem; font-weight: 700; }
+.lugar-acciones { justify-content: center; gap: 6px; margin-top: auto; padding-top: 6px; }
+.tarjeta-lugar .lugar-acciones .btn { margin-top: 0; }
+.lugar-fuente { font-size: .74rem; color: var(--texto-3); }

@@ -2,14 +2,31 @@
 {% import "_macros.html" as m with context %}
 {% block titulo %}Buscar{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
+{% macro tarjeta_lugar(l) -%}
+{% set info = cat.TIPOS_LUGAR.get(l.tipo, ('Lugar', '📍', 'servicios')) %}
+<div class="card tarjeta-perfil tarjeta-lugar">
+  {% if l.distancia is not none %}<span class="distancia">{{ '%.1f'|format(l.distancia) }} km</span>{% endif %}
+  <span class="lugar-emoji" aria-hidden="true">{{ info[1] }}</span>
+  <span class="nombre">{{ l.nombre }}</span>
+  <div class="sub">{{ info[0] }}{% if l.distrito %} · {{ l.distrito }}{% endif %}</div>
+  {% if l.direccion %}<div class="tenue">{{ l.direccion }}</div>{% endif %}
+  {% if l.horario %}<div class="tenue">🕒 {{ l.horario }}</div>{% elif l.descripcion %}<div class="tenue">{{ l.descripcion }}</div>{% endif %}
+  {% if l.tel %}<a class="lugar-dato" href="tel:{{ l.tel }}">📞 {{ l.telefono.split(';')[0] }}</a>{% endif %}
+  <div class="fila envolver lugar-acciones">
+    <a class="btn btn-secundario btn-chico" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ l.lat }},{{ l.lng }}" target="_blank" rel="noopener">Cómo llegar</a>
+    {% if l.web_segura %}<a class="btn btn-fantasma btn-chico" href="{{ l.web_segura }}" target="_blank" rel="noopener nofollow">{{ icono('web', 14) }} Web</a>{% endif %}
+  </div>
+  {% if l.osm_id %}<small class="lugar-fuente">Datos de OpenStreetMap · <a href="{{ ir('negocios', '/') }}">¿Es tu local? Regístralo</a></small>{% endif %}
+</div>
+{%- endmacro %}
 {% block contenido %}
 <div class="encabezado-pagina">
-  <div><h1>Buscar amigos</h1><p>Encuentra mascotas por raza, edad o cercanía, y entidades por categoría.</p></div>
+  <div><h1>Buscar</h1><p>Encuentra mascotas por raza, edad o cercanía, y negocios y lugares por categoría.</p></div>
 </div>
 
 <form class="card filtros" method="get" action="/buscar" id="form-buscar">
   <div class="tipo-switch" role="radiogroup" aria-label="Tipo de perfil">
-    {% for valor, texto in [('mascota', '🐾 Mascotas'), ('entidad', '⭐ Entidades'), ('todos', 'Todos')] %}
+    {% for valor, texto in [('mascota', '🐾 Mascotas'), ('entidad', '📍 Lugares'), ('todos', 'Todos')] %}
     <label><input type="radio" name="tipo" value="{{ valor }}" {% if f.tipo == valor %}checked{% endif %}><span>{{ texto }}</span></label>
     {% endfor %}
   </div>
@@ -45,7 +62,7 @@
     <div class="campo" data-solo="entidad">
       <label for="categoria">Categoría</label>
       <select id="categoria" name="categoria"><option value="">Todas</option>
-        {% for clave, (nombre, emoji) in cat.CATEGORIAS_ENTIDAD.items() %}<option value="{{ clave }}" {% if f.categoria == clave %}selected{% endif %}>{{ emoji }} {{ nombre }}</option>{% endfor %}
+        {% for clave, (nombre, emoji) in cat.CATEGORIAS_BUSCAR.items() %}<option value="{{ clave }}" {% if f.categoria == clave %}selected{% endif %}>{{ emoji }} {{ nombre }}</option>{% endfor %}
       </select>
     </div>
     <div class="campo">
@@ -67,16 +84,22 @@
   {% endif %}
 </form>
 
+{% if f.tipo == 'entidad' and f.categoria == 'restaurante' %}
+<div class="alerta alerta-info">🍽️ ¿Quieres filtrar por terraza, plato de agua o menú para mascotas? Mira <a href="/pet-friendly">Restaurantes pet friendly</a>.</div>
+{% endif %}
 <div class="fila-entre mb">
   <h2 style="margin:0">{{ total }} resultado{% if total != 1 %}s{% endif %}</h2>
   {% if total > resultados|length %}<span class="tenue">Mostrando {{ resultados|length }}. Afina los filtros para ver otros.</span>{% endif %}
 </div>
+{% if hay_lugares %}
+<p class="leyenda-buscar"><span class="ley-item"><span class="chip-mapa en-pawibook">🐾 En Pawibook</span> tiene perfil y sale primero</span><span class="ley-item"><span class="chip-mapa verificado">✓ Verificado</span> RUC revisado</span><span class="ley-item">Sin marca: lugar del mapa</span>{% if hay_osm %}<span class="ley-item">Datos: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a></span>{% endif %}</p>
+{% endif %}
 {% if resultados %}
 <div class="rejilla-perfiles">
-  {% for pf in resultados %}{{ m.tarjeta_perfil(pf, pf.id in ids_sigo, pf.distancia) }}{% endfor %}
+  {% for pf in resultados %}{% if pf.es_lugar %}{{ tarjeta_lugar(pf) }}{% else %}{{ m.tarjeta_perfil(pf, pf.id in ids_sigo, pf.distancia, marcas=True) }}{% endif %}{% endfor %}
 </div>
 {% else %}
-<div class="card vacio"><div class="emoji">🔎</div><p>No encontramos perfiles con esos filtros. Prueba ampliando la búsqueda.</p></div>
+<div class="card vacio"><div class="emoji">🔎</div><p>No encontramos resultados con esos filtros. Prueba ampliando la búsqueda.</p></div>
 {% endif %}
 {% endblock %}
 

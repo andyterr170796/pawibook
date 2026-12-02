@@ -1750,7 +1750,18 @@ def buscar(request: Request, q: str = "", tipo: str = "mascota", especie: str = 
         consulta = consulta.filter(Perfil.categoria == categoria)
     if pais:
         consulta = consulta.filter(Perfil.pais == pais)
-    candidatos = consulta.all()
+    candidatos = [] if tipo == "entidad" and categoria == "parque" else consulta.all()  # parques: solo del mapa
+    for c in candidatos:
+        c.es_lugar = False
+    # Como en el mapa: también los lugares sin perfil (parques del admin y locales de OpenStreetMap, todos en Lima).
+    # Van después de los negocios con perfil en Pawibook.
+    if tipo in ("entidad", "todos") and (not pais or pais == "Perú") and (
+            not categoria or categoria in cat.CATEGORIAS_BUSCAR):
+        for l in db.query(Lugar).filter(Lugar.oculto.is_(False)).all():
+            if categoria and cat.LUGAR_A_CATEGORIA.get(l.tipo, "otro") != categoria:
+                continue
+            l.es_lugar = True
+            candidatos.append(l)
 
     terminos = normalizar(q).lstrip("#").split()
     raza_n = normalizar(raza)
@@ -1759,15 +1770,19 @@ def buscar(request: Request, q: str = "", tipo: str = "mascota", especie: str = 
     resultados = []
     for c in candidatos:
         if terminos:
-            bolsa = normalizar(" ".join(filter(None, [
-                c.nombre, c.handle, c.raza, c.tags, c.distrito, c.ciudad, c.descripcion, c.direccion,
-                cat.CATEGORIAS_ENTIDAD.get(c.categoria or "", ("",))[0], cat.ESPECIES.get(c.especie or "", ("",))[0],
-            ])))
+            if c.es_lugar:
+                textos = [c.nombre, c.distrito, c.direccion, c.descripcion, cat.TIPOS_LUGAR.get(c.tipo, ("",))[0],
+                          cat.CATEGORIAS_BUSCAR.get(cat.LUGAR_A_CATEGORIA.get(c.tipo, ""), ("",))[0]]
+            else:
+                textos = [c.nombre, c.handle, c.raza, c.tags, c.distrito, c.ciudad, c.descripcion, c.direccion,
+                          cat.CATEGORIAS_ENTIDAD.get(c.categoria or "", ("",))[0],
+                          cat.ESPECIES.get(c.especie or "", ("",))[0]]
+            bolsa = normalizar(" ".join(filter(None, textos)))
             if not all(t in bolsa for t in terminos):
                 continue
-        if raza_n and raza_n not in normalizar(c.raza):
+        if raza_n and (c.es_lugar or raza_n not in normalizar(c.raza)):
             continue
-        if c.es_mascota and (e_min is not None or e_max is not None):
+        if not c.es_lugar and c.es_mascota and (e_min is not None or e_max is not None):
             edad = edad_anios(c)
             if edad is None or (e_min is not None and edad < e_min) or (e_max is not None and edad > e_max + 0.999):
                 continue
@@ -1778,14 +1793,24 @@ def buscar(request: Request, q: str = "", tipo: str = "mascota", especie: str = 
         elif radio is not None:
             if c.distancia is None or c.distancia > radio:
                 continue
+        if c.es_lugar:
+            c.tel = re.sub(r"[^\d+]", "", (c.telefono or "").split(";")[0])
+            c.web_segura = url_segura(c.web) if c.web else ""
         resultados.append(c)
+    # Primero los perfiles de Pawibook (verificados antes) y después los lugares del mapa
     if cerca or radio:
-        resultados.sort(key=lambda c: (c.distancia is None, c.distancia or 0))
+        resultados.sort(key=lambda c: (c.es_lugar, c.distancia is None, c.distancia or 0))
     else:
-        resultados.sort(key=lambda c: (-(c.verificada or 0), c.nombre.lower()))
+        def orden(c):  # perfiles: verificados primero y por nombre; lugares del mapa: del más cercano al más lejano
+            if c.es_lugar:
+                return (1, False, c.distancia is None, c.distancia or 0, normalizar(c.nombre))
+            return (0, not c.verificada, False, 0, normalizar(c.nombre))
+        resultados.sort(key=orden)
     filtros = {"q": q, "tipo": tipo, "especie": especie, "raza": raza, "sexo": sexo, "edad_min": edad_min,
                "edad_max": edad_max, "cerca": cerca, "categoria": categoria, "pais": pais}
     return render(request, db, "buscar.html", u, p, resultados=resultados[:60], total=len(resultados),
+                  hay_lugares=any(c.es_lugar for c in resultados[:60]),
+                  hay_osm=any(c.es_lugar and c.osm_id for c in resultados[:60]),
                   f=filtros, ids_sigo=ids_seguidos(db, u.id), sin_ubicacion=(p.lat is None))
 
 
