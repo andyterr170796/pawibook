@@ -14,14 +14,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=16">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=17">
   {% block head %}{% endblock %}
 </head>
 <body class="portal-negocios">
 {% import "_macros.html" as m with context %}
-{% macro nav_n(ruta_portal, ico, texto, contador=0) -%}
+{% macro nav_n(ruta_portal, ico, texto, contador=0, clave='') -%}
 {% set activa = ruta == ('/business' ~ ruta_portal) or (ruta_portal == '/' and ruta == '/business/') %}
-<a href="{{ rp(ruta_portal) }}" class="{% if activa %}activo{% endif %}" {% if activa %}aria-current="page"{% endif %}>
+<a href="{{ rp(ruta_portal) }}" class="{% if activa %}activo{% endif %}" {% if activa %}aria-current="page"{% endif %}{% if clave %} data-recorrido="{{ clave }}"{% endif %}>
   {{ icono(ico, 20) }} {{ texto }}{% if contador %}<span class="pill">{{ contador }}</span>{% endif %}
 </a>
 {%- endmacro %}
@@ -55,6 +55,7 @@
           <hr>
           <a class="menu-item" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 18) }} Ver perfil público</a>
           <a class="menu-item" href="{{ ir('personas', '/') }}">{{ icono('huella', 18) }} Ir a Pawibook</a>
+          <a class="menu-item" href="{{ rp('/?recorrido=1') }}">{{ icono('chispas', 18) }} Ver recorrido</a>
           <a class="menu-item" href="{{ ir('personas', '/cuenta') }}">{{ icono('escudo', 18) }} Mi cuenta y contraseña</a>
           <form method="post" action="{{ rp('/logout') }}">
             <button class="menu-item" type="submit">{{ icono('salir', 18) }} Cerrar sesión</button>
@@ -83,13 +84,14 @@
     <nav class="nav-lateral">
       {{ nav_n('/', 'barras', 'Panel', notif_sin_leer) }}
       {{ nav_n('/publicaciones', 'imagen', 'Publicaciones') }}
-      {% if negocio.categoria in cat.ENTIDADES_ADOPCION %}{{ nav_n('/adopciones', 'adopcion', 'Adopciones') }}{% endif %}
-      {{ nav_n('/catalogo', 'bolsa', 'Productos y servicios') }}
+      {% if negocio.categoria in cat.ENTIDADES_ADOPCION %}{{ nav_n('/adopciones', 'adopcion', 'Adopciones', clave='adopciones') }}{% endif %}
+      {{ nav_n('/catalogo', 'bolsa', 'Productos y servicios', clave='catalogo') }}
       {{ nav_n('/anuncios', 'megafono', 'Anuncios') }}
-      {{ nav_n('/perfil/' ~ negocio.id ~ '/editar', 'editar', 'Perfil del negocio') }}
+      {{ nav_n('/perfil/' ~ negocio.id ~ '/editar', 'editar', 'Perfil del negocio', clave='perfil-menu') }}
       <a href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 20) }} Ver perfil público</a>
       <div class="sep"></div>
       <a href="{{ ir('personas', '/') }}">{{ icono('huella', 20) }} Ir a Pawibook</a>
+      <a href="{{ rp('/?recorrido=1') }}">{{ icono('chispas', 20) }} Ver recorrido</a>
       {% if usuario.es_admin %}<a href="{{ ir('personas', '/admin') }}">{{ icono('escudo', 20) }} Administración{% if pendientes_admin %}<span class="pill">{{ pendientes_admin }}</span>{% endif %}</a>{% endif %}
     </nav>
     <p class="pie-pagina">Pawibook Negocios · {{ hoy.year }} · <a href="/privacidad">Privacidad</a></p>
@@ -103,12 +105,12 @@
   <a href="{{ rp('/') }}" class="{% if ruta == '/business/' %}activo{% endif %}">{{ icono('barras', 22) }}Panel</a>
   <a href="{{ rp('/publicaciones') }}" class="{% if ruta == '/business/publicaciones' %}activo{% endif %}">{{ icono('imagen', 22) }}Publicar</a>
   {% if negocio.categoria in cat.ENTIDADES_ADOPCION %}
-  <a href="{{ rp('/adopciones') }}" class="{% if ruta.startswith('/business/adopciones') %}activo{% endif %}">{{ icono('adopcion', 22) }}Adopciones</a>
+  <a href="{{ rp('/adopciones') }}" class="{% if ruta.startswith('/business/adopciones') %}activo{% endif %}" data-recorrido="adopciones">{{ icono('adopcion', 22) }}Adopciones</a>
   {% else %}
-  <a href="{{ rp('/catalogo') }}" class="{% if ruta == '/business/catalogo' %}activo{% endif %}">{{ icono('bolsa', 22) }}Catálogo</a>
+  <a href="{{ rp('/catalogo') }}" class="{% if ruta == '/business/catalogo' %}activo{% endif %}" data-recorrido="catalogo">{{ icono('bolsa', 22) }}Catálogo</a>
   {% endif %}
   <a href="{{ rp('/anuncios') }}" class="{% if ruta == '/business/anuncios' %}activo{% endif %}">{{ icono('megafono', 22) }}Anuncios</a>
-  <a href="{{ rp('/perfil/' ~ negocio.id ~ '/editar') }}" class="{% if ruta.startswith('/business/perfil') %}activo{% endif %}">{{ icono('editar', 22) }}Perfil</a>
+  <a href="{{ rp('/perfil/' ~ negocio.id ~ '/editar') }}" class="{% if ruta.startswith('/business/perfil') %}activo{% endif %}" data-recorrido="perfil-menu">{{ icono('editar', 22) }}Perfil</a>
   <a href="{{ ir('personas', '/') }}">{{ icono('huella', 22) }}Pawibook</a>
 </nav>
 {% else %}

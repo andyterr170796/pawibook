@@ -55,6 +55,8 @@ class Usuario(Base):
     perfil_activo_id = Column(Integer, nullable=True)
     # Sube al cambiar la contraseña o cerrar las otras sesiones: una cookie con otra versión deja de valer.
     version_sesion = Column(Integer, nullable=False, default=0, server_default="0")
+    # Recorridos guiados (driver.js) que la cuenta ya vio, separados por comas: "negocios"
+    recorridos = Column(String(120), nullable=False, default="", server_default="")
     creado = Column(DateTime, default=datetime.now)
 
     perfiles = relationship("Perfil", back_populates="usuario", cascade="all, delete-orphan",

@@ -41,6 +41,8 @@ COLUMNAS_NUEVAS = [
     ("perfiles", "verificacion", "VARCHAR(12)"),
     ("perfiles", "verificacion_fecha", "TIMESTAMP"),
     ("perfiles", "verificacion_nota", "VARCHAR(300)"),
+    # recorridos guiados ya vistos por la cuenta (para no repetirlos en otro dispositivo)
+    ("usuarios", "recorridos", "VARCHAR(120) NOT NULL DEFAULT ''"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.

@@ -149,8 +149,30 @@ def inicio(request: Request):
     comentarios = (db.query(Comentario).options(selectinload(Comentario.autor))
                    .filter(Comentario.publicacion_id.in_(de_mis_posts), Comentario.perfil_id != n.id)
                    .order_by(Comentario.id.desc()).limit(5).all())
+    # el recorrido guiado sale solo la primera vez (por cuenta) y cuando se pide desde el menú
+    recorrido = request.query_params.get("recorrido") == "1" or RECORRIDO not in recorridos_vistos(u)
     return pagina(request, db, "negocios/panel.html", u, n, stats=stats, avisos=avisos, nuevas=nuevas,
-                  comentarios=comentarios, pendientes=pendientes_perfil(n), anuncios=anuncios[:3])
+                  comentarios=comentarios, pendientes=pendientes_perfil(n), anuncios=anuncios[:3],
+                  recorrido=recorrido)
+
+
+RECORRIDO = "negocios"
+
+
+def recorridos_vistos(u: Usuario) -> set:
+    return {x for x in (u.recorridos or "").split(",") if x}
+
+
+@router.post("/recorrido")
+def recorrido_visto(request: Request):
+    """El recorrido guiado del panel terminó o se cerró: no volver a mostrarlo solo (ni en otro dispositivo)."""
+    db = m.obtener_db(request)
+    u = m.requiere_usuario(request, db)
+    vistos = recorridos_vistos(u)
+    if RECORRIDO not in vistos:
+        u.recorridos = ",".join(sorted(vistos | {RECORRIDO}))[:120]
+        db.commit()
+    return {"ok": True}
 
 
 @router.post("/activar/{pid}")

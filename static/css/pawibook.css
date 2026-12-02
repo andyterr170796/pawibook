@@ -1014,6 +1014,24 @@ table.tabla { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .verif-rechazo form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .verif-rechazo input { min-width: 220px; flex: 1; }
 .verif-espera { font-size: .8rem; padding-top: 6px; }
+/* recorrido guiado (driver.js) del panel de Negocios */
+.driver-popover.recorrido-pawi { font-family: "Nunito", system-ui, sans-serif; color: var(--texto-2); background: #fff;
+  border-radius: 16px; padding: 18px 18px 14px; max-width: min(340px, calc(100vw - 32px)); box-shadow: 0 12px 40px rgba(1, 58, 111, .28); }
+.recorrido-pawi .driver-popover-title { font-family: "Fredoka", "Nunito", sans-serif; font-weight: 600; font-size: 1.2rem; color: var(--azul); line-height: 1.25; padding-right: 22px; }
+.recorrido-pawi .driver-popover-description { font-size: .95rem; line-height: 1.5; color: var(--texto-2); margin-top: 6px; }
+.recorrido-pawi .driver-popover-footer { margin-top: 14px; align-items: center; }
+.recorrido-pawi .driver-popover-progress-text { color: var(--texto-3); font-weight: 700; font-size: .8rem; }
+.recorrido-pawi .driver-popover-footer button { font-family: inherit; font-weight: 800; font-size: .88rem; text-shadow: none;
+  border-radius: 999px; padding: 7px 14px; border: 1px solid var(--borde); background: #fff; color: var(--azul); }
+.recorrido-pawi .driver-popover-footer .driver-popover-next-btn { background: var(--azul); border-color: var(--azul); color: #fff; }
+.recorrido-pawi .driver-popover-footer button:hover { filter: brightness(1.08); }
+.recorrido-pawi .driver-popover-footer button:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+.recorrido-pawi .driver-popover-close-btn { color: var(--texto-3); font-size: 22px; width: 36px; height: 36px; }
+.recorrido-pawi .driver-popover-close-btn:hover { color: var(--azul); }
+.recorrido-pawi .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: #fff; }
+.recorrido-pawi .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: #fff; }
+.recorrido-pawi .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: #fff; }
+.recorrido-pawi .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: #fff; }
 @media (max-width: 640px) {
   .verif-fila { flex-wrap: wrap; }
   .verif-acciones { max-width: none; width: 100%; justify-content: flex-start; padding-left: 52px; }

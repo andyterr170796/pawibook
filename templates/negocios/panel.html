@@ -14,7 +14,7 @@
 </form>
 {%- endmacro %}
 {% macro tarjeta_verificacion() -%}
-<section class="card card-pad verificacion{% if negocio.verificada %} hecha{% endif %}" id="verificacion">
+<section class="card card-pad verificacion{% if negocio.verificada %} hecha{% endif %}" id="verificacion" data-recorrido="verificacion">
   {% if negocio.verificada %}
   <div class="card-titulo"><h3>{{ m.verificado(negocio, 18) }} Negocio verificado</h3></div>
   <p class="suave">{% if negocio.ruc %}Verificado con el RUC <b>{{ negocio.ruc }}</b>. {% endif %}Las familias ven el ✓ junto a tu nombre. Si cambias el nombre del negocio o el RUC, lo revisaremos de nuevo.</p>
@@ -39,7 +39,7 @@
     <h1>{{ negocio.nombre }}{{ m.verificado(negocio, 20) }}</h1>
     <p>{{ m.subtitulo(negocio) }}{% if negocio.verificacion == 'pendiente' %} · <a class="chip chip-arena" href="#verificacion">Verificación en revisión</a>{% elif not negocio.verificada %} · <a class="chip chip-arena" href="#verificacion">Sin verificar</a>{% endif %}</p>
   </div>
-  <div class="fila envolver" style="gap:8px">
+  <div class="fila envolver" style="gap:8px" data-recorrido="acciones">
     <a class="btn btn-primario" href="{{ rp('/publicaciones') }}">{{ icono('mas', 18) }} Publicar</a>
     <a class="btn btn-secundario" href="{{ rp('/anuncios') }}">{{ icono('megafono', 18) }} Anunciar</a>
     <a class="btn btn-fantasma" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 16) }} Ver como lo ven las familias</a>
@@ -66,7 +66,7 @@
 <div class="panel-columnas">
   <div class="pila">
     {% if hechos < pendientes|length %}
-    <section class="card card-pad">
+    <section class="card card-pad" data-recorrido="perfil">
       <div class="card-titulo"><h3>{{ icono('check', 18) }} Completa tu perfil</h3><span class="tenue">{{ hechos }} de {{ pendientes|length }}</span></div>
       <div class="barra-progreso" role="progressbar" aria-valuemin="0" aria-valuemax="{{ pendientes|length }}" aria-valuenow="{{ hechos }}"><span style="width:{{ (100 * hechos / pendientes|length)|round|int }}%"></span></div>
       <ul class="lista-pendientes">
@@ -120,4 +120,81 @@
     {% if negocio.verificada %}{{ tarjeta_verificacion() }}{% endif %}
   </div>
 </div>
+{% endblock %}
+
+{% block head %}
+{% if recorrido %}<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/driver.js/1.14.0/driver.min.css" integrity="sha512-FybJu5GB8CLvP0GfBd/LUs/C144pUovQCzjKNzk19JChq1YEDY+GHzyBeht+iPnGKexd9udXJhheJCCiUxingA==" crossorigin="anonymous" referrerpolicy="no-referrer">{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if recorrido %}
+{# Recorrido guiado (driver.js, MIT): sale solo la primera vez por cuenta y desde «Ver recorrido» en el menú.
+   Cada paso señala el primer elemento visible con su data-recorrido (menú lateral en PC, barra de abajo en el
+   celular); si no hay ninguno, el globo sale centrado. Los textos son fijos: nunca datos del usuario (driver.js
+   los pinta como HTML). #}
+{% set pasos = [
+  {"titulo": "¡Te damos la bienvenida a Pawibook Negocios! 🐾",
+   "texto": "Te mostramos en pocos pasos cómo hacer que las familias con mascotas de tu zona te encuentren. Puedes salir cuando quieras."},
+  {"claves": ["perfil", "perfil-menu"], "titulo": "Completa tu perfil",
+   "texto": "Foto, horario, teléfono y tu ubicación en el mapa. Los negocios con perfil se resaltan en el mapa de Pawibook."},
+] %}
+{% if negocio.categoria in cat.ENTIDADES_ADOPCION %}
+{% set pasos = pasos + [{"claves": ["adopciones"], "titulo": "Mascotas en adopción",
+   "texto": "Publica a las mascotas que buscan hogar. Las familias postulan desde Pawibook y te llega un aviso y un correo."}] %}
+{% else %}
+{% set pasos = pasos + [{"claves": ["catalogo"], "titulo": "Tus productos y servicios",
+   "texto": "Agrega lo que ofreces con su precio. Se ve en tu perfil y Pawi, nuestro asistente, lo recomienda a las familias."}] %}
+{% endif %}
+{% if not negocio.verificada %}
+{% set pasos = pasos + [{"claves": ["verificacion"], "titulo": "Verifica tu negocio",
+   "texto": "Envía tu RUC y, cuando lo revisemos en la SUNAT, tendrás el ✓: más confianza y apareces primero en las búsquedas. Tu RUC no se muestra a las familias."}] %}
+{% endif %}
+{% set pasos = pasos + [{"claves": ["acciones"], "titulo": "Publica y anuncia gratis",
+   "texto": "Comparte novedades e historias con tus seguidores y crea anuncios gratis que salen como «Destacado» en el inicio de las familias. Puedes repetir este recorrido desde «Ver recorrido» en el menú."}] %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/driver.js/1.14.0/driver.js.iife.min.js" integrity="sha512-PNV3nTqp9Sqfl+/S3h9HITctovh+WKeB9mdSiDIgl8cEKuRDd0Kgpx//xBjyH/qwM6AGbi2UtTGSSBZiOlo4rw==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+(function () {
+  const crear = window.driver && window.driver.js && window.driver.js.driver;
+  if (!crear) return;  // si el CDN no carga, el panel funciona igual
+  const pasos = {{ pasos|tojson }};
+  const visible = el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+  function buscar(claves) {
+    for (const clave of claves || []) {
+      const el = Array.from(document.querySelectorAll('[data-recorrido="' + clave + '"]')).find(visible);
+      if (el) return el;
+    }
+    return null;
+  }
+  let guardado = false;
+  function marcarVisto() {
+    if (guardado) return;
+    guardado = true;
+    fetch({{ rp('/recorrido')|tojson }}, { method: "POST", credentials: "same-origin" }).catch(() => {});
+  }
+  const recorrido = crear({
+    steps: pasos.map((p, i) => {
+      const el = buscar(p.claves);
+      const popover = { title: p.titulo, description: p.texto };
+      if (i === 0) popover.showButtons = ["next", "close"];
+      return el ? { element: el, popover } : { popover };
+    }),
+    showProgress: true,
+    progressText: "{% raw %}{{current}} de {{total}}{% endraw %}",
+    nextBtnText: "Siguiente",
+    prevBtnText: "Atrás",
+    doneBtnText: "¡Empezar!",
+    popoverClass: "recorrido-pawi",
+    stagePadding: 6,
+    stageRadius: 14,
+    overlayColor: "#0B1D33",
+    overlayOpacity: 0.55,
+    onDestroyed: marcarVisto,
+  });
+  if (location.search.indexOf("recorrido=1") !== -1) {
+    history.replaceState(null, "", location.pathname + location.hash);  // recargar no lo repite
+  }
+  window.addEventListener("load", () => recorrido.drive());
+})();
+</script>
+{% endif %}
 {% endblock %}
