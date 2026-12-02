@@ -229,13 +229,14 @@ class PruebasSeguridad(unittest.TestCase):
         with SessionLocal() as db:
             self.assertIsNone(db.query(Usuario).filter(Usuario.email == "caro@gmail.com").first())
 
-    def test_registro_envia_bienvenida(self):
+    def test_registro_envia_el_enlace_para_confirmar(self):
         r = self.cliente.post("/registro", data={"nombre": "Caro", "email": "caro@gmail.com",
                                                  "password": CLAVE, "password2": CLAVE}, follow_redirects=False)
         self.assertEqual(r.status_code, 303, r.text[:300])
+        self.assertEqual(r.headers["location"], "/verificar/pendiente", "no entra hasta confirmar el correo")
         self.assertEqual(len(self.correos), 1)
         self.assertEqual(self.correos[0][0], "caro@gmail.com")
-        self.assertIn("Bienvenido", self.correos[0][1])
+        self.assertIn("Confirma tu correo", self.correos[0][1])
 
     def test_cambiar_contrasena_cierra_las_otras_sesiones(self):
         a = self.entrar()

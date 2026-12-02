@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=20">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=28">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -52,12 +52,17 @@
             </button>
           </form>
           {% endfor %}
+          {% for pf in mis_recuerdos %}
+          <a class="menu-item" href="/personal#recuerdo-{{ pf.id }}">
+            {{ avatar(pf, 36) }}
+            <span><b>{{ pf.nombre }}</b><small>🌈 En memoria · ver en Personal</small></span>
+          </a>
+          {% endfor %}
           <a class="menu-item" href="/perfil/nuevo?tipo=mascota">{{ icono('mas', 18) }} Agregar otra mascota</a>
           <hr>
           <a class="menu-item" href="/p/{{ perfil.handle }}">{{ icono('usuario', 18) }} Ver mi perfil</a>
           <a class="menu-item" href="/perfil/{{ perfil.id }}/editar">{{ icono('editar', 18) }} Editar perfil</a>
-          <a class="menu-item" href="/mis-perfiles">{{ icono('cambiar', 18) }} Mis perfiles</a>
-          {% if mis_recuerdos %}<a class="menu-item" href="/personal"><span class="ico-emoji" aria-hidden="true">🌈</span> Personal</a>{% endif %}
+          <a class="menu-item" href="/mis-perfiles">{{ icono('huella', 18) }} Mis mascotas</a>
           <a class="menu-item item-negocios" href="{{ ir('negocios', '/') }}">{{ icono('megafono', 18) }}
             <span><b>Pawibook Negocios</b><small>{% if mis_negocios %}{{ mis_negocios|length }} negocio{{ '' if mis_negocios|length == 1 else 's' }} · panel y anuncios{% else %}¿Tienes un negocio? Regístralo{% endif %}</small></span></a>
           <div class="solo-movil">
@@ -82,12 +87,18 @@
         <button class="btn btn-fantasma btn-chico" type="submit">{{ icono('salir', 16) }} Salir</button>
       </form>
       {% endif %}
+      <button type="button" class="btn-icono boton-menu" data-abrir-menu aria-label="Menú" aria-expanded="false" aria-controls="menu-lateral">{{ icono('menu', 24) }}</button>
     </div>
   </div>
 </header>
 
 <div class="shell {% block shell_clase %}{% endblock %}">
-  <aside class="lateral" aria-label="Navegación principal">
+  {# En el celular este menú se abre con el botón ☰ de arriba (pawibook.js): es el mismo que se ve en la computadora #}
+  <aside class="lateral" id="menu-lateral" aria-label="Navegación principal">
+    <div class="cajon-cabecera">
+      <b>Menú</b>
+      <button type="button" class="btn-icono" data-cerrar-menu aria-label="Cerrar menú">{{ icono('cerrar', 22) }}</button>
+    </div>
     {% if perfil %}
     <a class="card mini-perfil" href="/p/{{ perfil.handle }}" style="text-decoration:none">
       {{ avatar(perfil, 46, 'avatar-borde') }}
@@ -96,7 +107,7 @@
     {% endif %}
     <nav class="nav-lateral">
       {{ m.nav('/', 'inicio', 'Inicio') }}
-      {% if perfil %}{{ m.nav('/p/' ~ perfil.handle, 'usuario', 'Mi perfil') }}{% endif %}
+      {{ m.nav('/mis-perfiles', 'huella', 'Mis mascotas') }}
       {{ m.nav('/amigos', 'usuarios', 'Amigos') }}
       {{ m.nav('/buscar', 'buscar', 'Buscar') }}
       {% if perfil and perfil.es_mascota %}{{ m.nav('/pareja', 'corazon', 'Pareja') }}{% endif %}
@@ -105,11 +116,9 @@
       {{ m.nav('/mapa', 'mapa', 'Mapa') }}
       {{ m.nav('/perdidos', 'alerta', 'Perdidos') }}
       {{ m.nav('/trivia', 'pregunta', 'Trivia') }}
-      {{ m.nav('/notificaciones', 'campana', 'Notificaciones', notif_sin_leer) }}
       <div class="sep"></div>
       <a href="#" data-abrir-pawi>{{ icono('chispas', 20) }} Pregúntale a Pawi</a>
-      {{ m.nav('/mis-perfiles', 'cambiar', 'Mis perfiles') }}
-      {% if mis_recuerdos %}{{ m.nav('/personal', 'estrella', 'Personal') }}{% endif %}
+      {% if mis_recuerdos %}<a href="/personal" class="{% if ruta == '/personal' %}activo{% endif %}"><span class="ico-emoji" aria-hidden="true">🌈</span> Personal</a>{% endif %}
       {% if usuario.es_admin %}{{ m.nav('/admin', 'escudo', 'Administración', pendientes_admin) }}{% endif %}
     </nav>
     <a class="card enlace-negocios" href="{{ ir('negocios', '/') }}">
@@ -118,6 +127,7 @@
     </a>
     <p class="pie-pagina">Pawibook · {{ hoy.year }} · <a href="/privacidad">Privacidad</a></p>
   </aside>
+  <div class="velo-menu" aria-hidden="true"></div>
 {% else %}
 <header class="topbar">
   <div class="topbar-in" style="grid-template-columns:auto 1fr auto">
@@ -199,7 +209,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=6"></script>
+<script src="/static/js/pawibook.js?v=10"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

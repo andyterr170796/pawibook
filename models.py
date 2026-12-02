@@ -9,7 +9,7 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text,
-    UniqueConstraint, create_engine, event,
+    UniqueConstraint, create_engine, event, text,
 )
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
@@ -59,6 +59,9 @@ class Usuario(Base):
     recorridos = Column(String(120), nullable=False, default="", server_default="")
     # Apellido que se muestra en sus mascotas («Familia Pérez»). NULL = se toma del nombre; "" = no mostrarlo.
     apellido = Column(String(40))
+    # El registro con contraseña crea la cuenta sin confirmar: no se puede entrar hasta abrir el enlace que llega
+    # al correo. Las cuentas de Google/Facebook, del admin y demo ya vienen confirmadas.
+    correo_verificado = Column(Boolean, nullable=False, default=True, server_default=text("true"))
     creado = Column(DateTime, default=datetime.now)
 
     perfiles = relationship("Perfil", back_populates="usuario", cascade="all, delete-orphan",

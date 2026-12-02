@@ -84,6 +84,7 @@
   {% endif %}
 </form>
 
+<div id="resultados-buscar">
 {% if f.tipo == 'entidad' and f.categoria == 'restaurante' %}
 <div class="alerta alerta-info">🍽️ ¿Quieres filtrar por terraza, plato de agua o menú para mascotas? Mira <a href="/pet-friendly">Restaurantes pet friendly</a>.</div>
 {% endif %}
@@ -101,6 +102,7 @@
 {% else %}
 <div class="card vacio"><div class="emoji">🔎</div><p>No encontramos resultados con esos filtros. Prueba ampliando la búsqueda.</p></div>
 {% endif %}
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -115,7 +117,25 @@
         el.querySelectorAll("input,select").forEach((i) => { i.disabled = !visible; });
       });
     };
-    form.querySelectorAll("input[name=tipo]").forEach((r) => r.addEventListener("change", aplicar));
+    // Al cambiar de pestaña o de un filtro de lista se busca solo: los resultados siempre son los de lo que se ve
+    // arriba. La pestaña nueva empieza con sus filtros por defecto (se conservan el texto, la cercanía y el país).
+    const buscar = () => {
+      document.getElementById("resultados-buscar").classList.add("cargando");
+      form.submit();
+    };
+    form.querySelectorAll("input[name=tipo]").forEach((r) => r.addEventListener("change", () => {
+      form.querySelectorAll("[data-solo] input, [data-solo] select").forEach((i) => { i.value = ""; });
+      aplicar();
+      buscar();
+    }));
+    form.querySelectorAll("select").forEach((s) => s.addEventListener("change", buscar));
+    // Al volver con «Atrás» el navegador puede devolver la página tal como quedó (otra pestaña marcada y los
+    // resultados atenuados): se regresa a los filtros con los que se armaron estos resultados.
+    window.addEventListener("pageshow", () => {
+      form.reset();
+      aplicar();
+      document.getElementById("resultados-buscar").classList.remove("cargando");
+    });
     aplicar();
   })();
 </script>

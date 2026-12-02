@@ -14,6 +14,7 @@ import hashlib
 import logging
 import math
 import os
+import re
 import threading
 import time
 from dataclasses import dataclass
@@ -172,6 +173,50 @@ def error_password(password: str) -> Optional[str]:
         return "Incluye al menos una letra minúscula en la contraseña."
     if not any(c.isdigit() for c in password):
         return "Incluye al menos un número en la contraseña."
+    return None
+
+
+# =================================================================== correos al registrarse
+# El registro se confirma con un enlace que llega al correo (main.registro / main.verificar_correo). Antes de
+# enviarlo se rechazan los correos temporales (desechables) y se avisa de errores de tipeo frecuentes.
+CORREO_FORMATO = re.compile(r"^[^@\s<>\"',;]+@[^@\s<>\"',;]+\.[^@\s<>\"',;]{2,}$")
+DOMINIOS_DESECHABLES = {
+    "mailinator.com", "mailinator.net", "guerrillamail.com", "guerrillamail.net", "guerrillamail.org",
+    "guerrillamailblock.com", "sharklasers.com", "grr.la", "pokemail.net", "spam4.me", "10minutemail.com",
+    "10minutemail.net", "10minemail.com", "20minutemail.com", "temp-mail.org", "temp-mail.io", "tempmail.com",
+    "tempmail.net", "tempmailo.com", "tempmail.dev", "tempail.com", "tempinbox.com", "tempr.email", "mytemp.email",
+    "yopmail.com", "yopmail.net", "yopmail.fr", "trashmail.com", "trashmail.de", "trashmail.net", "getnada.com",
+    "nada.email", "dispostable.com", "maildrop.cc", "mintemail.com", "fakeinbox.com", "throwawaymail.com",
+    "mohmal.com", "emailondeck.com", "mailnesia.com", "spamgourmet.com", "mailcatch.com", "moakt.com",
+    "1secmail.com", "1secmail.net", "1secmail.org", "burnermail.io", "inboxkitten.com", "mail.tm", "mailsac.com",
+    "discard.email", "emailfake.com", "fakemail.net", "getairmail.com", "mailpoof.com", "spambox.us",
+    "tmpmail.org", "tmpmail.net", "dropmail.me", "linshiyouxiang.net", "emltmp.com", "minuteinbox.com",
+}
+# Errores de tipeo frecuentes en los dominios más usados en Perú: se sugiere el correcto
+DOMINIOS_CORREGIDOS = {
+    "gmial.com": "gmail.com", "gamil.com": "gmail.com", "gmai.com": "gmail.com", "gmail.co": "gmail.com",
+    "gmail.con": "gmail.com", "gmal.com": "gmail.com", "gnail.com": "gmail.com", "gmaill.com": "gmail.com",
+    "gmail.cm": "gmail.com", "gmail.om": "gmail.com", "hotmial.com": "hotmail.com", "hotmal.com": "hotmail.com",
+    "hotmail.co": "hotmail.com", "hotmail.con": "hotmail.com", "hotmai.com": "hotmail.com",
+    "hotamil.com": "hotmail.com", "outlok.com": "outlook.com", "outllok.com": "outlook.com",
+    "outlook.co": "outlook.com", "outlook.con": "outlook.com", "yaho.com": "yahoo.com", "yahoo.co": "yahoo.com",
+    "yahoo.con": "yahoo.com", "yahooo.com": "yahoo.com", "icloud.co": "icloud.com", "iclou.com": "icloud.com",
+}
+
+
+def error_correo(email: str) -> Optional[str]:
+    """Problema del correo con el que alguien se registra, o None. No reemplaza la confirmación por correo."""
+    email = (email or "").strip().lower()
+    if not CORREO_FORMATO.match(email):
+        return "El correo no es válido."
+    usuario, dominio = email.rsplit("@", 1)
+    if dominio in DOMINIOS_CORREGIDOS:
+        return f"¿Quisiste decir {usuario}@{DOMINIOS_CORREGIDOS[dominio]}? Revisa tu correo."
+    if dominio in DOMINIOS_DESECHABLES or any(dominio.endswith("." + d) for d in DOMINIOS_DESECHABLES):
+        return "No aceptamos correos temporales. Usa tu correo personal o de trabajo."
+    if dominio in {"example.com", "example.org", "example.net", "localhost"} or dominio.endswith(
+            (".local", ".demo", ".test", ".invalid", ".example", ".localhost")):
+        return "Usa un correo real: te enviaremos un enlace para confirmar tu cuenta."
     return None
 
 

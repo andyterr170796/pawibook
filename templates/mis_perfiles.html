@@ -1,45 +1,55 @@
 {% extends "base.html" %}
 {% import "_macros.html" as m with context %}
-{% block titulo %}Mis perfiles{% endblock %}
+{% block titulo %}Mis mascotas{% endblock %}
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
-  <div><h1>Mis mascotas</h1><p>Elige con qué mascota quieres publicar, seguir y comentar.</p></div>
+  <div><h1>Mis mascotas</h1><p>Toca «Usar» para cambiar con qué mascota publicas, sigues y comentas.</p></div>
   <a class="btn btn-primario" href="/perfil/nuevo?tipo=mascota">{{ icono('mas', 18) }} Nueva mascota</a>
 </div>
-<div class="mis-perfiles">
-  {% for pf in mis_perfiles %}
-  <div class="card mi-perfil {% if perfil and pf.id == perfil.id %}actual{% endif %}">
-    {% if perfil and pf.id == perfil.id %}<span class="chip chip-verde" style="position:absolute;top:14px;right:14px">En uso</span>{% endif %}
-    {{ avatar(pf, 64) }}
-    <div>
-      <h3 style="margin:0">{{ pf.nombre }}</h3>
-      <div class="tenue">@{{ pf.handle }}</div>
-      <div class="suave" style="font-size:.9rem;margin-top:4px">{{ m.subtitulo(pf) }}</div>
-    </div>
-    <div class="acciones">
-      {% if not perfil or pf.id != perfil.id %}
-      <form method="post" action="/perfil/activar/{{ pf.id }}"><button class="btn btn-primario btn-chico">Usar</button></form>
-      {% endif %}
-      <a class="btn btn-secundario btn-chico" href="/p/{{ pf.handle }}">Ver</a>
-      <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/editar">{{ icono('editar', 14) }} Editar</a>
-    </div>
-  </div>
-  {% endfor %}
-  <a class="card nuevo-perfil" href="/perfil/nuevo?tipo=mascota">
-    <div><div style="font-size:34px">＋</div><b>Agregar una mascota</b></div>
-  </a>
-</div>
-{% if mis_recuerdos %}
-<section class="card card-pad mt">
-  <div class="fila-entre envolver">
-    <div>
-      <h2 style="margin:0 0 4px">🌈 En memoria</h2>
-      <p class="suave" style="margin:0">{{ mis_recuerdos|map(attribute='nombre')|join(', ') }} · Solo tú ves sus perfiles, en tu espacio Personal.</p>
-    </div>
-    <a class="btn btn-secundario" href="/personal">Ir a Personal</a>
-  </div>
+{% set todas = mis_perfiles + mis_recuerdos %}
+{% if todas %}
+<section class="card tabla-card">
+  <table class="tabla-mascotas">
+    <thead>
+      <tr><th scope="col">Mascota</th><th scope="col">Especie y raza</th><th scope="col">Edad</th><th scope="col">Estado</th><th scope="col"><span class="sr">Acciones</span></th></tr>
+    </thead>
+    <tbody>
+      {% for pf in todas %}
+      {% set actual = perfil and pf.id == perfil.id %}
+      {% set especie = cat.ESPECIES.get(pf.especie or 'otro', ('Mascota', '🐾')) %}
+      <tr class="{% if actual %}actual{% endif %}{% if pf.en_memoria %} memoria{% endif %}">
+        <td>
+          <a class="tm-mascota" href="{{ '/personal#recuerdo-' ~ pf.id if pf.en_memoria else '/p/' ~ pf.handle }}">
+            {{ avatar(pf, 44) }}
+            <span><b>{{ pf.nombre }}</b><small>@{{ pf.handle }}{% if pf.familia %} · Familia {{ pf.familia }}{% endif %}</small></span>
+          </a>
+        </td>
+        <td class="tm-dato">{{ especie[1] }} {{ especie[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}</td>
+        {% set edad = edad_texto(pf) if not pf.en_memoria else '' %}
+        <td class="tm-dato{% if not edad %} tm-vacio{% endif %}">{{ edad or '—' }}</td>
+        <td>{% if actual %}<span class="chip chip-verde">{{ icono('check', 14) }} En uso</span>{% elif pf.en_memoria %}<span class="chip chip-memoria">🌈 En memoria</span>{% else %}<span class="tenue">—</span>{% endif %}</td>
+        <td>
+          <div class="tm-acciones">
+            {% if pf.en_memoria %}
+            <a class="btn btn-secundario btn-chico" href="/personal#recuerdo-{{ pf.id }}">🌈 Ver en Personal</a>
+            {% else %}
+            {% if not actual %}<form method="post" action="/perfil/activar/{{ pf.id }}"><button class="btn btn-primario btn-chico">{{ icono('cambiar', 14) }} Usar</button></form>{% endif %}
+            <a class="btn btn-secundario btn-chico" href="/p/{{ pf.handle }}">Ver perfil</a>
+            <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/editar">{{ icono('editar', 14) }} Editar</a>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </section>
+{% if mis_recuerdos %}<p class="tenue mt">🌈 Las mascotas en memoria solo las ves tú, en tu espacio <a href="/personal">Personal</a>.</p>{% endif %}
+{% else %}
+<a class="card nuevo-perfil" href="/perfil/nuevo?tipo=mascota">
+  <div><div style="font-size:34px">＋</div><b>Agrega a tu primera mascota</b></div>
+</a>
 {% endif %}
 
 <section class="card card-pad mt bloque-negocios">

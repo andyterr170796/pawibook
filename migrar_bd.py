@@ -47,6 +47,8 @@ COLUMNAS_NUEVAS = [
     ("perfiles", "oficial", "BOOLEAN NOT NULL DEFAULT FALSE"),
     # apellido de la familia que se muestra en sus mascotas (NULL = se toma del nombre de la cuenta)
     ("usuarios", "apellido", "VARCHAR(40)"),
+    # correo confirmado (las cuentas creadas antes con contraseña lo confirman al volver a entrar: ver migrar())
+    ("usuarios", "correo_verificado", "BOOLEAN NOT NULL DEFAULT TRUE"),
 ]
 
 # Rutas que cambiaron de nombre: (antes, ahora). Se corrigen en los enlaces guardados de las notificaciones.
@@ -145,6 +147,17 @@ def separar_monedas() -> int:
     return cambiados
 
 
+def pedir_confirmacion(con) -> int:
+    """Una sola vez, al crear usuarios.correo_verificado: antes el registro no confirmaba el correo, así que las
+    cuentas creadas con contraseña deben confirmarlo al volver a entrar. Quedan confirmadas las del admin, las demo
+    y las que entraron con Google o Facebook (el proveedor ya verificó su correo)."""
+    sql = ("UPDATE usuarios SET correo_verificado = FALSE WHERE (es_admin IS NULL OR es_admin = FALSE) "
+           "AND email NOT LIKE '%@pawibook.demo'")
+    if "cuentas_sociales" in inspect(con).get_table_names():
+        sql += " AND NOT EXISTS (SELECT 1 FROM cuentas_sociales c WHERE c.usuario_id = usuarios.id)"
+    return con.execute(text(sql)).rowcount or 0
+
+
 def migrar(silencioso: bool = False) -> bool:
     """Aplica lo pendiente. Devuelve True si cambió algo."""
     if ES_SQLITE and not os.path.exists(DB_PATH):
@@ -157,6 +170,8 @@ def migrar(silencioso: bool = False) -> bool:
         with engine.begin() as con:
             for tabla, columna, tipo in faltan:
                 con.execute(text(f"ALTER TABLE {tabla} ADD COLUMN {columna} {tipo}"))
+            if ("usuarios", "correo_verificado") in {(t, c) for t, c, _ in faltan}:
+                pedir_confirmacion(con)
     if ES_SQLITE and not ruta and "seguimientos" in inspect(engine).get_table_names():
         ruta = respaldar()  # antes de pasar los seguimientos a las cuentas
     crear_tablas()

@@ -600,7 +600,7 @@
       const destino = document.getElementById(input.dataset.preview);
       if (!f || !destino) return;
       const url = URL.createObjectURL(f);
-      if (destino.tagName === "IMG") destino.src = url;
+      if (destino.tagName === "IMG") { destino.src = url; destino.hidden = false; }
       else {
         const img = document.createElement("img");
         img.src = url; img.className = destino.className.replace("avatar-emoji", ""); img.id = destino.id;
@@ -708,6 +708,162 @@
     setTimeout(() => mapa.invalidateSize(), 200);
     return mapa;
   };
+
+  // ------------------------------------------------------------ menú «Más» (<details class="menu-mas">)
+  // Se cierra al tocar fuera o con Escape.
+  document.addEventListener("click", (e) => {
+    $$("details.menu-mas[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    $$("details.menu-mas[open]").forEach((d) => { d.open = false; $("summary", d).focus(); });
+  });
+
+  // ------------------------------------------------------------ fotos del perfil: visor en grande
+  (function () {
+    const visor = $("#visor-fotos");
+    if (!visor) return;
+    const img = $("img", visor), contador = $(".visor-fotos-contador", visor), enlace = $(".visor-fotos-pie a", visor);
+    let fotos = [], i = 0;
+    function mostrar() {
+      const f = fotos[i];
+      img.src = f.dataset.foto;
+      img.alt = f.getAttribute("aria-label") || "";
+      contador.textContent = (i + 1) + " de " + fotos.length;
+      enlace.href = f.dataset.enlace;
+      $$(".visor-fotos-nav", visor).forEach((b) => { b.hidden = fotos.length < 2; });
+    }
+    const mover = (paso) => { i = (i + paso + fotos.length) % fotos.length; mostrar(); };
+    $$("[data-galeria]").forEach((galeria) => galeria.addEventListener("click", (e) => {
+      const boton = e.target.closest("[data-foto]");
+      if (!boton) return;
+      fotos = $$("[data-foto]", galeria);
+      i = fotos.indexOf(boton);
+      mostrar();
+      visor.showModal();
+    }));
+    $(".ant", visor).addEventListener("click", () => mover(-1));
+    $(".sig", visor).addEventListener("click", () => mover(1));
+    $(".visor-fotos-cerrar", visor).addEventListener("click", () => visor.close());
+    visor.addEventListener("click", (e) => { if (e.target === visor) visor.close(); });  // clic en el fondo
+    visor.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft") mover(-1);
+      if (e.key === "ArrowRight") mover(1);
+    });
+    // Si la publicación está en esta misma página, se baja hasta ella en vez de recargar
+    enlace.addEventListener("click", (e) => {
+      const post = $("#post-" + fotos[i].dataset.post);
+      if (!post) return;
+      e.preventDefault();
+      visor.close();
+      post.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  })();
+
+  // ------------------------------------------------------------ celular: botón ☰ que abre el menú lateral
+  (function () {
+    const cajon = $("#menu-lateral"), boton = $("[data-abrir-menu]"), velo = $(".velo-menu");
+    if (!cajon || !boton || !velo) return;
+    const abierto = () => cajon.classList.contains("abierta");
+    function mostrar(si, devolverFoco) {
+      cajon.classList.toggle("abierta", si);
+      velo.classList.toggle("visible", si);
+      document.body.classList.toggle("cajon-abierto", si);
+      boton.setAttribute("aria-expanded", si ? "true" : "false");
+      if (si) { const cerrar = $("[data-cerrar-menu]", cajon); if (cerrar) cerrar.focus(); }
+      else if (devolverFoco) boton.focus();
+    }
+    boton.addEventListener("click", () => mostrar(!abierto(), true));
+    velo.addEventListener("click", () => mostrar(false, true));
+    $$("[data-cerrar-menu]", cajon).forEach((b) => b.addEventListener("click", () => mostrar(false, true)));
+    // Al elegir una opción (también «Pregúntale a Pawi») se cierra sin quitarle el foco a lo que se abre
+    cajon.addEventListener("click", (e) => { if (abierto() && e.target.closest("a")) mostrar(false, false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && abierto()) mostrar(false, true); });
+    window.addEventListener("resize", () => { if (abierto() && window.innerWidth > 860) mostrar(false, false); });
+    window.addEventListener("pageshow", () => { if (abierto()) mostrar(false, false); });  // al volver con «Atrás»
+  })();
+
+  // ------------------------------------------------------------ encuadrar fotos de perfil y portada (Cropper.js)
+  // Al elegir una foto en un input[data-recortar] (1 = cuadrada para el perfil, 3 = 3:1 para la portada) se abre
+  // una ventana para moverla y acercarla, como en Facebook o WhatsApp. Lo que se sube es la foto ya encuadrada.
+  // Sin la librería (si el CDN no carga) la foto se sube tal cual y el servidor la recorta al centro.
+  (function () {
+    const dialogo = $("#dialogo-recorte");
+    if (!dialogo || !window.Cropper) return;
+    const img = $(".recorte-area img", dialogo), barra = $(".recorte-zoom input", dialogo);
+    const SALIDA = { "1": [800, 800], "3": [1800, 600] };
+    let cropper = null, input = null, url = null, minimo = 1, propio = false;
+
+    function limpiar() {
+      if (cropper) { cropper.destroy(); cropper = null; }
+      if (url) { URL.revokeObjectURL(url); url = null; }
+      img.removeAttribute("src");
+    }
+    function cancelar() {
+      if (input) input.value = "";  // sin foto elegida: queda la que tenía
+      input = null;
+      dialogo.close();
+    }
+    dialogo.addEventListener("close", limpiar);
+    dialogo.addEventListener("cancel", (e) => { e.preventDefault(); cancelar(); });  // tecla Escape
+    $$("[data-recorte-cancelar]", dialogo).forEach((b) => b.addEventListener("click", cancelar));
+
+    // Se escucha en la fase de captura del documento: así la vista previa normal no ve la foto sin encuadrar.
+    document.addEventListener("change", (e) => {
+      const inp = e.target;
+      if (!(inp instanceof HTMLInputElement) || !inp.matches("input[type=file][data-recortar]")) return;
+      if (propio) return;  // es la foto ya encuadrada: que siga a la vista previa
+      const archivo = inp.files && inp.files[0];
+      if (!archivo || !/^image\/(jpeg|png|webp|gif|bmp)$/i.test(archivo.type)) return;
+      e.stopPropagation();
+      input = inp;
+      const forma = inp.dataset.recortar === "1" ? "1" : "3";
+      dialogo.classList.toggle("circulo", forma === "1");
+      $("#titulo-recorte").textContent = forma === "1" ? "Encuadra tu foto de perfil" : "Encuadra tu portada";
+      url = URL.createObjectURL(archivo);
+      img.onerror = () => { dialogo.close(); };  // formato que el navegador no abre: se sube tal cual
+      img.src = url;
+      dialogo.showModal();
+      cropper = new window.Cropper(img, {
+        aspectRatio: Number(forma), viewMode: 1, dragMode: "move", autoCropArea: 1, checkOrientation: false,
+        cropBoxMovable: false, cropBoxResizable: false, toggleDragModeOnDblclick: false, guides: false,
+        center: false, highlight: false, background: false, responsive: true, restore: false,
+        ready() {
+          const caja = cropper.getCropBoxData(), foto = cropper.getImageData();
+          minimo = Math.max(caja.width / foto.naturalWidth, caja.height / foto.naturalHeight);  // cubre el marco
+          barra.value = 0;
+        },
+        zoom(ev) {
+          if (ev.detail.ratio < minimo) { ev.preventDefault(); cropper.zoomTo(minimo); return; }
+          if (ev.detail.ratio > minimo * 4) { ev.preventDefault(); return; }
+          barra.value = (ev.detail.ratio / minimo - 1) / 3;
+        },
+      });
+    }, true);
+
+    barra.addEventListener("input", () => {
+      if (cropper) cropper.zoomTo(minimo * (1 + 3 * Number(barra.value)));
+    });
+
+    $("[data-recorte-usar]", dialogo).addEventListener("click", () => {
+      if (!cropper || !input) return;
+      const destino = input, [ancho, alto] = SALIDA[destino.dataset.recortar === "1" ? "1" : "3"];
+      const lienzo = cropper.getCroppedCanvas({ width: ancho, height: alto, fillColor: "#fff",
+                                                imageSmoothingEnabled: true, imageSmoothingQuality: "high" });
+      lienzo.toBlob((blob) => {
+        if (blob) {
+          const lista = new DataTransfer();
+          lista.items.add(new File([blob], "foto-encuadrada.jpg", { type: "image/jpeg" }));
+          destino.files = lista.files;
+          propio = true;
+          destino.dispatchEvent(new Event("change", { bubbles: true }));  // actualiza la vista previa
+          propio = false;
+        }
+        input = null;
+        dialogo.close();
+      }, "image/jpeg", 0.92);
+    });
+  })();
 
   // ------------------------------------------------------------ Pawi (asistente)
   const pawiBoton = $("#pawi-boton");

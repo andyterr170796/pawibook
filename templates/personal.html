@@ -7,7 +7,7 @@
 </div>
 
 {% for pf in recuerdos %}
-<section class="card recuerdo">
+<section class="card recuerdo" id="recuerdo-{{ pf.id }}">
   <div class="recuerdo-cabecera">
     {{ avatar(pf, 96) }}
     <div>
@@ -25,13 +25,14 @@
   <div class="fila envolver" style="gap:8px">
     <a class="btn btn-primario btn-chico" href="/p/{{ pf.handle }}">Ver sus recuerdos</a>
     <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/memoria">{{ icono('editar', 14) }} Editar recuerdo</a>
+    <form method="post" action="/perfil/{{ pf.id }}/memoria/quitar" data-confirmar="¿Quitar a {{ pf.nombre }} de memoria? Su perfil volverá a verse como antes."><button class="btn btn-fantasma btn-chico">↩️ Quitar de memoria</button></form>
   </div>
 </section>
 {% else %}
 <div class="card vacio">
   <div class="emoji">🌈</div>
   <h3>Aquí guardarás a tus mascotas que ya partieron</h3>
-  <p>Si una de tus mascotas falleció, entra a su perfil y usa el botón «🌈 En memoria». Su perfil quedará aquí, solo para ti, con sus fotos y publicaciones.</p>
+  <p>Si una de tus mascotas falleció, entra a su perfil y, en «Más», elige «🌈 En memoria». Su perfil quedará aquí, solo para ti, con sus fotos y publicaciones.</p>
   <a class="btn btn-primario" href="/mis-perfiles">Mis mascotas</a>
 </div>
 {% endfor %}

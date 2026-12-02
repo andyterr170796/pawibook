@@ -228,6 +228,28 @@ def correo_recuperacion(nombre: str, enlace: str, minutos: int, url_base: str) -
                               preencabezado="Tu enlace para crear una contraseña nueva."), texto
 
 
+def correo_verificacion(nombre: str, enlace: str, horas: int, url_base: str, negocio: bool = False) -> tuple:
+    """Confirmar el correo al registrarse con contraseña: la cuenta no se puede usar hasta abrir el enlace."""
+    asunto = "Confirma tu correo para activar tu cuenta de Pawibook"
+    que = ("crear el perfil de tu negocio y aparecer en el mapa de las familias de tu zona" if negocio
+           else "crear el perfil de tu mascota y hacer amigos en tu barrio")
+    cuerpo = (
+        _p(f"Hola <b>{html.escape(nombre)}</b>, ¡gracias por unirte a Pawibook!")
+        + _p(f"Para activar tu cuenta, confirma que este correo es tuyo. Luego podrás {que}.")
+        + _boton("Confirmar mi correo", enlace)
+        + _nota(f"El enlace vence en <b>{horas} horas</b>. Si no creaste esta cuenta, ignora este mensaje: "
+                "la cuenta no se activará.")
+        + _p(f"Si el botón no funciona, copia este enlace en tu navegador:<br>"
+             f'<span style="word-break:break-all;color:{AZUL}">{html.escape(enlace)}</span>',
+             f"font-size:12px;color:{TEXTO_3}")
+    )
+    texto = (f"Hola {nombre}, ¡gracias por unirte a Pawibook!\n\nConfirma tu correo para activar tu cuenta:\n"
+             f"{enlace}\n\nEl enlace vence en {horas} horas. Si no creaste esta cuenta, ignora este mensaje.")
+    return asunto, _plantilla("Confirma tu correo", cuerpo, url_base,
+                              subtitulo="Un paso más y tu cuenta estará lista.",
+                              preencabezado="Abre el enlace para activar tu cuenta de Pawibook."), texto
+
+
 def correo_bienvenida(nombre: str, url_base: str) -> tuple:
     asunto = "¡Bienvenido a Pawibook! 🐾"
     enlace = f"{url_base}/perfil/nuevo"

@@ -14,7 +14,7 @@
       <div class="campo"><label for="password">Contraseña</label><input id="password" type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password"></div>
       <div class="campo"><label for="password2">Repítela</label><input id="password2" type="password" name="password2" required minlength="8" maxlength="128" autocomplete="new-password"></div>
     </div>
-    <p class="tenue">Mínimo 8 caracteres, con mayúscula, minúscula y número. {% if es_negocios %}Tu nombre y correo no se muestran en el perfil de tu negocio.{% else %}Tu correo no se muestra a nadie. Tus mascotas se verán con tu apellido («Familia Pérez») para distinguirlas de otras con el mismo nombre; puedes cambiarlo o quitarlo en Mi cuenta.{% endif %}</p>
+    <p class="tenue">Mínimo 8 caracteres, con mayúscula, minúscula y número. Te enviaremos un enlace a tu correo para activar la cuenta. {% if es_negocios %}Tu nombre y correo no se muestran en el perfil de tu negocio.{% else %}Tu correo no se muestra a nadie. Tus mascotas se verán con tu apellido («Familia Pérez») para distinguirlas de otras con el mismo nombre; puedes cambiarlo o quitarlo en Mi cuenta.{% endif %}</p>
     <button class="btn btn-primario btn-bloque" type="submit">{% if es_negocios %}Crear cuenta y seguir{% else %}Crear cuenta{% endif %}</button>
   </form>
   <div class="divisor">¿Ya tienes cuenta?</div>

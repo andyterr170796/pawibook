@@ -85,7 +85,9 @@ class PruebasEnMemoria(Escenario):
 
     def test_solo_el_dueno_la_ve(self):
         ana = self.entrar()
-        self.assertIn("🌈 En memoria", ana.get("/p/kira").text, "el botón está en su perfil")
+        perfil = ana.get("/p/kira").text
+        menu = perfil[perfil.index('<details class="menu-mas">'):]
+        self.assertIn('href="/perfil/2/memoria"', menu[:menu.index("</details>")], "la opción está en «Más» de su perfil")
         r = self.poner_en_memoria(ana)
         self.assertEqual((r.status_code, r.headers["location"]), (303, "/personal"))
         kira = self.kira()
@@ -135,9 +137,25 @@ class PruebasEnMemoria(Escenario):
         self.assertIn("no puede ser futura", r.text)
         self.assertFalse(self.kira().en_memoria)
         self.poner_en_memoria(ana)
+        quitar = 'action="/perfil/2/memoria/quitar"'
+        self.assertIn(quitar, ana.get("/personal").text, "«Quitar de memoria» está a la vista en Personal")
+        self.assertIn(quitar, ana.get("/p/kira").text, "y en su perfil")
         ana.post("/perfil/2/memoria/quitar")
         self.assertFalse(self.kira().en_memoria)
         self.assertEqual(self.entrar("beto@gmail.com").get("/p/kira").status_code, 200)
+
+    def test_en_el_menu_y_en_mis_mascotas_lleva_a_personal(self):
+        ana = self.entrar()
+        self.poner_en_memoria(ana)
+        inicio = ana.get("/perfil/nuevo").text  # cualquier página con el menú de arriba
+        self.assertIn('href="/personal#recuerdo-2"', inicio, "Kira sale en «Usar Pawibook como» y lleva a Personal")
+        self.assertNotIn('action="/perfil/activar/2"', inicio, "no se puede «usar» una mascota en memoria")
+        tabla = ana.get("/mis-perfiles").text
+        self.assertIn("Mis mascotas", tabla)
+        self.assertIn("🌈 En memoria", tabla)
+        self.assertIn('href="/personal#recuerdo-2"', tabla)
+        self.assertNotIn('action="/perfil/activar/2"', tabla)
+        self.assertIn('id="recuerdo-2"', ana.get("/personal").text, "el enlace baja hasta su recuerdo")
 
     def test_nadie_mas_puede_ponerla_en_memoria(self):
         beto = self.entrar("beto@gmail.com")

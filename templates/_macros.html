@@ -87,6 +87,22 @@ Cuenta oficial
 </div>
 {%- endmacro %}
 
+{% macro galeria_fotos(pf, fotos, clase='') -%}
+<div class="galeria-fotos {{ clase }}" data-galeria>
+  {% for f in fotos %}<button type="button" class="foto-mini" data-foto="{{ f.imagen }}" data-post="{{ f.id }}" data-enlace="/p/{{ pf.handle }}?antes={{ f.id + 1 }}#post-{{ f.id }}" aria-label="Ver foto {{ loop.index }} de {{ pf.nombre }}"><img src="{{ f.imagen }}" alt="" loading="lazy"></button>{% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro visor_fotos() -%}
+<dialog class="visor-fotos" id="visor-fotos" aria-label="Fotos">
+  <button type="button" class="visor-fotos-cerrar" aria-label="Cerrar">{{ icono('cerrar', 24) }}</button>
+  <button type="button" class="visor-fotos-nav ant" aria-label="Foto anterior">{{ icono('izq', 28) }}</button>
+  <img alt="">
+  <button type="button" class="visor-fotos-nav sig" aria-label="Foto siguiente">{{ icono('der', 28) }}</button>
+  <div class="visor-fotos-pie"><span class="visor-fotos-contador"></span><a class="btn btn-secundario btn-chico" href="#">Ver publicación</a></div>
+</dialog>
+{%- endmacro %}
+
 {% macro corazon_comentario(c) -%}
 {% set n = c.n_corazones|default(0) %}
 {% if usuario and perfil %}

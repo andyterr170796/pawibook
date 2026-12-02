@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Fotos de {{ pf.nombre }}{% endblock %}
+{% block og_titulo %}Fotos de {{ pf.nombre }} en Pawibook{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div class="fila" style="gap:14px">
+    <a href="/p/{{ pf.handle }}" aria-label="Perfil de {{ pf.nombre }}">{{ avatar(pf, 56) }}</a>
+    <div>
+      <h1>Fotos de {{ pf.nombre }}</h1>
+      <p>{% if pf.familia %}Familia {{ pf.familia }} · {% endif %}{{ total }} foto{{ '' if total == 1 else 's' }}</p>
+    </div>
+  </div>
+  <a class="btn btn-secundario" href="/p/{{ pf.handle }}">{{ icono('izq', 16) }} Volver al perfil</a>
+</div>
+
+{% if fotos %}
+<section class="card card-pad">
+  {{ m.galeria_fotos(pf, fotos, 'grande') }}
+</section>
+{% if mas_antiguo %}
+<div class="cargar-mas"><a class="btn btn-secundario" href="/p/{{ pf.handle }}/fotos?antes={{ mas_antiguo }}">Ver fotos anteriores</a></div>
+{% endif %}
+{{ m.visor_fotos() }}
+{% else %}
+<div class="card vacio"><div class="emoji">📷</div><p>{{ pf.nombre }} aún no tiene fotos.</p></div>
+{% endif %}
+{% endblock %}

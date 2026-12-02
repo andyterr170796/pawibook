@@ -25,6 +25,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from jinja2 import pass_context
 from sqlalchemy import func, text
 from sqlalchemy.exc import IntegrityError
@@ -61,9 +62,11 @@ LIMITE_LOGIN_POR_MINUTO = int(os.getenv("PAWIBOOK_LIMITE_LOGIN", "5"))
 LIMITE_PAWI_POR_MINUTO = int(os.getenv("PAWIBOOK_LIMITE_PAWI_MINUTO", "10"))
 LIMITE_PAWI_POR_DIA = int(os.getenv("PAWIBOOK_LIMITE_PAWI_DIA", "100"))
 MINUTOS_RECUPERACION = 60
+HORAS_VERIFICACION = 48  # vigencia del enlace para confirmar el correo al registrarse
 
 CLAVE_SECRETA = obtener_secret_key()
 portales.configurar(CLAVE_SECRETA)
+FIRMA_CORREO = URLSafeTimedSerializer(CLAVE_SECRETA, salt="pawibook-confirmar-correo")
 
 app = FastAPI(title="Pawibook", docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(
@@ -247,7 +250,8 @@ def usuario_sesion(request: Request, db: Session) -> Optional[Usuario]:
         return None
     u = db.get(Usuario, uid)
     # Al cambiar la contraseña sube version_sesion: las cookies emitidas antes dejan de valer.
-    if not u or request.session.get("ver", 0) != (u.version_sesion or 0):
+    # Sin el correo confirmado no hay sesión (ver «confirmar el correo»).
+    if not u or request.session.get("ver", 0) != (u.version_sesion or 0) or not u.correo_verificado:
         request.session.clear()
         return None
     return u
@@ -631,6 +635,13 @@ async def login(request: Request):
     if necesita_rehash(u.password_hash):
         u.password_hash = hash_password(password)
         db.commit()
+    if not u.correo_verificado:
+        seguridad.registrar("login_sin_confirmar", request, usuario=u.id)
+        enviado = enviar_verificacion(request, u)
+        request.session["confirmar"] = u.email
+        return pagina_confirmar(request, db, u.email, codigo=403, aviso=(
+            "Tu correo aún no está confirmado. " + ("Te enviamos un enlace nuevo: ábrelo para activar tu cuenta."
+                                                    if enviado else "Usa el último enlace que te enviamos.")))
     seguridad.registrar("login_ok", request, usuario=u.id)
     iniciar_sesion(request, u)
     return RedirectResponse(destino, 303)
@@ -673,27 +684,107 @@ async def registro(request: Request):
     error = None
     if len(datos["nombre"]) < 2:
         error = "Escribe tu nombre."
-    elif not CORREO_VALIDO.match(datos["email"]):
-        error = "El correo no es válido."
+    elif seguridad.error_correo(datos["email"]):
+        error = seguridad.error_correo(datos["email"])
     elif seguridad.error_password(password):
         error = seguridad.error_password(password)
     elif password != (form.get("password2") or ""):
         error = "Las contraseñas no coinciden."
     elif db.query(Usuario.id).filter(Usuario.email == datos["email"]).first():
-        error = "Ya existe una cuenta con ese correo. Si es tuya, usa «¿Olvidaste tu contraseña?»."
+        error = ("Ya existe una cuenta con ese correo. Si es tuya, inicia sesión (si aún no la confirmaste, te "
+                 "reenviaremos el enlace) o usa «¿Olvidaste tu contraseña?».")
     if error:
         return pagina_acceso(request, db, "registro.html", datos=datos, error=error)
-    u = Usuario(nombre=datos["nombre"], email=datos["email"], password_hash=hash_password(password))
+    u = Usuario(nombre=datos["nombre"], email=datos["email"], password_hash=hash_password(password),
+                correo_verificado=False)
     db.add(u)
     db.commit()
     seguridad.registrar("registro", request, usuario=u.id, portal=request.state.portal)
-    if portales.en_negocios(request):
-        correo = correos.correo_bienvenida_negocio(u.nombre, url_publica_negocios())
-    else:
-        correo = correos.correo_bienvenida(u.nombre, url_publica())
-    correos.enviar_en_segundo_plano(u.email, *correo)
+    enviar_verificacion(request, u)  # la cuenta se activa al abrir el enlace (verificar_correo)
+    request.session.clear()
+    request.session["confirmar"] = u.email
+    return RedirectResponse(portales.rp(request, "/verificar/pendiente"), 303)
+
+
+# =================================================================== confirmar el correo
+# El registro con contraseña crea la cuenta sin confirmar (Usuario.correo_verificado = False): no se puede entrar
+# hasta abrir el enlace que llega al correo. El enlace va firmado (no se guarda), vence en HORAS_VERIFICACION y
+# solo abre la sesión la primera vez. Google y Facebook ya verificaron el correo; restablecer la contraseña también
+# lo confirma (el enlace llegó a ese correo).
+
+def huella_correo(email: str) -> str:
+    """Va en el enlace en lugar del correo (el token va firmado, no cifrado: no debe llevar el correo legible)."""
+    return hashlib.sha256(("pawibook-correo:" + email).encode("utf-8")).hexdigest()[:20]
+
+
+def enviar_verificacion(request: Request, u: Usuario) -> bool:
+    """Envía el enlace para confirmar el correo (máx. 3 por hora por cuenta). True si lo envió."""
+    if intentos_agotados(request, ("confirmar-cuenta", f"u:{u.id}", 3, 3600)):
+        return False
+    portal = "negocios" if portales.en_negocios(request) else "personas"
+    base = url_publica()  # nunca la cabecera Host
+    token = FIRMA_CORREO.dumps({"u": u.id, "h": huella_correo(u.email), "p": portal})
+    enlace = f"{base}/verificar?token={quote(token)}"
+    correos.enviar_en_segundo_plano(u.email, *correos.correo_verificacion(
+        u.nombre, enlace, HORAS_VERIFICACION, base, negocio=portal == "negocios"))
+    if not correos.configurado() and os.getenv("PAWIBOOK_PROXY") != "azure":
+        print(f"  [confirmar correo] {enlace}", flush=True)  # solo en tu PC sin Resend, para poder probar (nunca en Azure)
+    seguridad.registrar("verificacion_enviada", request, usuario=u.id)
+    return True
+
+
+def pagina_confirmar(request: Request, db: Session, email: str, codigo: int = 200, **ctx):
+    return sin_cache(con_estado(pagina_acceso(request, db, "verificar_correo.html", email=email,
+                                              horas=HORAS_VERIFICACION, **ctx), codigo), True)
+
+
+@app.get("/verificar/pendiente", response_class=HTMLResponse)
+@app.get("/business/verificar/pendiente", response_class=HTMLResponse)
+def verificar_pendiente(request: Request):
+    db = obtener_db(request)
+    return pagina_confirmar(request, db, request.session.get("confirmar") or "")
+
+
+@app.post("/verificar/reenviar")
+@app.post("/business/verificar/reenviar")
+async def verificar_reenviar(request: Request):
+    db = obtener_db(request)
+    email = ((await request.form()).get("email") or "").strip().lower()[:200]
+    if intentos_agotados(request, ("confirmar-ip", seguridad.ip_cliente(request), 10, 3600)):
+        return pagina_confirmar(request, db, email, codigo=429, error=seguridad.MENSAJE_LIMITE)
+    u = db.query(Usuario).filter(Usuario.email == email).first() if email else None
+    if u and not u.correo_verificado and not seguridad.error_correo(email):
+        enviar_verificacion(request, u)
+    request.session["confirmar"] = email
+    # Misma respuesta haya o no una cuenta pendiente: no sirve para averiguar qué correos están registrados.
+    return pagina_confirmar(request, db, email, aviso="Si hay una cuenta pendiente con ese correo, te enviamos un "
+                                                      "enlace nuevo. Revisa también la carpeta de spam.")
+
+
+@app.get("/verificar", response_class=HTMLResponse)
+def verificar_correo(request: Request, token: str = ""):
+    db = obtener_db(request)
+    try:
+        datos = FIRMA_CORREO.loads(token, max_age=HORAS_VERIFICACION * 3600) if 0 < len(token) <= 600 else None
+    except BadSignature:  # firma alterada o vencida
+        datos = None
+    u = db.get(Usuario, datos.get("u")) if isinstance(datos, dict) and isinstance(datos.get("u"), int) else None
+    if not u or not secrets.compare_digest(huella_correo(u.email), str(datos.get("h", ""))):
+        seguridad.registrar("verificacion_invalida", request)
+        return pagina_confirmar(request, db, "", codigo=400, error=(
+            "El enlace no es válido o ya venció. Inicia sesión con tu correo y contraseña y te enviaremos uno "
+            "nuevo."))
+    if u.correo_verificado:  # el enlace solo abre la sesión la primera vez
+        flash(request, "Tu correo ya está confirmado. Inicia sesión con tu contraseña.")
+        return sin_cache(RedirectResponse("/login", 303), True)
+    u.correo_verificado = True
+    db.commit()
+    seguridad.registrar("correo_verificado", request, usuario=u.id)
     iniciar_sesion(request, u)
-    return RedirectResponse(portales.rp(request, "/perfil/nuevo?bienvenida=1"), 303)
+    if datos.get("p") == "negocios":
+        return sin_cache(saltar_a(request, "negocios", "/perfil/nuevo?bienvenida=1"), True)
+    flash(request, "¡Listo! Confirmaste tu correo y tu cuenta ya está activa.")
+    return sin_cache(RedirectResponse("/perfil/nuevo?bienvenida=1", 303), True)
 
 
 @app.post("/logout")
@@ -830,6 +921,7 @@ def auth_regreso(request: Request, proveedor: str, code: str = "", state: str = 
         seguridad.registrar("social_primer_vinculo", request, usuario=u.id, proveedor=proveedor)
     if not vinculo:
         db.add(CuentaSocial(usuario_id=u.id, proveedor=proveedor, sujeto=sujeto, email=email))
+    u.correo_verificado = True  # el proveedor solo entrega correos verificados (social.py)
     db.commit()
     seguridad.registrar("registro" if nuevo else "login_ok", request, usuario=u.id, via=proveedor)
     if nuevo:
@@ -947,6 +1039,7 @@ async def restablecer(request: Request):
     ahora = datetime.now()
     u.password_hash = hash_password(password)
     u.version_sesion = (u.version_sesion or 0) + 1  # cierra todas las sesiones abiertas
+    u.correo_verificado = True  # el enlace llegó a su correo: queda confirmado
     db.query(TokenRecuperacion).filter(TokenRecuperacion.usuario_id == u.id, TokenRecuperacion.usado.is_(None)
                                        ).update({"usado": ahora}, synchronize_session=False)
     db.commit()
@@ -1354,14 +1447,45 @@ def corazon_historia(request: Request, hid: int):
 
 # =================================================================== perfiles
 
+def consulta_fotos(db: Session, perfil_id: int):
+    """Fotos publicadas por un perfil (las de sus publicaciones), de la más nueva a la más antigua."""
+    return (db.query(Publicacion.id, Publicacion.imagen)
+            .filter(Publicacion.perfil_id == perfil_id, Publicacion.imagen.isnot(None), Publicacion.imagen != "")
+            .order_by(Publicacion.id.desc()))
+
+
+def perfil_visible(db: Session, handle: str, u: Optional[Usuario]) -> Perfil:
+    perfil = db.query(Perfil).filter(Perfil.handle == handle).first()
+    if not perfil or (perfil.en_memoria and not (u and perfil.usuario_id == u.id)):
+        raise HTTPException(404)  # una mascota en memoria solo la ve su dueño
+    return perfil
+
+
+FOTOS_POR_PAGINA = 60
+
+
+@app.get("/p/{handle}/fotos", response_class=HTMLResponse)
+def ver_fotos(request: Request, handle: str, antes: Optional[int] = None):
+    """Todas las fotos de un perfil («Ver todas» de la tarjeta de fotos), de a FOTOS_POR_PAGINA."""
+    db = obtener_db(request)
+    u = usuario_sesion(request, db)
+    p = perfil_activo(u, db) if u else None
+    perfil = perfil_visible(db, handle, u)
+    q = consulta_fotos(db, perfil.id)
+    total = q.count()
+    if antes:
+        q = q.filter(Publicacion.id < antes)
+    fotos = q.limit(FOTOS_POR_PAGINA).all()
+    return render(request, db, "fotos.html", u, p, pf=perfil, fotos=fotos, total=total,
+                  mas_antiguo=fotos[-1].id if len(fotos) == FOTOS_POR_PAGINA else None)
+
+
 @app.get("/p/{handle}", response_class=HTMLResponse)
 def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
     db = obtener_db(request)
     u = usuario_sesion(request, db)
     p = perfil_activo(u, db) if u else None
-    perfil = db.query(Perfil).filter(Perfil.handle == handle).first()
-    if not perfil or (perfil.en_memoria and not (u and perfil.usuario_id == u.id)):
-        raise HTTPException(404)  # una mascota en memoria solo la ve su dueño
+    perfil = perfil_visible(db, handle, u)
     q = consulta_publicaciones(db).filter(Publicacion.perfil_id == perfil.id)
     if antes:
         q = q.filter(Publicacion.id < antes)
@@ -1393,7 +1517,9 @@ def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
                                                          ReportePerdido.tipo == "perdido",
                                                          ReportePerdido.estado == "activo")
                          .order_by(ReportePerdido.id.desc()).first())
+    fotos_q = consulta_fotos(db, perfil.id)
     return render(request, db, "perfil.html", u, p, pf=perfil, posts=posts, seguidores=seguidores,
+                  fotos=fotos_q.limit(9).all(), n_fotos=fotos_q.count(),
                   siguiendo_n=siguiendo_n, lo_sigo=lo_sigo, es_mio=es_mio, cumple=cumple, faltan=faltan,
                   compatible=compatible, interes_enviado=interes_enviado, anuncios=anuncios, distancia=distancia,
                   aviso_perdido=aviso_perdido, mas_antiguo=posts[-1].id if len(posts) == 20 else None,
@@ -1661,7 +1787,8 @@ async def memoria_guardar(request: Request, pid: int):
         otra = next((x for x in u.perfiles if x.presente and x.id != pf.id), None)
         u.perfil_activo_id = otra.id if otra else None
     db.commit()
-    flash(request, f"🌈 {pf.nombre} está ahora en tu espacio Personal. Solo tú puedes ver su perfil y sus recuerdos.")
+    flash(request, f"🌈 {pf.nombre} está ahora en tu espacio Personal. Solo tú puedes ver su perfil y sus recuerdos. "
+                   "¿Fue un error? Usa «Quitar de memoria».")
     return RedirectResponse("/personal", 303)
 
 

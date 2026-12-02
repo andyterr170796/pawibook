@@ -7,6 +7,7 @@
 Ejecutar desde la carpeta del proyecto:   python -m unittest discover -s pruebas -v
 """
 import os
+import re
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -273,8 +274,11 @@ class PruebasPortales(unittest.TestCase):
         c = self.cliente()
         r = c.post("/business/registro", data={"nombre": "Dani", "email": "dani@gmail.com", "password": CLAVE,
                                                "password2": CLAVE}, follow_redirects=False)
-        self.assertEqual(r.headers["location"], "/business/perfil/nuevo?bienvenida=1")
-        self.assertIn("Negocios", self.correos[-1][1], "bienvenida de Pawibook Negocios")
+        self.assertEqual(r.headers["location"], "/business/verificar/pendiente", "primero confirma su correo")
+        self.assertIn("perfil de tu negocio", self.correos[-1][2], "el correo habla de su negocio")
+        enlace = re.search(r"(/verificar\?token=\S+)", self.correos[-1][3]).group(1)
+        r = c.get(enlace, follow_redirects=False)  # mismo host: Negocios vive en /business
+        self.assertEqual(r.headers["location"], "/business/perfil/nuevo?bienvenida=1", "y llega a Negocios")
         formulario = c.get(r.headers["location"]).text
         self.assertIn("Crea el perfil de tu negocio", formulario)
         creado = c.post("/business/perfil/nuevo", data={"nombre": "Peluquería Dani", "categoria": "grooming"},

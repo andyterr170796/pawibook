@@ -11,7 +11,7 @@
 
 {% block contenido %}
 <section class="card" style="overflow:visible">
-  <div class="portada {% if not pf.portada %}portada-defecto{% endif %}" {% if pf.portada %}style="background-image:url('{{ pf.portada }}')"{% endif %} role="img" aria-label="Portada de {{ pf.nombre }}"></div>
+  <div class="portada {% if pf.portada %}con-foto{% else %}portada-defecto{% endif %}" {% if pf.portada %}style="background-image:url('{{ pf.portada }}')"{% endif %} role="img" aria-label="Portada de {{ pf.nombre }}"></div>
   <div class="perfil-cabecera">
     {{ avatar(pf, 128, 'avatar-grande') }}
     <div class="perfil-botones">
@@ -20,16 +20,25 @@
       {% elif es_mio and pf.en_memoria %}
         <a class="btn btn-secundario btn-chico" href="/personal">🌈 Ir a Personal</a>
         <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/memoria">{{ icono('editar', 16) }} Editar recuerdo</a>
+        <form method="post" action="/perfil/{{ pf.id }}/memoria/quitar" data-confirmar="¿Quitar a {{ pf.nombre }} de memoria? Su perfil volverá a verse como antes."><button class="btn btn-fantasma btn-chico">↩️ Quitar de memoria</button></form>
       {% elif es_mio %}
         <a class="btn btn-secundario btn-chico" href="/perfil/{{ pf.id }}/editar">{{ icono('editar', 16) }} Editar perfil</a>
-        {% if pf.es_mascota and not aviso_perdido %}
-        <a class="btn btn-fantasma btn-chico" href="/perdidos/nuevo?tipo=perdido&mascota={{ pf.id }}" title="Publicar un aviso de mascota perdida">{{ icono('alerta', 16) }} Reportar pérdida</a>
-        {% endif %}
         {% if perfil and perfil.id != pf.id %}
         <form method="post" action="/perfil/activar/{{ pf.id }}"><button class="btn btn-suave btn-chico">{{ icono('cambiar', 16) }} Usar este perfil</button></form>
         {% endif %}
         {% if pf.es_mascota %}
-        <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/memoria" title="Si {{ pf.nombre }} falleció, guarda su perfil en tu espacio Personal">🌈 En memoria</a>
+        {# Acciones que se usan poco: dentro de «Más» para que no estén siempre a la vista #}
+        <details class="menu-mas">
+          <summary class="btn btn-fantasma btn-chico" aria-label="Más opciones">{{ icono('puntos', 18) }} Más</summary>
+          <div class="menu-mas-panel">
+            {% if not aviso_perdido %}
+            <a class="menu-item" href="/perdidos/nuevo?tipo=perdido&mascota={{ pf.id }}">{{ icono('alerta', 18) }}
+              <span><b>Reportar pérdida</b><small>Avisamos a tus vecinos y amigos</small></span></a>
+            {% endif %}
+            <a class="menu-item" href="/perfil/{{ pf.id }}/memoria"><span class="ico-emoji" aria-hidden="true">🌈</span>
+              <span><b>En memoria</b><small>Si {{ pf.nombre }} falleció, guarda su perfil en Personal</small></span></a>
+          </div>
+        </details>
         {% endif %}
       {% elif perfil %}
         {{ m.boton_seguir(pf, lo_sigo, True) }}
@@ -52,7 +61,7 @@
     <div class="recuerdo-banda">
       <b>🌈 {% if pf.fecha_nacimiento %}{{ pf.fecha_nacimiento.year }} – {% endif %}{% if pf.fecha_partida %}{{ pf.fecha_partida|fecha_corta }}{% else %}Siempre en nuestro corazón{% endif %}</b>
       {% if pf.mensaje_memoria %}<p>{{ pf.mensaje_memoria }}</p>{% endif %}
-      <small>Solo tú ves este perfil. Está guardado en tu espacio <a href="/personal">Personal</a>.</small>
+      <small>Solo tú ves este perfil. Está guardado en tu espacio <a href="/personal">Personal</a>. ¿Fue un error? Usa «Quitar de memoria».</small>
     </div>
     {% endif %}
 
@@ -120,6 +129,15 @@
       {% endif %}
     </section>
 
+    {# Resumen de fotos (como en Facebook): las últimas fotos publicadas; al tocarlas se abren en grande #}
+    {% if fotos or es_mio %}
+    <section class="card card-pad">
+      <div class="card-titulo"><h3>{{ icono('imagen', 18) }} Fotos{% if n_fotos %} <span class="tenue">({{ n_fotos }})</span>{% endif %}</h3>{% if n_fotos > fotos|length %}<a href="/p/{{ pf.handle }}/fotos">Ver todas</a>{% endif %}</div>
+      {% if fotos %}{{ m.galeria_fotos(pf, fotos) }}
+      {% else %}<p class="tenue" style="margin:0">Las fotos que publiques de {{ pf.nombre }} aparecerán aquí.</p>{% endif %}
+    </section>
+    {% endif %}
+
     {% if anuncios %}
     <section class="pila">
       {% for a in anuncios %}{{ m.anuncio_lateral(a) }}{% endfor %}
@@ -176,6 +194,7 @@
     {% endif %}
   </div>
 </div>
+{% if fotos %}{{ m.visor_fotos() }}{% endif %}
 {% endblock %}
 
 {% block scripts %}
