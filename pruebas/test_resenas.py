@@ -4,6 +4,9 @@ mascotas y emprendimientos sin RUC.
 
 Ejecutar desde la carpeta del proyecto:   python -m unittest discover -s pruebas -v
 """
+import io
+import json
+import os
 import pathlib
 import unittest
 from types import SimpleNamespace
@@ -13,6 +16,7 @@ from entorno import CARPETA, RAIZ, ajustar_secuencias  # noqa: F401  (antes que 
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+import correos  # noqa: E402
 import main  # noqa: E402
 import resenas  # noqa: E402
 import seguridad  # noqa: E402
@@ -149,6 +153,28 @@ class PruebasResenas(unittest.TestCase):
         self.assertIn("Crea el perfil de tu mascota", r)
         self.assertIn('name="especie"', r, "va directo al formulario de la mascota")
         self.assertNotIn("Perfil de negocio", r)
+
+    def test_un_solo_correo_de_pawibook(self):
+        """La web y los correos solo muestran notificaciones@pawibook.com, nunca el correo del administrador."""
+        with patch.dict(os.environ, {"PAWIBOOK_ADMIN_EMAIL": "pawibook@outlook.com"}):
+            privacidad = TestClient(main.app).get("/privacidad").text
+        self.assertIn('href="mailto:notificaciones@pawibook.com"', privacidad)
+        self.assertNotIn("outlook.com", privacidad)
+        self.assertIn('href="mailto:notificaciones@pawibook.com">Contacto', self.entrar("carla@gmail.com").get("/").text)
+
+        class Respuesta(io.BytesIO):
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        with patch.dict(os.environ, {"RESEND_API_KEY": "re_prueba", "RESEND_REPLY_TO": "",
+                                     "RESEND_FROM": "Pawibook <notificaciones@pawibook.com>"}),                 patch("urllib.request.urlopen", return_value=Respuesta(b'{"id":"1"}')) as red:
+            correos.enviar("persona@gmail.com", *correos.correo_bienvenida("Ana", "https://pawibook.com"))
+        cuerpo = json.loads(red.call_args[0][0].data)
+        self.assertEqual(cuerpo["reply_to"], "notificaciones@pawibook.com", "las respuestas llegan al buzón de Pawibook")
+        self.assertIn("mailto:notificaciones@pawibook.com", cuerpo["html"], "y sale en el pie del correo")
 
     def test_emprendimiento_sin_ruc(self):
         carla = self.entrar("carla@gmail.com")

@@ -3,7 +3,7 @@
 Configuración en .env:
     RESEND_API_KEY=re_...                                  (secreto: nunca va al código ni a Git)
     RESEND_FROM=Pawibook <notificaciones@pawibook.com>     (pawibook.com verificado en Resend)
-    RESEND_REPLY_TO=hola@pawibook.com                      (opcional: a dónde llegan las respuestas)
+    RESEND_REPLY_TO=...                                    (opcional; vacío = CORREO_PAWIBOOK)
 
 Mientras pawibook.com no esté verificado en Resend, se puede probar con el remitente de pruebas
 onboarding@resend.dev, que solo entrega al correo dueño de la cuenta de Resend:
@@ -27,6 +27,9 @@ import seguridad
 API_RESEND = "https://api.resend.com/emails"
 REMITENTE_PRUEBAS = "Pawibook <onboarding@resend.dev>"
 SITIO_WEB = "pawibook.com"
+# El correo de Pawibook (buzón de Microsoft 365): contacto en la web, a dónde llegan las respuestas a los correos y
+# lo que se muestra en el pie. Es el único que se muestra al público (nunca el de la cuenta administradora).
+CORREO_PAWIBOOK = "notificaciones@pawibook.com"
 
 # Dominios de cuentas ficticias (demo, admin local, ejemplos): enviarles correos solo genera rebotes y
 # daña la reputación del remitente en Resend.
@@ -92,9 +95,7 @@ def enviar(destino: str, asunto: str, html_cuerpo: str, texto: str, remitente_fo
         return NO_CONFIGURADO
     datos = {"from": remitente_forzado or remitente(), "to": [destino], "subject": asunto,
              "html": html_cuerpo, "text": texto}
-    responder_a = os.getenv("RESEND_REPLY_TO", "").strip()
-    if responder_a:
-        datos["reply_to"] = responder_a
+    datos["reply_to"] = os.getenv("RESEND_REPLY_TO", "").strip() or CORREO_PAWIBOOK  # las respuestas llegan a Pawibook
     logo = _logo_base64()
     if logo and f"cid:{ID_LOGO}" in html_cuerpo:
         datos["attachments"] = [{"content": logo, "filename": "pawibook.png", "content_id": ID_LOGO}]
@@ -180,7 +181,7 @@ def _plantilla(titulo: str, cuerpo_html: str, url_base: str = "", subtitulo: str
       <tr><td style="background:{CREMA_2};border-top:1px solid {BORDE};padding:20px 28px;font-family:{FUENTE};
                      font-size:12px;line-height:1.6;color:{TEXTO_3}">
         <span style="font-weight:800;color:{AZUL}">Pawi</span><span style="font-weight:800;color:{VERDE}">book</span>
-        &nbsp;·&nbsp; {SITIO_WEB}<br>
+        &nbsp;·&nbsp; {SITIO_WEB} &nbsp;·&nbsp; <a href="mailto:{CORREO_PAWIBOOK}" style="color:{TEXTO_3}">{CORREO_PAWIBOOK}</a><br>
         Correo de servicio: lo recibes por tu cuenta en Pawibook, no es publicidad.
       </td></tr>
     </table>

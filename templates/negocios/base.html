@@ -99,7 +99,7 @@
       <a href="{{ rp('/?recorrido=1') }}">{{ icono('chispas', 20) }} Ver recorrido</a>
       {% if usuario.es_admin %}<a href="{{ ir('personas', '/admin') }}">{{ icono('escudo', 20) }} Administración{% if pendientes_admin %}<span class="pill">{{ pendientes_admin }}</span>{% endif %}</a>{% endif %}
     </nav>
-    <p class="pie-pagina">Pawibook Negocios · {{ hoy.year }} · <a href="/privacidad">Privacidad</a></p>
+    <p class="pie-pagina">Pawibook Negocios · {{ hoy.year }} · <a href="/privacidad">Privacidad</a> · <a href="mailto:{{ correo_pawibook }}">Contacto</a></p>
   </aside>
   <main class="principal" id="contenido">
     {% block contenido %}{% endblock %}

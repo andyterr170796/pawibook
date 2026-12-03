@@ -279,7 +279,7 @@ function Fase-App {
         "PAWIBOOK_PROXY" = "azure"; "PAWIBOOK_LOGS" = "consola"; "PAWIBOOK_UPLOADS" = "/datos/uploads";
         "PAWIBOOK_DEMO" = "0"; "PAWIBOOK_ADMIN_EMAIL" = $CorreoAdmin; "TZ" = "America/Lima";
         "RESEND_FROM" = (Leer-Env "RESEND_FROM"); "PAWIBOOK_MODELO" = (Leer-Env "PAWIBOOK_MODELO");
-        "PAWIBOOK_MODELO_FILTRO" = (Leer-Env "PAWIBOOK_MODELO_FILTRO"); "PAWIBOOK_CORREO_CONTACTO" = (Leer-Env "PAWIBOOK_CORREO_CONTACTO");
+        "PAWIBOOK_MODELO_FILTRO" = (Leer-Env "PAWIBOOK_MODELO_FILTRO");
         "GOOGLE_CLIENT_ID" = (Leer-Env "GOOGLE_CLIENT_ID"); "FACEBOOK_APP_ID" = (Leer-Env "FACEBOOK_APP_ID")
     }
     $refs = [ordered]@{
@@ -392,7 +392,6 @@ $Opcionales = @(
     @{ Var = "FACEBOOK_APP_SECRET";      Secreto = "facebook-app-secret" },
     @{ Var = "PAWIBOOK_MODELO";          Secreto = $null },
     @{ Var = "PAWIBOOK_MODELO_FILTRO";   Secreto = $null },
-    @{ Var = "PAWIBOOK_CORREO_CONTACTO"; Secreto = $null },
     @{ Var = "PAWIBOOK_OCULTAR_PROVEEDORES"; Secreto = $null }
 )
 

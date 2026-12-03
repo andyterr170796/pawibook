@@ -379,6 +379,8 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "buscar_en_pawibook (tipo \"perdido\") si hay mascotas encontradas parecidas, y sugiere avisar a "
         "veterinarias y refugios cercanos. Si encontró una, sugiere llevarla a una veterinaria para leer su "
         "microchip y publicar el aviso de \"Encontré una mascota\".\n\n"
+        "CONTACTO: el correo de Pawibook es notificaciones@pawibook.com (dudas, problemas con la cuenta, "
+        "eliminar datos). No des otro correo ni inventes teléfonos.\n\n"
         "GUÍA DE PAWIBOOK (rutas):\n"
         "- Inicio (/): publicaciones de amigos y entidades seguidas, los consejos de la cuenta oficial Pawibook "
         "(@pawibook) y la «Pregunta del día».\n"

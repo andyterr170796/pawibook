@@ -126,7 +126,7 @@
       {{ icono('megafono', 20) }}
       <span><b>Pawibook Negocios</b><small>{% if mis_negocios %}Gestiona {{ mis_negocios[0].nombre if mis_negocios|length == 1 else 'tus negocios' }}{% else %}¿Tienes una veterinaria, tienda o refugio?{% endif %}</small></span>
     </a>
-    <p class="pie-pagina">Pawibook · {{ hoy.year }} · <a href="/privacidad">Privacidad</a></p>
+    <p class="pie-pagina">Pawibook · {{ hoy.year }} · <a href="/privacidad">Privacidad</a> · <a href="mailto:{{ correo_pawibook }}">Contacto</a></p>
   </aside>
   <div class="velo-menu" aria-hidden="true"></div>
 {% else %}

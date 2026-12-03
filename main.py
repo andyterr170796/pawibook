@@ -99,7 +99,7 @@ templates.env.globals.update(
     icono=icono, avatar=avatar, cat=cat, edad_texto=edad_texto, emoji_perfil=emoji_perfil,
     proximo_cumpleanos=proximo_cumpleanos, dias_texto=dias_texto, fecha_larga=fecha_larga,
     fecha_corta=fecha_corta, MESES=MESES, meses_texto=meses_texto, precio_texto=precio_texto,
-    trivia_temas=trivia.TEMAS,
+    trivia_temas=trivia.TEMAS, correo_pawibook=correos.CORREO_PAWIBOOK,
 )
 templates.env.filters.update(hace=hace, enlazar=enlazar_texto, fecha_corta=fecha_corta, fecha_larga=fecha_larga)
 
@@ -954,9 +954,8 @@ def auth_regreso(request: Request, proveedor: str, code: str = "", state: str = 
 def privacidad(request: Request):
     db = obtener_db(request)
     u = usuario_sesion(request, db)
-    contacto = (os.getenv("PAWIBOOK_CORREO_CONTACTO", "").strip() or os.getenv("PAWIBOOK_ADMIN_EMAIL", "").strip()
-                or "hola@pawibook.com")
-    return render(request, db, "privacidad.html", u, perfil_activo(u, db) if u else None, contacto=contacto,
+    return render(request, db, "privacidad.html", u, perfil_activo(u, db) if u else None,
+                  contacto=correos.CORREO_PAWIBOOK,
                   sitio=url_publica(), proveedores_sociales=social.disponibles())
 
 
