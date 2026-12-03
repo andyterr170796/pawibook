@@ -36,6 +36,7 @@ import asistente
 import catalogos as cat
 import citas
 import correos
+import metricas
 import negocios
 import portales
 import resenas
@@ -85,6 +86,8 @@ ORIGENES_PERMITIDOS.update(o.strip().rstrip("/").lower() for o in
                             + "," + os.getenv("PAWIBOOK_URL_NEGOCIOS", "")).split(",") if o.strip())
 seguridad.instalar_protecciones(app, ORIGENES_PERMITIDOS)
 app.add_middleware(seguridad.LimiteCuerpo)
+# Cuenta las páginas vistas (metricas.py). Va dentro de PortalPorHost para ver las rutas ya traducidas.
+app.add_middleware(metricas.ContadorVisitas)
 # El más externo: decide el portal y traduce business.host/... -> /business/... antes que todo lo demás.
 app.add_middleware(portales.PortalPorHost)
 
@@ -300,6 +303,23 @@ def requiere_api(request: Request, db: Session):
     return u, p
 
 
+# Microsoft Clarity (analítica de uso): solo con PAWIBOOK_CLARITY_ID, solo si la persona acepta (_clarity.html) y
+# nunca en páginas con datos privados o con enlaces de correo en la dirección (tokens). En Pawibook Negocios, solo
+# las páginas sin sesión (portada, entrar, registro): el panel muestra nombres y contactos de las familias.
+CLARITY_ID_VALIDO = re.compile(r"^[a-z0-9]{6,20}$")
+SIN_CLARITY = ("/cuenta", "/superadmin", "/admin", "/verificar", "/restablecer", "/recuperar", "/entrar", "/citas",
+               "/personal", "/notificaciones", "/business/verificar", "/business/entrar")
+
+
+def clarity_de(request: Request, u) -> str:
+    ident = os.getenv("PAWIBOOK_CLARITY_ID", "").strip().lower()
+    ruta = request.url.path
+    if (not CLARITY_ID_VALIDO.match(ident) or ruta.startswith(SIN_CLARITY) or ruta.endswith("/cita")
+            or (portales.en_negocios(request) and u)):
+        return ""
+    return ident
+
+
 def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx):
     en_negocios = portales.en_negocios(request)
     mascotas = [x for x in u.perfiles if x.presente] if u else []
@@ -319,9 +339,9 @@ def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx)
         "usuario": u, "perfil": p, "mis_perfiles": mascotas, "mis_negocios": entidades,
         "mis_recuerdos": [x for x in u.perfiles if x.es_mascota and x.en_memoria] if u else [],
         "portal": "negocios" if en_negocios else "personas",
-        "notif_sin_leer": sin_leer, "pendientes_admin": pendientes_admin,
+        "notif_sin_leer": sin_leer, "pendientes_admin": pendientes_admin, "es_superadmin": metricas.es_superadmin(u),
         "flash": request.session.pop("flash", None), "hoy": date.today(),
-        "asistente_activo": asistente.disponible(), "ruta": request.url.path,
+        "asistente_activo": asistente.disponible(), "ruta": request.url.path, "clarity_id": clarity_de(request, u),
     }
     datos.update(ctx)
     return templates.TemplateResponse(request, plantilla, datos)
@@ -3174,6 +3194,7 @@ def inicializar():
 negocios.instalar(app, sys.modules[__name__])
 citas.instalar(app, sys.modules[__name__])
 resenas.instalar(app, sys.modules[__name__])
+metricas.instalar(app, sys.modules[__name__])  # panel /superadmin
 
 
 def iniciar_ngrok(puerto: int, variable: str = "NGROK_DOMAIN") -> Optional[str]:

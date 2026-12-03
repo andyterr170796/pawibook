@@ -547,5 +547,32 @@ class Cita(Base):
         return datetime(self.fecha.year, self.fecha.month, self.fecha.day, h, m)
 
 
+class VisitaDiaria(Base):
+    """Páginas vistas por día, ruta («/p/{handle}», no cada perfil), tipo de dispositivo y si había sesión
+    (metricas.py). Sin cookies ni datos de la persona: solo contadores."""
+    __tablename__ = "metricas_visitas"
+    __table_args__ = (UniqueConstraint("fecha", "ruta", "dispositivo", "sesion"),)
+    id = Column(Integer, primary_key=True)
+    fecha = Column(Date, nullable=False, index=True)
+    ruta = Column(String(120), nullable=False)
+    dispositivo = Column(String(10), nullable=False)  # movil | pc | tablet | bot
+    sesion = Column(Boolean, nullable=False, default=False)
+    vistas = Column(Integer, nullable=False, default=0)
+
+
+class VisitanteDiario(Base):
+    """Un visitante (que no es bot) por día, para contar visitantes únicos y sus equipos. `huella` es un HMAC de la
+    IP y el navegador con una clave que cambia cada día: no se puede volver a la IP ni seguir a la persona de un
+    día a otro. Se borran a los metricas.RETENCION_DIAS días."""
+    __tablename__ = "metricas_visitantes"
+    __table_args__ = (UniqueConstraint("fecha", "huella"),)
+    id = Column(Integer, primary_key=True)
+    fecha = Column(Date, nullable=False, index=True)
+    huella = Column(String(16), nullable=False)
+    dispositivo = Column(String(10), nullable=False)
+    sistema = Column(String(20), nullable=False)
+    navegador = Column(String(30), nullable=False)
+
+
 def crear_tablas():
     Base.metadata.create_all(engine)

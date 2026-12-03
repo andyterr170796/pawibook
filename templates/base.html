@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=32">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=33">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -121,6 +121,7 @@
       <a href="#" data-abrir-pawi>{{ icono('chispas', 20) }} Pregúntale a Pawi</a>
       {% if mis_recuerdos %}<a href="/personal" class="{% if ruta == '/personal' %}activo{% endif %}"><span class="ico-emoji" aria-hidden="true">🌈</span> Personal</a>{% endif %}
       {% if usuario.es_admin %}{{ m.nav('/admin', 'escudo', 'Administración', pendientes_admin) }}{% endif %}
+      {% if es_superadmin %}{{ m.nav('/superadmin', 'barras', 'Métricas') }}{% endif %}
     </nav>
     <a class="card enlace-negocios" href="{{ ir('negocios', '/') }}">
       {{ icono('megafono', 20) }}
@@ -209,6 +210,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
+{% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
 <script src="/static/js/pawibook.js?v=14"></script>
 {% block scripts %}{% endblock %}

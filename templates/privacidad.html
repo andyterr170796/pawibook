@@ -24,6 +24,7 @@
     <li><b>Citas que pides a un negocio:</b> el servicio, el día y la hora, la mascota (si la eliges), tu teléfono y tu mensaje.</li>
     <li><b>Calificaciones:</b> las estrellas y la opinión que dejas a un negocio.</li>
     <li><b>Conversaciones con Pawi</b>, nuestro asistente.</li>
+    <li><b>Estadísticas de visitas:</b> contamos qué páginas se abren y desde qué tipo de equipo (celular, computadora o tablet, su sistema y navegador), sin cookies y sin servicios de terceros. Para saber cuántas personas distintas nos visitan cada día guardamos por 30 días un código cifrado que cambia cada día: no permite conocer tu IP ni seguirte de un día a otro.</li>
     <li><b>Datos técnicos de seguridad:</b> dirección IP y registros de inicio de sesión, para proteger las cuentas y limitar intentos de acceso.</li>
   </ul>
 
@@ -46,14 +47,19 @@
         <li>OpenAI: tus mensajes a Pawi se envían para generar la respuesta.</li>
         {% if proveedores_sociales %}<li>Google y Facebook: solo si eliges entrar con ellos.</li>{% endif %}
         <li>OpenStreetMap: tu navegador descarga de ahí las imágenes de los mapas.</li>
+        {% if clarity_id %}<li>Microsoft Clarity: solo si aceptas las cookies de análisis (ver «Cookies»).</li>{% endif %}
       </ul>
     </li>
     <li>Con autoridades, solo si la ley lo exige.</li>
   </ul>
   <p>Algunos de estos proveedores están fuera del Perú (flujo transfronterizo). Elegimos proveedores con medidas de seguridad reconocidas.</p>
 
-  <h2>5. Cookies</h2>
-  <p>Usamos una sola cookie, necesaria para mantener tu sesión iniciada. No usamos cookies de publicidad ni de seguimiento.</p>
+  <h2 id="cookies">5. Cookies</h2>
+  <p>Usamos una cookie necesaria para mantener tu sesión iniciada. No usamos cookies de publicidad.</p>
+  {% if clarity_id %}
+  <p><b>Cookies de análisis (opcionales):</b> si las aceptas en el aviso que aparece abajo, usamos <b>Microsoft Clarity</b> para entender cómo se usa Pawibook (clics, desplazamiento, páginas que se abren y grabaciones de la pantalla) y así mejorarla. Lo que escribes en los formularios queda oculto, y no lo activamos en las páginas con datos privados (tu cuenta, tus citas, tus notificaciones, el panel de los negocios ni los enlaces que llegan por correo). Clarity guarda sus propias cookies (como <code>_clck</code> y <code>_clsk</code>) y Microsoft procesa esos datos según su <a href="https://privacy.microsoft.com/es-es/privacystatement" target="_blank" rel="noopener">declaración de privacidad</a>.</p>
+  <p><button type="button" class="btn btn-secundario btn-chico" onclick="window.pawCambiarAnalitica && window.pawCambiarAnalitica()">Cambiar mi elección de cookies de análisis</button></p>
+  {% endif %}
 
   <h2>6. Cuánto tiempo los guardamos</h2>
   <p>Mientras tu cuenta esté activa. Si eliminas un perfil, una publicación o un aviso, se borra junto con sus fotos. Las historias se borran solas, con su foto y sus vistas, a las 24 horas. Los registros de seguridad se guardan solo el tiempo necesario para proteger el servicio.</p>

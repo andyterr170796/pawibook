@@ -1,0 +1,46 @@
+{# Microsoft Clarity (analítica de uso, gratis): solo con PAWIBOOK_CLARITY_ID y solo si la persona acepta. No se
+   carga en páginas privadas ni en las que llevan enlaces de correo (main.clarity_de). La elección se guarda en el
+   navegador (localStorage) y se cambia desde Privacidad. #}
+{% if clarity_id %}
+<div class="aviso-cookies" id="aviso-cookies" role="region" aria-label="Cookies de análisis" hidden>
+  <p>🍪 Usamos <b>Microsoft Clarity</b> para ver cómo se usa Pawibook y mejorarlo: guarda cookies y registra clics y desplazamiento, sin lo que escribes. ¿Nos ayudas? <a href="/privacidad#cookies">Más información</a></p>
+  <div class="aviso-cookies-botones">
+    <button type="button" class="btn btn-fantasma btn-chico" data-analitica="no">No, gracias</button>
+    <button type="button" class="btn btn-primario btn-chico" data-analitica="si">Aceptar</button>
+  </div>
+</div>
+<script>
+  (function () {
+    var CLAVE = "pawibook_analitica", ID = {{ clarity_id|tojson }};
+    function leer() { try { return localStorage.getItem(CLAVE); } catch (e) { return null; } }
+    function guardar(v) { try { localStorage.setItem(CLAVE, v); } catch (e) { /* sin almacenamiento: se vuelve a preguntar */ } }
+    function cargar() {
+      if (window.clarity) return;
+      (function (c, l, a, r, i, t, y) {
+        c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+        t = l.createElement(r); t.async = 1; t.src = "https://www.clarity.ms/tag/" + i;
+        y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+      })(window, document, "clarity", "script", ID);
+      window.clarity("consent");
+    }
+    var aviso = document.getElementById("aviso-cookies");
+    var elegido = leer();
+    if (elegido === "si") cargar();
+    else if (elegido !== "no") aviso.hidden = false;
+    aviso.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-analitica]");
+      if (!b) return;
+      guardar(b.dataset.analitica);
+      aviso.hidden = true;
+      if (b.dataset.analitica === "si") cargar();
+    });
+    // Privacidad: «Cambiar mi elección» borra la decisión (y las cookies de Clarity) y vuelve a preguntar
+    window.pawCambiarAnalitica = function () {
+      try { localStorage.removeItem(CLAVE); } catch (e) { /* nada */ }
+      if (window.clarity) window.clarity("consent", false);
+      aviso.hidden = false;
+      aviso.scrollIntoView({ block: "end" });
+    };
+  })();
+</script>
+{% endif %}

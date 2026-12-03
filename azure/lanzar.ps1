@@ -392,6 +392,8 @@ $Opcionales = @(
     @{ Var = "FACEBOOK_APP_SECRET";      Secreto = "facebook-app-secret" },
     @{ Var = "PAWIBOOK_MODELO";          Secreto = $null },
     @{ Var = "PAWIBOOK_MODELO_FILTRO";   Secreto = $null },
+    @{ Var = "PAWIBOOK_SUPERADMIN";      Secreto = "superadmin-email" },
+    @{ Var = "PAWIBOOK_CLARITY_ID";      Secreto = $null },
     @{ Var = "PAWIBOOK_OCULTAR_PROVEEDORES"; Secreto = $null }
 )
 

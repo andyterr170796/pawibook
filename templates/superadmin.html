@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Métricas{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+
+{# Barras horizontales: [(etiqueta, valor, %)] #}
+{% macro barras(lista, vacio='Sin datos todavía.') -%}
+<ul class="sa-barras">
+  {% for etiqueta, n, pct in lista %}
+  <li><span class="sa-etq">{{ etiqueta }}</span><span class="sa-pista" aria-hidden="true"><i style="width:{{ pct }}%"></i></span><b>{{ n }}</b><small>{{ pct }} %</small></li>
+  {% else %}
+  <li class="tenue sa-vacio">{{ vacio }}</li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{# Columnas por día (una sola serie): alto = valor / tope; el detalle sale al pasar el mouse o con el teclado #}
+{% macro columnas(serie, campo, tope, etiqueta, extra='') -%}
+{% set cada = 1 if serie|length <= 7 else (5 if serie|length <= 30 else 15) %}
+<div class="sa-grafico" style="--n:{{ serie|length }}" role="img" aria-label="{{ etiqueta }} por día: la tabla de abajo tiene los totales">
+  {% for s in serie %}
+  <div class="sa-col" tabindex="0" data-tip="{{ s.fecha.day }} {{ MESES[s.fecha.month - 1][:3] }}: {{ s[campo] }} {{ etiqueta }}{% if extra %} · {{ s[extra] }} visitantes{% endif %}">
+    {% if s[campo] %}<span style="height:{{ (100 * s[campo] / tope)|round(1) }}%"></span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<div class="sa-eje" style="--n:{{ serie|length }}" aria-hidden="true">
+  {% for s in serie %}<span>{% if loop.index0 % cada == 0 or loop.last %}{{ s.fecha.day }}/{{ s.fecha.month }}{% endif %}</span>{% endfor %}
+</div>
+<p class="tenue sa-tope">Máximo: {{ tope }} {{ etiqueta }} en un día</p>
+{%- endmacro %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>Métricas de Pawibook</h1>
+    <p>Solo tú ves esta página. Desde el {{ v.desde.day }} de {{ MESES[v.desde.month - 1] }} ({{ dias }} días), sin contar bots.</p>
+  </div>
+  <nav class="fila envolver" style="gap:6px" aria-label="Período">
+    {% for p in periodos %}<a class="chip {% if p == dias %}chip-verde{% else %}chip-gris{% endif %}" href="/superadmin?dias={{ p }}" {% if p == dias %}aria-current="page"{% endif %}>{{ p }} días</a>{% endfor %}
+  </nav>
+</div>
+
+<div class="stats sa-tiles">
+  <div class="card stat"><b>{{ v.vistas }}</b><span>Páginas vistas</span><small>{{ v.con_sesion_pct }} % con sesión iniciada</small></div>
+  <div class="card stat"><b>{{ v.promedio_visitantes }}</b><span>Visitantes al día</span><small>{{ v.visitantes }} en total (cada día cuenta una vez)</small></div>
+  <div class="card stat"><b>{{ c.cuentas }}</b><span>Cuentas</span><small class="{% if c.nuevas %}sube{% endif %}">+{{ c.nuevas }} en {{ dias }} días · {{ c.confirmadas }} confirmadas</small></div>
+  <div class="card stat"><b>{{ c.mascotas }}</b><span>Mascotas</span><small>{{ c.en_memoria }} en memoria</small></div>
+  <div class="card stat"><b>{{ c.negocios }}</b><span>Negocios</span><small>{{ c.verificados }} verificados{% if c.por_verificar %} · {{ c.por_verificar }} por revisar{% endif %}</small></div>
+  <div class="card stat"><b>{% if c.estrellas %}★ {{ c.estrellas }}{% else %}—{% endif %}</b><span>Calificación promedio</span><small>{{ c.con_citas }} negocios con citas en línea</small></div>
+</div>
+
+{% if not v.hay_datos %}
+<div class="alerta alerta-info">Las visitas se empezaron a contar con esta versión: en unas horas verás los primeros datos.</div>
+{% endif %}
+
+<section class="card card-pad mb">
+  <div class="card-titulo"><h3>{{ icono('barras', 18) }} Páginas vistas por día</h3></div>
+  {{ columnas(v.serie, 'vistas', v.tope, 'páginas vistas', 'visitantes') }}
+</section>
+
+<div class="sa-columnas">
+  <section class="card card-pad">
+    <h3>📱 Dispositivo de los visitantes</h3>
+    {{ barras(v.visitantes_disp) }}
+    <p class="tenue sa-nota">Páginas vistas: {% for e, n, p in v.dispositivos %}{{ e }} {{ p }} %{{ ', ' if not loop.last }}{% else %}—{% endfor %}. Bots y vistas previas (WhatsApp, Facebook, buscadores): {{ v.bots }} páginas.</p>
+  </section>
+  <section class="card card-pad">
+    <h3>💻 Sistema</h3>
+    {{ barras(v.sistemas) }}
+  </section>
+  <section class="card card-pad">
+    <h3>🌐 Navegador</h3>
+    {{ barras(v.navegadores) }}
+  </section>
+</div>
+
+<section class="card card-pad mb mt">
+  <div class="card-titulo"><h3>{{ icono('externo', 18) }} Páginas más vistas</h3><span class="tenue">Las de cada perfil o aviso se suman en una sola</span></div>
+  {% if v.rutas %}
+  <div class="sa-tabla-caja">
+    <table class="sa-tabla">
+      <thead><tr><th>Página</th><th class="num">Vistas</th><th class="num">Del total</th><th class="num">Desde celular</th></tr></thead>
+      <tbody>
+        {% for r in v.rutas %}
+        <tr><td><b>{{ r.nombre }}</b>{% if r.nombre != r.ruta %}<small>{{ r.ruta }}</small>{% endif %}</td><td class="num">{{ r.vistas }}</td><td class="num">{{ r.pct }} %</td><td class="num">{{ r.movil }} %</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="tenue">Sin datos todavía.</p>{% endif %}
+  {% if v.errores %}
+  <p class="tenue sa-nota">Páginas con error: {% for r, n in v.errores %}{{ r }} × {{ n }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+  {% endif %}
+</section>
+
+<h2 class="titulo-seccion mt">Comunidad</h2>
+<div class="sa-columnas">
+  <section class="card card-pad">
+    <h3>👥 Tipos de cuenta</h3>
+    {{ barras(c.tipos_cuenta) }}
+    <h4 class="sa-sub">Cómo entran</h4>
+    {{ barras(c.acceso) }}
+  </section>
+  <section class="card card-pad">
+    <h3>🐾 Mascotas por especie</h3>
+    {{ barras(c.especies) }}
+  </section>
+  <section class="card card-pad">
+    <h3>🏪 Negocios por tipo</h3>
+    {{ barras(c.categorias) }}
+  </section>
+</div>
+
+<section class="card card-pad mb mt">
+  <div class="card-titulo"><h3>{{ icono('usuarios', 18) }} Cuentas nuevas por día</h3></div>
+  {{ columnas(c.serie_registros, 'n', c.tope_registros, 'cuentas nuevas') }}
+</section>
+
+<div class="sa-columnas dos">
+  <section class="card card-pad">
+    <h3>⚡ Actividad</h3>
+    <table class="sa-tabla">
+      <thead><tr><th>Qué</th><th class="num">Últimos {{ dias }} días</th><th class="num">Desde el inicio</th></tr></thead>
+      <tbody>
+        {% for nombre, periodo, total in c.actividad %}
+        <tr><td>{{ nombre }}</td><td class="num">{{ periodo }}</td><td class="num">{{ total if total is not none else '—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="card card-pad">
+    <h3>💚 Ahora mismo</h3>
+    <ul class="sa-ahora">
+      <li><b>{{ c.en_adopcion }}</b> mascotas buscan familia · <b>{{ c.adoptadas }}</b> adoptadas</li>
+      <li><b>{{ c.perdidos_activos }}</b> avisos de perdidos activos · <b>{{ c.reunidos }}</b> resueltos</li>
+      <li><b>{{ c.citas_pendientes }}</b> citas por confirmar · <b>{{ c.citas_confirmadas }}</b> confirmadas por venir</li>
+    </ul>
+    <p class="tenue sa-nota">Cómo se cuenta: sin cookies ni servicios externos. Cada página abierta suma una vista (por tipo de página, no por perfil). Para los visitantes únicos se guarda por {{ retencion }} días un código cifrado que cambia cada día: no permite saber la IP ni seguir a nadie. Las cuentas demo no cuentan.</p>
+    <p class="tenue sa-nota">Servidor (procesador, memoria, solicitudes): portal de Azure → Container App <b>pawibook</b> → Métricas.</p>
+  </section>
+</div>
+{% endblock %}

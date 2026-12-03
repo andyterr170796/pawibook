@@ -40,6 +40,9 @@ os.environ.update({
     "FACEBOOK_APP_SECRET": "",
     "PAWIBOOK_OCULTAR_PROVEEDORES": "",
     "PAWIBOOK_MODELO_FILTRO": "",
+    "PAWIBOOK_SUPERADMIN": "",
+    "PAWIBOOK_CLARITY_ID": "",
+    "PAWIBOOK_METRICAS_SEG": "0",  # las visitas se guardan solo al llamar a metricas.guardar()
     "PAWIBOOK_DATABASE_URL": os.getenv("PAWIBOOK_PRUEBAS_PG", ""),
 })
 
