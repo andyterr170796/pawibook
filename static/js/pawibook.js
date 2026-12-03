@@ -30,6 +30,21 @@
   }
   window.pawToast = toast;
 
+  // ------------------------------------------------------------ «Usar mi ubicación»
+  // Primero la ubicación precisa (GPS). Si no llega a tiempo o no está disponible (bajo techo, PC sin GPS), se
+  // pide la aproximada (wifi / red), que responde más rápido. Si la persona no dio permiso, se le dice cómo darlo.
+  window.pawUbicar = function (listo) {
+    if (!navigator.geolocation) return toast("Tu navegador no permite obtener la ubicación. Haz clic en el mapa.", "error");
+    const exito = (pos) => listo(pos.coords.latitude, pos.coords.longitude);
+    const fallo = (err) => toast(err && err.code === 1
+      ? "No diste permiso para usar tu ubicación. Actívalo en el candado de la barra de direcciones o haz clic en el mapa."
+      : "No pudimos obtener tu ubicación. Haz clic en el mapa.", "error");
+    navigator.geolocation.getCurrentPosition(exito, (err) => {
+      if (err && err.code === 1) return fallo(err);
+      navigator.geolocation.getCurrentPosition(exito, fallo, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
+    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  };
+
   // flash del servidor
   const flash = $(".toast[data-flash]");
   if (flash) {
@@ -678,12 +693,13 @@
   }
 
   // ------------------------------------------------------------ selector de ubicación (Leaflet)
-  window.pawMapaSelector = function (idMapa, idLat, idLng, centro) {
+  // cerca: el centro ya es su zona (su punto o su ciudad), así que abre más cerca
+  window.pawMapaSelector = function (idMapa, idLat, idLng, centro, cerca) {
     if (!window.L) return;
     const lat = document.getElementById(idLat), lng = document.getElementById(idLng);
     const tiene = lat.value && lng.value;
     const inicio = tiene ? [parseFloat(lat.value), parseFloat(lng.value)] : centro;
-    const mapa = L.map(idMapa, { scrollWheelZoom: false }).setView(inicio, tiene ? 15 : 12);
+    const mapa = L.map(idMapa, { scrollWheelZoom: false }).setView(inicio, tiene ? 15 : (cerca ? 13 : 12));
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19, attribution: "&copy; OpenStreetMap",
     }).addTo(mapa);
@@ -695,11 +711,7 @@
     mapa.on("click", (e) => fijar(e.latlng));
     const ubicar = document.querySelector(`[data-ubicar="${idMapa}"]`);
     if (ubicar) ubicar.addEventListener("click", () => {
-      if (!navigator.geolocation) return toast("Tu navegador no permite obtener la ubicación.", "error");
-      navigator.geolocation.getCurrentPosition(
-        (pos) => { const ll = L.latLng(pos.coords.latitude, pos.coords.longitude); fijar(ll); mapa.setView(ll, 15); },
-        () => toast("No pudimos obtener tu ubicación. Haz clic en el mapa.", "error"),
-        { enableHighAccuracy: true, timeout: 8000 });
+      window.pawUbicar((la, ln) => { const ll = L.latLng(la, ln); fijar(ll); mapa.setView(ll, 15); });
     });
     const limpiar = document.querySelector(`[data-limpiar="${idMapa}"]`);
     if (limpiar) limpiar.addEventListener("click", () => {

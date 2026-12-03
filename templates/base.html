@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=30">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=32">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -113,6 +113,7 @@
       {% if perfil and perfil.es_mascota %}{{ m.nav('/pareja', 'corazon', 'Pareja') }}{% endif %}
       {{ m.nav('/adopciones', 'adopcion', 'Adopciones') }}
       {{ m.nav('/calendario', 'calendario', 'Calendario') }}
+      {{ m.nav('/citas', 'reloj', 'Mis citas') }}
       {{ m.nav('/mapa', 'mapa', 'Mapa') }}
       {{ m.nav('/perdidos', 'alerta', 'Perdidos') }}
       {{ m.nav('/trivia', 'pregunta', 'Trivia') }}
@@ -189,7 +190,7 @@
   </div>
   <form class="pawi-form">
     <textarea rows="1" placeholder="Escribe tu pregunta…" aria-label="Mensaje para Pawi" maxlength="4000"></textarea>
-    <button type="submit" aria-label="Enviar">{{ icono('enviar', 20) }}</button>
+    <button type="submit" class="pawi-enviar" aria-label="Enviar">{{ icono('enviar', 24) }}</button>
   </form>
   <div class="pawi-aviso">Pawi orienta, no reemplaza al veterinario. Ante una emergencia, acude a una clínica.</div>
 </section>
@@ -209,7 +210,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=12"></script>
+<script src="/static/js/pawibook.js?v=14"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

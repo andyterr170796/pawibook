@@ -474,5 +474,78 @@ class Producto(Base):
     negocio = relationship("Perfil")
 
 
+class Resena(Base):
+    """Calificación (1 a 5 estrellas) que una familia deja a un negocio, con un comentario opcional y la respuesta
+    pública del negocio. Una por cuenta y negocio (se puede editar). Quien califica se muestra como
+    «La familia de…» (main.nombre_familia): el nombre del dueño nunca se muestra."""
+    __tablename__ = "resenas"
+    __table_args__ = (UniqueConstraint("perfil_id", "usuario_id"), {"sqlite_autoincrement": True})
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    estrellas = Column(Integer, nullable=False)
+    texto = Column(Text, default="")
+    respuesta = Column(Text)  # respuesta pública del negocio
+    respondida = Column(DateTime)
+    creado = Column(DateTime, default=datetime.now, index=True)
+    editado = Column(DateTime)
+
+    negocio = relationship("Perfil")
+    usuario = relationship("Usuario")
+
+
+class AgendaCitas(Base):
+    """Cómo recibe citas un negocio: días, turnos de mañana y tarde, duración de cada cita, cupos por turno y los
+    servicios que se pueden reservar (citas.py). `horario` es JSON: {"0": {"am": ["09:00", "13:00"],
+    "pm": ["15:00", "19:00"]}, ...} con 0 = lunes; un turno que falta = no atiende."""
+    __tablename__ = "agendas_citas"
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), unique=True, nullable=False)
+    activa = Column(Boolean, default=False, nullable=False)
+    duracion = Column(Integer, default=30, nullable=False)  # minutos (catalogos.DURACIONES_CITA)
+    cupos = Column(Integer, default=1, nullable=False)      # citas a la misma hora
+    dias_adelante = Column(Integer, default=30, nullable=False)  # hasta cuántos días adelante se reserva
+    horario = Column(Text, default="{}")
+    servicios = Column(Text, default="")  # uno por línea
+    indicaciones = Column(String(300), default="")  # p. ej. «Trae su carnet de vacunas»
+    actualizado = Column(DateTime, default=datetime.now)
+
+    negocio = relationship("Perfil")
+
+
+class Cita(Base):
+    """Una familia pide una cita a un negocio para un día y hora libres; el negocio la confirma o dice que no
+    puede. Confirmada, se agrega al calendario de la mascota (evento_id)."""
+    __tablename__ = "citas"
+    # AUTOINCREMENT: las claves de notificación (cita:{id}) nunca apuntan a otra cita
+    __table_args__ = {"sqlite_autoincrement": True}
+    id = Column(Integer, primary_key=True)
+    negocio_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    mascota_id = Column(Integer, ForeignKey("perfiles.id", ondelete="SET NULL"), nullable=True)
+    servicio = Column(String(120), nullable=False)
+    fecha = Column(Date, nullable=False, index=True)
+    hora = Column(String(5), nullable=False)  # 'HH:MM'
+    duracion = Column(Integer, nullable=False, default=30)
+    telefono = Column(String(60))
+    mensaje = Column(String(600), default="")
+    # pendiente | confirmada | rechazada | cancelada (catalogos.ESTADOS_CITA)
+    estado = Column(String(20), default="pendiente", nullable=False, index=True)
+    nota_negocio = Column(String(300))  # motivo o indicación del negocio al responder o cancelar
+    cancelada_por = Column(String(10))  # 'familia' | 'negocio'
+    respondida = Column(DateTime)
+    evento_id = Column(Integer)  # evento del calendario de la mascota (se borra si la cita se cancela)
+    creado = Column(DateTime, default=datetime.now)
+
+    negocio = relationship("Perfil", foreign_keys=[negocio_id])
+    usuario = relationship("Usuario")
+    mascota = relationship("Perfil", foreign_keys=[mascota_id])
+
+    @property
+    def inicio(self):
+        h, m = (int(x) for x in self.hora.split(":"))
+        return datetime(self.fecha.year, self.fecha.month, self.fecha.day, h, m)
+
+
 def crear_tablas():
     Base.metadata.create_all(engine)

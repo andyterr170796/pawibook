@@ -1,0 +1,176 @@
+{% extends "negocios/base.html" %}
+{% block titulo %}Citas{% endblock %}
+
+{% macro cita_negocio(c) -%}
+{% set info = cat.ESTADOS_CITA.get(c.estado, ('', 'chip-gris')) %}
+{% set num = (c.telefono or '')|replace(' ', '')|replace('+', '')|replace('-', '')|replace('(', '')|replace(')', '') %}
+{% if num|length == 9 %}{% set num = '51' ~ num %}{% endif %}
+<div class="cita-negocio cita-{{ c.estado }}" id="cita-{{ c.id }}">
+  <div class="fila-entre envolver" style="gap:6px">
+    <b>{{ c.hora }} · {{ c.servicio }}</b>
+    <span class="chip {{ info[1] }}">{% if c.estado == 'cancelada' %}{{ 'Cancelada por la familia' if c.cancelada_por == 'familia' else 'Cancelada por ti' }}{% else %}{{ info[0] }}{% endif %}</span>
+  </div>
+  <div class="tenue">{{ fecha_cita(c.fecha)|capitalize }} · {{ c.duracion }} min</div>
+  <div class="cita-quien">
+    {{ icono('usuario', 15) }} {{ c.usuario.nombre }}
+    {% if c.mascota %} · para <a href="{{ ir('personas', '/p/' ~ c.mascota.handle) }}">{{ c.mascota.nombre }}</a> ({{ cat.ESPECIES.get(c.mascota.especie or 'otro', ('Mascota',))[0] }}{% if c.mascota.raza %}, {{ c.mascota.raza }}{% endif %}{% set e = edad_texto(c.mascota) %}{% if e %}, {{ e }}{% endif %}){% endif %}
+  </div>
+  <div class="cita-contacto">
+    {% if c.telefono %}<a href="tel:{{ c.telefono|replace(' ', '') }}">{{ icono('telefono', 15) }} {{ c.telefono }}</a>
+    <a href="https://wa.me/{{ num }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+    <a href="mailto:{{ c.usuario.email }}">{{ icono('correo', 15) }} {{ c.usuario.email }}</a>
+  </div>
+  {% if c.mensaje %}<p class="cita-mensaje">“{{ c.mensaje }}”</p>{% endif %}
+  {% if c.nota_negocio %}<p class="tenue" style="margin:6px 0 0">Tu mensaje: “{{ c.nota_negocio }}”</p>{% endif %}
+  {% if c.estado == 'pendiente' %}
+  <form method="post" action="{{ rp('/citas/' ~ c.id ~ '/responder') }}" class="cita-responder">
+    <label class="sr" for="nota-{{ c.id }}">Mensaje para la familia</label>
+    <input class="input" id="nota-{{ c.id }}" name="nota" maxlength="300" placeholder="Mensaje para la familia (opcional): una indicación o, si no puedes, otro horario">
+    <div class="fila envolver" style="gap:8px">
+      <button class="btn btn-verde btn-chico" name="accion" value="confirmar" type="submit">{{ icono('check', 16) }} Confirmar</button>
+      <button class="btn btn-fantasma btn-chico" name="accion" value="rechazar" type="submit">No puedo en ese horario</button>
+    </div>
+  </form>
+  {% elif c.estado == 'confirmada' and c.fecha >= hoy %}
+  <details class="cita-cancelar">
+    <summary>Cancelar esta cita</summary>
+    <form method="post" action="{{ rp('/citas/' ~ c.id ~ '/cancelar') }}" class="cita-responder" data-confirmar="¿Cancelar la cita? Le avisaremos a la familia.">
+      <input class="input" name="nota" maxlength="300" placeholder="Motivo (lo verá la familia)" aria-label="Motivo de la cancelación">
+      <button class="btn btn-peligro btn-chico" type="submit">Cancelar cita</button>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{%- endmacro %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>Citas</h1>
+    <p>Las familias eligen un horario libre desde tu perfil y tú confirmas cada cita. Pawibook les avisa por notificación y correo.</p>
+  </div>
+  {% if agenda and agenda.activa %}
+  <div class="fila envolver" style="gap:8px">
+    <span class="chip chip-verde">● Recibiendo citas</span>
+    <a class="btn btn-fantasma btn-chico" href="{{ ir('personas', '/p/' ~ negocio.handle ~ '/cita') }}">{{ icono('externo', 16) }} Ver cómo se reserva</a>
+  </div>
+  {% else %}
+  <a class="btn btn-verde" href="#configurar">{{ icono('calendario', 18) }} {{ 'Reactivar' if agenda else 'Activar' }} citas en línea</a>
+  {% endif %}
+</div>
+
+{% if not agenda %}
+<section class="card card-pad mb intro-citas">
+  <h3>📅 Recibe citas desde Pawibook</h3>
+  <ol class="pasos">
+    <li><b>Elige tus turnos</b><span>Los días que atiendes, en la mañana y en la tarde, y cuánto dura cada cita.</span></li>
+    <li><b>Escribe tus servicios</b><span>Consulta, vacunación, emergencia, baño y corte… lo que las familias pueden reservar.</span></li>
+    <li><b>Confirma cada pedido</b><span>Te llega una notificación y un correo; confirmas o propones otro horario.</span></li>
+  </ol>
+</section>
+{% endif %}
+
+{% if pendientes %}
+<section class="card card-pad mb" id="por-confirmar">
+  <div class="card-titulo"><h3>⏳ Por confirmar <span class="tenue">({{ pendientes|length }})</span></h3></div>
+  <div class="pila">{% for c in pendientes %}{{ cita_negocio(c) }}{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="card card-pad mb" id="agenda">
+  <div class="card-titulo"><h3>{{ icono('reloj', 18) }} Agenda por horas</h3></div>
+  <nav class="dias-agenda" aria-label="Días">
+    {% for d in dias %}
+    {% set dif = (d - hoy).days %}
+    <a href="?dia={{ d.isoformat() }}#agenda" class="dia-cita {% if d == elegido %}activo{% endif %}" {% if d == elegido %}aria-current="date"{% endif %}>
+      <small>{% if dif == 0 %}Hoy{% elif dif == 1 %}Mañana{% else %}{{ cat.DIAS_SEMANA[d.weekday()][:3] }}{% endif %}</small>
+      <b>{{ d.day }}</b><small>{{ MESES[d.month - 1][:3] }}</small>
+      {% if conteo.get(d) %}<span class="pill">{{ conteo[d] }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </nav>
+  <h4 class="dia-titulo">{{ fecha_cita(elegido)|capitalize }}</h4>
+  {% if filas %}
+  <ol class="agenda-horas">
+    {% for f in filas %}
+    {% if loop.first or f.turno != loop.previtem.turno %}<li class="agenda-turno">{{ '☀️' if f.turno == 'am' else '🌇' }} {{ cat.TURNOS_CITA[f.turno] }}</li>{% endif %}
+    <li class="agenda-fila {% if f.citas %}ocupada{% endif %} {% if f.pasado %}pasada{% endif %}">
+      <span class="agenda-hora">{{ f.hora }}</span>
+      <div class="agenda-contenido">
+        {% for c in f.citas %}{{ cita_negocio(c) }}{% else %}<span class="tenue">{{ 'Pasó' if f.pasado else 'Libre' }}</span>{% endfor %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif agenda %}
+  <p class="tenue">Según tu horario, no atiendes este día.</p>
+  {% else %}
+  <p class="tenue">Cuando actives las citas, aquí verás cada hora del día con sus citas.</p>
+  {% endif %}
+  {% if fuera %}
+  <h4 class="dia-titulo">Fuera de tu horario actual</h4>
+  <div class="pila">{% for c in fuera %}{{ cita_negocio(c) }}{% endfor %}</div>
+  {% endif %}
+  {% set cerradas = del_dia|selectattr('estado', 'in', ['rechazada', 'cancelada'])|list %}
+  {% if cerradas %}
+  <details class="mt"><summary class="tenue">Canceladas o no disponibles este día ({{ cerradas|length }})</summary>
+    <div class="pila mt">{% for c in cerradas %}{{ cita_negocio(c) }}{% endfor %}</div>
+  </details>
+  {% endif %}
+</section>
+
+<section class="card card-pad" id="configurar">
+  <div class="card-titulo"><h3>⚙️ Configurar citas en línea</h3></div>
+  <form method="post" action="{{ rp('/citas/configurar') }}">
+    <label class="check"><input type="checkbox" name="activa" value="1" {% if not agenda or agenda.activa %}checked{% endif %}>
+      <span>Recibir citas en línea<br><span class="tenue" style="font-weight:600">Aparece «Reservar cita» en tu perfil. Si lo desmarcas, las citas ya pedidas siguen en pie.</span></span></label>
+
+    <h4 class="dia-titulo">Días y turnos</h4>
+    <p class="tenue" style="margin-top:0">Marca los turnos en que atiendes y pon la hora de inicio y de fin. Las citas se ofrecen cada {{ agenda.duracion if agenda else 30 }} minutos dentro de cada turno.</p>
+    <div class="tabla-horario">
+      {% for d in range(7) %}
+      <div class="horario-dia">
+        <b>{{ cat.DIAS_SEMANA[d] }}</b>
+        {% for turno in ('am', 'pm') %}
+        {% set r = horario.get(d|string, {}).get(turno) %}
+        <div class="turno-config">
+          <label class="check"><input type="checkbox" name="d{{ d }}_{{ turno }}" value="1" {% if r %}checked{% endif %}><span>{{ cat.TURNOS_CITA[turno] }}</span></label>
+          <span class="horas-config">
+            <input class="input" type="time" step="900" name="d{{ d }}_{{ turno }}_desde" value="{{ r[0] if r else ('09:00' if turno == 'am' else '15:00') }}" aria-label="{{ cat.DIAS_SEMANA[d] }}, {{ cat.TURNOS_CITA[turno]|lower }}: desde">
+            <span class="tenue">a</span>
+            <input class="input" type="time" step="900" name="d{{ d }}_{{ turno }}_hasta" value="{{ r[1] if r else ('13:00' if turno == 'am' else '19:00') }}" aria-label="{{ cat.DIAS_SEMANA[d] }}, {{ cat.TURNOS_CITA[turno]|lower }}: hasta">
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="rejilla-3 mt">
+      <div class="campo">
+        <label for="duracion">Duración de cada cita</label>
+        <select id="duracion" name="duracion">{% for x in cat.DURACIONES_CITA %}<option value="{{ x }}" {% if (agenda.duracion if agenda else 30) == x %}selected{% endif %}>{% if x < 60 %}{{ x }} min{% elif x == 60 %}1 hora{% elif x % 60 %}{{ x // 60 }} h {{ x % 60 }} min{% else %}{{ x // 60 }} horas{% endif %}</option>{% endfor %}</select>
+      </div>
+      <div class="campo">
+        <label for="cupos">Citas a la misma hora</label>
+        <input id="cupos" type="number" name="cupos" min="1" max="{{ cat.MAX_CUPOS_CITA }}" value="{{ agenda.cupos if agenda else 1 }}">
+        <span class="ayuda">Más de 1 si atienden varias personas a la vez.</span>
+      </div>
+      <div class="campo">
+        <label for="dias_adelante">Reservar hasta</label>
+        <select id="dias_adelante" name="dias_adelante">{% for x in (7, 14, 30, 60, 90) %}<option value="{{ x }}" {% if (agenda.dias_adelante if agenda else 30) == x %}selected{% endif %}>{{ x }} días adelante</option>{% endfor %}</select>
+      </div>
+    </div>
+    <div class="campo">
+      <label for="servicios">Servicios que se pueden reservar <span class="tenue">(uno por línea)</span></label>
+      <textarea id="servicios" name="servicios" rows="5" data-sin-emojis placeholder="Consulta general&#10;Vacunación&#10;Emergencia&#10;Especialidad (dermatología, cardiología…)">{{ servicios_texto }}</textarea>
+      <span class="ayuda">La familia elige uno al pedir la cita. Si lo dejas vacío, escribe el motivo.</span>
+    </div>
+    <div class="campo">
+      <label for="indicaciones">Indicaciones para las familias <span class="tenue">(opcional)</span></label>
+      <input id="indicaciones" class="input" type="text" name="indicaciones" maxlength="300" value="{{ agenda.indicaciones if agenda else '' }}" placeholder="Ej. Trae su carnet de vacunas. Para emergencias llama al 999 999 999.">
+    </div>
+    <button class="btn btn-primario" type="submit">Guardar</button>
+  </form>
+</section>
+{% endblock %}

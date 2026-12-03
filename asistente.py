@@ -231,7 +231,7 @@ def _buscar(args: dict) -> dict:
                         "categoria": cat.CATEGORIAS_ENTIDAD.get(p.categoria or "otro", ("Otro",))[0],
                         "direccion": p.direccion, "distrito": p.distrito, "horario": p.horario,
                         "telefono": p.telefono, "verificada": bool(p.verificada),
-                        "descripcion": (p.descripcion or "")[:200], "enlace": f"/p/{p.handle}",
+                        "descripcion": (p.descripcion or "")[:200], "enlace": f"/p/{p.handle}", "_id": p.id,
                     })
                     if p.categoria == "restaurante":
                         resultados[-1]["ofrece_a_mascotas"] = [
@@ -243,6 +243,18 @@ def _buscar(args: dict) -> dict:
                         "familia": f"Familia {p.familia}" if p.familia else None,  # distingue a las del mismo nombre
                         "tags": p.tags, "enlace": f"/p/{p.handle}",
                     })
+            if tipo == "entidad":  # estrellas de las familias y si reciben citas en línea
+                import citas
+                import resenas
+                ids = [r["_id"] for r in resultados[:15]]
+                estrellas, con_citas = resenas.resumen(db, ids), citas.ids_con_citas(db, ids)
+                for r in resultados:
+                    pid = r.pop("_id")
+                    if pid in estrellas:
+                        prom, n = estrellas[pid]
+                        r["calificacion"] = f"{prom} de 5 estrellas ({n} opini{'ón' if n == 1 else 'ones'})"
+                    if pid in con_citas:
+                        r["reservar_cita"] = f"{r['enlace']}/cita"
     return {"total": len(resultados), "resultados": resultados[:15]}
 
 
@@ -381,6 +393,12 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "- Productos y servicios: cada negocio muestra su catálogo con precios en su perfil; búscalos con "
         "buscar_en_pawibook (tipo \"producto\").\n"
         "- Calendario (/calendario): citas veterinarias, vacunas, desparasitación, cumpleaños, con alertas.\n"
+        "- Citas en línea: los negocios que las activan muestran «Reservar cita» en su perfil (/p/{handle}/cita): "
+        "la familia elige el servicio, el día y una hora libre; el negocio la confirma y, si eligió a su mascota, "
+        "la cita entra a su calendario. Las citas pedidas están en «Mis citas» (/citas). En los resultados de "
+        "buscar_en_pawibook, \"reservar_cita\" es el enlace para pedirla.\n"
+        "- Calificaciones: las familias califican a los negocios con 1 a 5 estrellas en su perfil "
+        "(\"calificacion\" en los resultados). Úsalas para recomendar, sin inventar opiniones.\n"
         "- Mapa (/mapa): veterinarias, tiendas, parques, restaurantes pet friendly, centros de adopción, avisos de "
         "mascotas perdidas y amigos cerca.\n"
         "- Restaurantes pet friendly (/pet-friendly): restaurantes y cafés que aceptan mascotas, con filtros por "

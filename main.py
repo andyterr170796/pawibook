@@ -34,9 +34,11 @@ from starlette.middleware.sessions import SessionMiddleware
 
 import asistente
 import catalogos as cat
+import citas
 import correos
 import negocios
 import portales
+import resenas
 import seguridad
 import social
 import trivia
@@ -1570,6 +1572,7 @@ def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
                          .order_by(ReportePerdido.id.desc()).first())
     fotos_q = consulta_fotos(db, perfil.id)
     return render(request, db, "perfil.html", u, p, pf=perfil, posts=posts, seguidores=seguidores,
+                  resenas=resenas.datos_perfil(db, perfil, u), recibe_citas=bool(citas.recibe_citas(db, perfil)),
                   fotos=fotos_q.limit(9).all(), n_fotos=fotos_q.count(),
                   siguiendo_n=siguiendo_n, lo_sigo=lo_sigo, es_mio=es_mio, cumple=cumple, faltan=faltan,
                   compatible=compatible, interes_enviado=interes_enviado, anuncios=anuncios, distancia=distancia,
@@ -1601,8 +1604,21 @@ def activar_perfil(request: Request, pid: int):
     return RedirectResponse(volver(request), 303)
 
 
+def ciudad_conocida(ciudad: str) -> Optional[str]:
+    """Nombre bien escrito de una ciudad de catalogos.CIUDADES_PERU («chiclayo» -> «Chiclayo»), o None."""
+    buscada = normalizar(ciudad or "")
+    return next((nombre for nombre in cat.CIUDADES_PERU if normalizar(nombre) == buscada), None)
+
+
+def centro_de_ciudad(ciudad: str):
+    """Centro aproximado de una ciudad del Perú conocida, o None."""
+    nombre = ciudad_conocida(ciudad)
+    return list(cat.CIUDADES_PERU[nombre]) if nombre else None
+
+
 def datos_vacios(tipo: str, categoria: str = None) -> dict:
-    return {"tipo": tipo, "pais": "Perú", "ciudad": "Lima", "mostrar_en_mapa": True, "tags": "",
+    # Sin ciudad por defecto: Pawibook es para todo el Perú (antes venía «Lima» escrito)
+    return {"tipo": tipo, "pais": "Perú", "ciudad": "", "mostrar_en_mapa": True, "tags": "",
             "especie": "perro", "categoria": categoria if categoria in cat.CATEGORIAS_ENTIDAD else "veterinaria"}
 
 
@@ -1635,9 +1651,9 @@ def nuevo_perfil_form(request: Request, tipo: Optional[str] = None, bienvenida: 
     if tipo == "entidad":  # los negocios se crean en Pawibook Negocios
         ruta = "/perfil/nuevo" + (f"?categoria={quote(categoria)}" if categoria in cat.CATEGORIAS_ENTIDAD else "")
         return RedirectResponse(portales.enlace_ir(request, "negocios", ruta), 303)
-    if tipo != "mascota":
-        return render(request, db, "elegir_tipo.html", u, p, bienvenida=bienvenida)
-    return render(request, db, "perfil_form.html", u, p, datos=datos_vacios("mascota"), nuevo=True)
+    # Pawibook (familias) solo crea mascotas: los negocios se registran aparte, en Pawibook Negocios
+    return render(request, db, "perfil_form.html", u, p, datos=datos_vacios("mascota"), nuevo=True,
+                  bienvenida=bool(bienvenida))
 
 
 @app.post("/perfil/nuevo")
@@ -1657,7 +1673,7 @@ async def crear_perfil(request: Request):
     db.commit()
     if pf.es_mascota and pf.busca_pareja:
         avisar_compatibles(db, pf)
-    flash(request, f"¡Bienvenido a Pawibook, {pf.nombre}! 🐾")
+    flash(request, f"¡{pf.nombre} ya está en Pawibook! 🐾")
     return RedirectResponse(f"/p/{pf.handle}", 303)
 
 
@@ -1706,6 +1722,7 @@ async def aplicar_formulario_perfil(db: Session, pf: Perfil, form, nuevo: bool) 
     pf.descripcion = descripcion
     pf.pais = (form.get("pais") or "Perú")[:80]
     pf.ciudad = (form.get("ciudad") or "").strip()[:120]
+    pf.ciudad = ciudad_conocida(pf.ciudad) or pf.ciudad  # «chiclayo» -> «Chiclayo»
     pf.distrito = (form.get("distrito") or "").strip()[:120]
     lat, lng = a_float(form.get("lat")), a_float(form.get("lng"))
     if lat is not None and not (-90 <= lat <= 90) or lng is not None and not (-180 <= lng <= 180):
@@ -2035,7 +2052,9 @@ def buscar(request: Request, q: str = "", tipo: str = "mascota", especie: str = 
         resultados.sort(key=orden)
     filtros = {"q": q, "tipo": tipo, "especie": especie, "raza": raza, "sexo": sexo, "edad_min": edad_min,
                "edad_max": edad_max, "cerca": cerca, "categoria": categoria, "pais": pais}
+    negocios_vistos = [c.id for c in resultados[:60] if not c.es_lugar and c.es_entidad]
     return render(request, db, "buscar.html", u, p, resultados=resultados[:60], total=len(resultados),
+                  calif=resenas.resumen(db, negocios_vistos), con_citas=citas.ids_con_citas(db, negocios_vistos),
                   hay_lugares=any(c.es_lugar for c in resultados[:60]),
                   hay_osm=any(c.es_lugar and c.osm_id for c in resultados[:60]),
                   f=filtros, ids_sigo=ids_seguidos(db, u.id), sin_ubicacion=(p.lat is None))
@@ -2466,8 +2485,11 @@ def api_mapa(request: Request):
     marcadores = []
     en_adopcion = dict(db.query(MascotaAdopcion.refugio_id, func.count(MascotaAdopcion.id))
                        .filter(MascotaAdopcion.estado == "disponible").group_by(MascotaAdopcion.refugio_id).all())
-    for e in db.query(Perfil).filter(Perfil.tipo == "entidad", Perfil.lat.isnot(None), Perfil.lng.isnot(None),
-                                     Perfil.mostrar_en_mapa.is_(True)).all():
+    entidades = db.query(Perfil).filter(Perfil.tipo == "entidad", Perfil.lat.isnot(None), Perfil.lng.isnot(None),
+                                        Perfil.mostrar_en_mapa.is_(True)).all()
+    calif = resenas.resumen(db, [e.id for e in entidades])
+    con_citas = citas.ids_con_citas(db, [e.id for e in entidades])
+    for e in entidades:
         nombre_cat, emoji = cat.CATEGORIAS_ENTIDAD.get(e.categoria or "otro", ("Otro", "⭐"))
         n_adopcion = en_adopcion.get(e.id, 0)
         marcadores.append({
@@ -2476,6 +2498,7 @@ def api_mapa(request: Request):
                    + (" · " + e.direccion if e.direccion else ""), "horario": e.horario or "",
             "lat": e.lat, "lng": e.lng, "url": f"/p/{e.handle}", "emoji": emoji, "verificada": bool(e.verificada),
             "distrito": e.distrito or "", "perfil": True, "foto": e.foto,  # tiene perfil en Pawibook: resalta
+            "calificacion": calif.get(e.id), "citas": e.id in con_citas,
         })
     for l in db.query(Lugar).filter(Lugar.oculto.is_(False)).all():
         etiqueta, emoji, capa = cat.TIPOS_LUGAR.get(l.tipo, ("Otro", "📍", "servicios"))
@@ -2511,7 +2534,7 @@ def api_mapa(request: Request):
             "horario": r.referencia or "", "lat": r.lat, "lng": r.lng, "url": f"/perdidos/{r.id}",
             "emoji": sello[1], "foto": r.foto_mostrar, "boton": "Ver aviso", "sin_ruta": True,
         })
-    centro = [p.lat, p.lng] if p.lat is not None else list(cat.CENTRO_MAPA)
+    centro = [p.lat, p.lng] if p.lat is not None else (centro_de_ciudad(p.ciudad) or list(cat.CENTRO_MAPA))
     return {"centro": centro, "marcadores": marcadores, "capas": cat.CAPAS_MAPA,
             "registrar_negocio": portales.enlace_ir(request, "negocios", "/")}
 
@@ -3147,8 +3170,11 @@ def inicializar():
               f"{cuenta['quitados']} quitados.")
 
 
-# Rutas del portal Negocios (negocios.py). Van al final: usan las funciones de este módulo.
+# Rutas del portal Negocios (negocios.py), de las citas en línea (citas.py) y de las calificaciones (resenas.py).
+# Van al final: usan las funciones de este módulo.
 negocios.instalar(app, sys.modules[__name__])
+citas.instalar(app, sys.modules[__name__])
+resenas.instalar(app, sys.modules[__name__])
 
 
 def iniciar_ngrok(puerto: int, variable: str = "NGROK_DOMAIN") -> Optional[str]:

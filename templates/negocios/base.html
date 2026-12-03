@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=30">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=32">
   {% block head %}{% endblock %}
 </head>
 <body class="portal-negocios">
@@ -68,7 +68,8 @@
       </form>
       {% else %}
       <a class="btn btn-chico btn-portal" href="{{ rp('/login') }}">Iniciar sesión</a>
-      <a class="btn btn-verde btn-chico" href="{{ rp('/registro') }}">Registrar mi negocio</a>
+      {# En el celular no entra junto al logo: «Registrar mi negocio» ya está en la portada #}
+      <a class="btn btn-verde btn-chico boton-registro-top" href="{{ rp('/registro') }}">Registrar mi negocio</a>
       {% endif %}
     </div>
   </div>
@@ -86,6 +87,10 @@
       {{ nav_n('/publicaciones', 'imagen', 'Publicaciones') }}
       {% if negocio.categoria in cat.ENTIDADES_ADOPCION %}{{ nav_n('/adopciones', 'adopcion', 'Adopciones', clave='adopciones') }}{% endif %}
       {{ nav_n('/catalogo', 'bolsa', 'Productos y servicios', clave='catalogo') }}
+      {% if not negocio.oficial %}
+      {{ nav_n('/citas', 'calendario', 'Citas', citas_por_confirmar) }}
+      {{ nav_n('/resenas', 'estrella', 'Calificaciones') }}
+      {% endif %}
       {{ nav_n('/anuncios', 'megafono', 'Anuncios') }}
       {{ nav_n('/perfil/' ~ negocio.id ~ '/editar', 'editar', 'Perfil del negocio', clave='perfil-menu') }}
       <a href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 20) }} Ver perfil público</a>
@@ -104,6 +109,7 @@
 <nav class="tabbar tabbar-negocios" aria-label="Navegación">
   <a href="{{ rp('/') }}" class="{% if ruta == '/business/' %}activo{% endif %}">{{ icono('barras', 22) }}Panel</a>
   <a href="{{ rp('/publicaciones') }}" class="{% if ruta == '/business/publicaciones' %}activo{% endif %}">{{ icono('imagen', 22) }}Publicar</a>
+  {% if not negocio.oficial %}<a href="{{ rp('/citas') }}" class="{% if ruta.startswith('/business/citas') %}activo{% endif %}">{{ icono('calendario', 22) }}Citas{% if citas_por_confirmar %}<span class="punto-aviso" aria-label="{{ citas_por_confirmar }} por confirmar"></span>{% endif %}</a>{% endif %}
   {% if negocio.categoria in cat.ENTIDADES_ADOPCION %}
   <a href="{{ rp('/adopciones') }}" class="{% if ruta.startswith('/business/adopciones') %}activo{% endif %}" data-recorrido="adopciones">{{ icono('adopcion', 22) }}Adopciones</a>
   {% else %}
@@ -131,7 +137,7 @@
 {% endif %}
 
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=12"></script>
+<script src="/static/js/pawibook.js?v=14"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

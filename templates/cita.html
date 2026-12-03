@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Reservar cita · {{ negocio.nombre }}{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div class="fila" style="gap:14px;align-items:center">
+    <a href="/p/{{ negocio.handle }}" aria-label="Ver perfil de {{ negocio.nombre }}">{{ avatar(negocio, 56) }}</a>
+    <div>
+      <h1>Reservar cita</h1>
+      <p>en <a href="/p/{{ negocio.handle }}"><b>{{ negocio.nombre }}</b></a> {{ m.verificado(negocio) }}{% if negocio.direccion %} · {{ negocio.direccion }}{% endif %}</p>
+    </div>
+  </div>
+  <a class="btn btn-fantasma" href="/citas">{{ icono('reloj', 18) }} Mis citas</a>
+</div>
+
+{% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
+
+{% if activas %}
+<div class="alerta alerta-arena">
+  <span>Ya tienes {{ activas|length }} cita{{ '' if activas|length == 1 else 's' }} por venir aquí:
+  {% for c in activas %}<b>{{ c.servicio }}</b>, {{ fecha_cita(c.fecha) }} a las {{ c.hora }} ({{ cat.ESTADOS_CITA[c.estado][0]|lower }}){{ '; ' if not loop.last else '.' }}{% endfor %}
+  {% if activas|length >= max_activas %}Para pedir otra, cancela alguna en <a href="/citas">Mis citas</a>.{% endif %}</span>
+</div>
+{% endif %}
+
+{% if agenda.indicaciones %}<div class="alerta alerta-info">📝 <span><b>{{ negocio.nombre }}:</b> {{ agenda.indicaciones }}</span></div>{% endif %}
+
+{% if not dias %}
+<div class="card vacio">
+  <div class="emoji">📅</div>
+  <p>{{ negocio.nombre }} no tiene horarios libres en los próximos días.{% if negocio.telefono %} Puedes escribirles al <a href="tel:{{ negocio.telefono|replace(' ', '') }}">{{ negocio.telefono }}</a>.{% endif %}</p>
+</div>
+{% else %}
+<form class="card form-cita" method="post" action="/p/{{ negocio.handle }}/cita">
+  <section class="seccion-form">
+    <h2>1. ¿Qué necesitas?</h2>
+    {% if servicios %}
+    <div class="opciones-radio servicios-cita">
+      {% for s in servicios %}
+      <label class="opcion-radio"><input type="radio" name="servicio" value="{{ s }}" required {% if datos.servicio == s or (servicios|length == 1) %}checked{% endif %}><span>{{ s }}</span></label>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="campo" style="margin:0">
+      <label for="motivo">Motivo de la cita</label>
+      <input id="motivo" type="text" name="motivo" required maxlength="120" value="{{ datos.motivo or '' }}" placeholder="Ej. Consulta, baño, vacuna…">
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="seccion-form">
+    <h2>2. Elige el día y la hora</h2>
+    {% set turno_elegido = datos.turno or '' %}
+    <div class="dias-cita" role="group" aria-label="Días con horarios libres">
+      {% for d, libres in dias %}
+      {% set dif = (d - hoy).days %}
+      <button type="button" class="dia-cita" data-dia="{{ d.isoformat() }}" aria-pressed="false">
+        <small>{% if dif == 0 %}Hoy{% elif dif == 1 %}Mañana{% else %}{{ cat.DIAS_SEMANA[d.weekday()][:3] }}{% endif %}</small>
+        <b>{{ d.day }}</b><small>{{ MESES[d.month - 1][:3] }}</small>
+      </button>
+      {% endfor %}
+    </div>
+    {% for d, libres in dias %}
+    <fieldset class="horas-cita" data-dia="{{ d.isoformat() }}">
+      <legend>{{ fecha_cita(d)|capitalize }}</legend>
+      {% for turno in ('am', 'pm') if libres.get(turno) %}
+      <div class="turno-cita">
+        <span class="etiqueta-turno">{{ '☀️' if turno == 'am' else '🌇' }} {{ cat.TURNOS_CITA[turno] }}</span>
+        <div class="horas">
+          {% for h in libres[turno] %}{% set valor = d.isoformat() ~ 'T' ~ h %}
+          <label class="hora-cita"><input type="radio" name="turno" value="{{ valor }}" required {% if turno_elegido == valor %}checked{% endif %}><span>{{ h }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </fieldset>
+    {% endfor %}
+    <span class="ayuda">Cada cita dura unos {{ agenda.duracion }} minutos. Solo ves los horarios que siguen libres.</span>
+  </section>
+
+  <section class="seccion-form">
+    <h2>3. Tus datos</h2>
+    <div class="rejilla-2">
+      <div class="campo">
+        <label for="mascota">¿Para quién es?</label>
+        <select id="mascota" name="mascota">
+          {% for x in mis_perfiles %}<option value="{{ x.id }}" {% if datos.mascota == x.id|string %}selected{% endif %}>{{ x.nombre }}</option>{% endfor %}
+          <option value="" {% if not datos.mascota %}selected{% endif %}>Otra mascota (sin perfil)</option>
+        </select>
+        <span class="ayuda">Cuando la confirmen, la cita se agrega a su calendario con una alerta un día antes.</span>
+      </div>
+      <div class="campo">
+        <label for="telefono">Teléfono / WhatsApp</label>
+        <input id="telefono" type="tel" name="telefono" required maxlength="60" value="{{ datos.telefono or '' }}" placeholder="+51 999 999 999" autocomplete="tel">
+      </div>
+    </div>
+    <div class="campo" style="margin:0">
+      <label for="mensaje">Mensaje <span class="tenue">(opcional)</span></label>
+      <textarea id="mensaje" name="mensaje" rows="3" maxlength="600" placeholder="Algo que deban saber: síntomas, tamaño, si es su primera vez…">{{ datos.mensaje or '' }}</textarea>
+    </div>
+    <p class="tenue" style="margin:10px 0 0">Solo {{ negocio.nombre }} verá tu nombre, tu correo y tu teléfono, para coordinar la cita. Te avisaremos aquí y por correo cuando la confirme.</p>
+  </section>
+
+  <div class="modal-pie">
+    <a class="btn btn-fantasma" href="/p/{{ negocio.handle }}">Volver</a>
+    <button class="btn btn-primario" type="submit">{{ icono('calendario', 18) }} Pedir cita</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    // Un día a la vista: sus horas aparecen debajo (sin JS se ven todos los días, también funciona)
+    const botones = document.querySelectorAll(".dia-cita");
+    const grupos = document.querySelectorAll(".horas-cita");
+    if (!botones.length) return;
+    function elegir(dia, limpiar) {
+      botones.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.dia === dia)));
+      grupos.forEach((g) => {
+        const visible = g.dataset.dia === dia;
+        g.hidden = !visible;
+        if (!visible && limpiar) g.querySelectorAll("input").forEach((i) => { i.checked = false; });
+      });
+    }
+    botones.forEach((b) => b.addEventListener("click", () => elegir(b.dataset.dia, true)));
+    const marcado = document.querySelector(".horas-cita input:checked");
+    elegir(marcado ? marcado.closest(".horas-cita").dataset.dia : botones[0].dataset.dia, false);
+  })();
+</script>
+{% endblock %}

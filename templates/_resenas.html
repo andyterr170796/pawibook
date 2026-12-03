@@ -1,0 +1,78 @@
+{# Calificaciones de un negocio en su perfil público (resenas.datos_perfil). Variables: pf, resenas, usuario, es_mio #}
+{% import "_macros.html" as m with context %}
+<section class="card card-pad mb" id="calificaciones">
+  <div class="card-titulo"><h3>{{ icono('estrella', 18) }} Calificaciones</h3>{% if es_mio %}<a href="{{ ir('negocios', '/resenas') }}">Responder</a>{% endif %}</div>
+
+  {% if resenas.n %}
+  <div class="resenas-resumen">
+    <div class="resenas-promedio">
+      <b>{{ resenas.promedio }}</b>
+      {{ m.estrellas(resenas.promedio, 'grandes') }}
+      <span class="tenue">{{ resenas.n }} calificaci{{ 'ón' if resenas.n == 1 else 'ones' }}</span>
+    </div>
+    <div class="resenas-barras" aria-hidden="true">
+      {% for e, cuantas in resenas.barras %}
+      <div><span>{{ e }} ★</span><span class="barra"><i style="width:{{ (cuantas / resenas.n * 100)|round(0) }}%"></i></span><span class="tenue">{{ cuantas }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <p class="tenue" style="margin-top:0">{% if es_mio %}Aún nadie calificó a {{ pf.nombre }}. Cuando las familias lo hagan, verás aquí sus estrellas y podrás responderles.{% else %}Aún nadie calificó a {{ pf.nombre }}. ¿Ya lo conoces? Sé la primera familia en hacerlo.{% endif %}</p>
+  {% endif %}
+
+  {% if resenas.puede %}
+  {% set mia = resenas.mia %}
+  <details class="resena-form-caja" {% if not mia and not resenas.n %}open{% endif %}>
+    <summary class="btn btn-secundario btn-chico">{{ icono('estrella', 16) }} {{ 'Cambiar mi calificación' if mia else 'Calificar a ' ~ pf.nombre }}</summary>
+    <form method="post" action="/p/{{ pf.handle }}/resena" class="resena-form">
+      <fieldset class="elegir-estrellas">
+        <legend>¿Cómo te fue con {{ pf.nombre }}?</legend>
+        {# De 5 a 1 y con flex-direction: row-reverse: así pasar el mouse pinta las estrellas de la izquierda #}
+        <div class="estrellas-input">
+          {% for e in range(5, 0, -1) %}
+          <input type="radio" id="estrella-{{ e }}" name="estrellas" value="{{ e }}" {% if mia and mia.estrellas == e %}checked{% endif %} required>
+          <label for="estrella-{{ e }}" title="{{ cat.NOMBRES_ESTRELLAS[e] }}"><span aria-hidden="true">★</span><span class="sr">{{ e }} estrella{{ '' if e == 1 else 's' }}: {{ cat.NOMBRES_ESTRELLAS[e] }}</span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <label class="sr" for="texto-resena">Tu opinión (opcional)</label>
+      <textarea class="input" id="texto-resena" name="texto" rows="3" maxlength="{{ cat.MAX_TEXTO_RESENA }}" placeholder="Cuéntales a otras familias cómo atendieron a tu mascota (opcional)">{{ mia.texto if mia else '' }}</textarea>
+      <div class="fila-entre envolver" style="margin-top:8px">
+        <span class="tenue" style="font-size:.82rem">Se verá como «{{ resenas.como }}». Tu nombre y tu correo no se muestran.</span>
+        <button class="btn btn-primario btn-chico" type="submit">{{ 'Guardar cambios' if mia else 'Publicar calificación' }}</button>
+      </div>
+    </form>
+  </details>
+  {% elif not usuario and not es_mio %}
+  <p class="tenue" style="margin:8px 0 0"><a href="/login?next=/p/{{ pf.handle }}%23calificaciones">Inicia sesión</a> para calificar a {{ pf.nombre }}.</p>
+  {% endif %}
+
+  {% if resenas.lista %}
+  <ul class="resenas-lista">
+    {% for r, autor in resenas.lista %}
+    <li class="resena" id="resena-{{ r.id }}">
+      <div class="resena-cabecera">
+        {% if autor.mascota %}{{ avatar(autor.mascota, 38) }}{% else %}<span class="avatar avatar-emoji" style="width:38px;height:38px;font-size:20px;background:linear-gradient(135deg,#EEF3E2,#CFDDB4)">🐾</span>{% endif %}
+        <div class="resena-quien">
+          <b>{{ autor.nombre }}</b>
+          <span>{{ m.estrellas(r.estrellas) }} <span class="tenue">{{ r.creado|hace }}{% if r.editado %} · editada{% endif %}</span></span>
+        </div>
+        {% if usuario and (r.usuario_id == usuario.id or usuario.es_admin) %}
+        <form method="post" action="/resena/{{ r.id }}/eliminar" data-confirmar="{{ '¿Borrar tu calificación?' if r.usuario_id == usuario.id else '¿Borrar esta calificación? (moderación)' }}">
+          <button class="btn-icono" type="submit" title="{{ 'Borrar mi calificación' if r.usuario_id == usuario.id else 'Borrar (moderación)' }}" aria-label="Borrar calificación">{{ icono('basura', 18) }}</button>
+        </form>
+        {% endif %}
+      </div>
+      {% if r.texto %}<p class="resena-texto">{{ r.texto }}</p>{% endif %}
+      {% if r.respuesta %}
+      <div class="resena-respuesta">
+        <b>{{ icono('megafono', 14) }} Respuesta de {{ pf.nombre }}</b>
+        <p>{{ r.respuesta }}</p>
+      </div>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if resenas.hay_mas %}<p class="tenue" style="margin:8px 0 0">Mostramos las {{ resenas.lista|length }} más recientes.</p>{% endif %}
+  {% endif %}
+</section>

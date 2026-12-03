@@ -1,0 +1,57 @@
+{% extends "negocios/base.html" %}
+{% block titulo %}Calificaciones{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>Calificaciones</h1>
+    <p>Lo que opinan las familias de {{ negocio.nombre }}. Tus respuestas se ven en tu perfil, debajo de cada opinión.</p>
+  </div>
+  <a class="btn btn-fantasma" href="{{ ir('personas', '/p/' ~ negocio.handle ~ '#calificaciones') }}">{{ icono('externo', 16) }} Ver en mi perfil</a>
+</div>
+
+{% if total %}
+<section class="card card-pad mb">
+  <div class="resenas-resumen">
+    <div class="resenas-promedio">
+      <b>{{ promedio }}</b>
+      {{ m.estrellas(promedio, 'grandes') }}
+      <span class="tenue">{{ total }} calificaci{{ 'ón' if total == 1 else 'ones' }}{% if sin_responder %} · {{ sin_responder }} sin responder{% endif %}</span>
+    </div>
+    <div class="resenas-barras" aria-hidden="true">
+      {% for e, cuantas in barras %}
+      <div><span>{{ e }} ★</span><span class="barra"><i style="width:{{ (cuantas / total * 100)|round(0) }}%"></i></span><span class="tenue">{{ cuantas }}</span></div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<ul class="resenas-lista sueltas">
+  {% for r, autor in resenas %}
+  <li class="card card-pad resena" id="resena-{{ r.id }}">
+    <div class="resena-cabecera">
+      {% if autor.mascota %}{{ avatar(autor.mascota, 40) }}{% else %}<span class="avatar avatar-emoji" style="width:40px;height:40px;font-size:20px;background:linear-gradient(135deg,#EEF3E2,#CFDDB4)">🐾</span>{% endif %}
+      <div class="resena-quien">
+        <b>{{ autor.nombre }}</b>
+        <span>{{ m.estrellas(r.estrellas) }} <span class="tenue">{{ r.creado|hace }}{% if r.editado %} · editada{% endif %}</span></span>
+      </div>
+    </div>
+    {% if r.texto %}<p class="resena-texto">{{ r.texto }}</p>{% else %}<p class="tenue resena-texto">Solo dejó las estrellas.</p>{% endif %}
+    <form method="post" action="{{ rp('/resena/' ~ r.id ~ '/responder') }}" class="resena-responder">
+      <label class="sr" for="respuesta-{{ r.id }}">Tu respuesta pública</label>
+      <textarea class="input" id="respuesta-{{ r.id }}" name="respuesta" rows="2" maxlength="{{ cat.MAX_TEXTO_RESENA }}" placeholder="Agradece o explica, con amabilidad: tu respuesta es pública">{{ r.respuesta or '' }}</textarea>
+      <div class="fila-entre envolver" style="margin-top:6px">
+        <span class="tenue" style="font-size:.82rem">{% if r.respuesta %}Respondiste {{ r.respondida|hace }}. Déjala vacía y guarda para quitarla.{% else %}Sin responder{% endif %}</span>
+        <button class="btn btn-primario btn-chico" type="submit">{{ 'Guardar respuesta' if r.respuesta else 'Responder' }}</button>
+      </div>
+    </form>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="card vacio">
+  <div class="emoji">⭐</div>
+  <p>Aún no tienes calificaciones. Las familias pueden calificarte desde tu perfil en Pawibook: compártelo con tus clientes para que dejen su opinión.</p>
+  <a class="btn btn-secundario btn-chico" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">Ver mi perfil</a>
+</div>
+{% endif %}
+{% endblock %}

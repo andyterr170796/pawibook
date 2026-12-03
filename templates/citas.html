@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Mis citas{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+
+{% macro fila_cita(c) -%}
+{% set info = cat.ESTADOS_CITA.get(c.estado, ('', 'chip-gris')) %}
+<li class="card cita-fila cita-{{ c.estado }}" id="cita-{{ c.id }}">
+  <div class="evento-fecha"><b>{{ c.fecha.day }}</b><small>{{ MESES[c.fecha.month - 1][:3] }}</small></div>
+  <div class="cita-info">
+    <b>{{ c.hora }} · {{ c.servicio }}</b>
+    <span>en <a href="/p/{{ c.negocio.handle }}">{{ c.negocio.nombre }}</a>{% if c.mascota %} · para {{ c.mascota.nombre }}{% endif %}</span>
+    <span class="tenue">{{ fecha_cita(c.fecha)|capitalize }}{% if c.negocio.direccion %} · 📍 {{ c.negocio.direccion }}{% endif %}</span>
+    {% if c.nota_negocio %}<span class="cita-nota"><b>{{ c.negocio.nombre }}:</b> “{{ c.nota_negocio }}”</span>{% endif %}
+  </div>
+  <div class="cita-acciones">
+    <span class="chip {{ info[1] }}">{% if c.estado == 'cancelada' %}{{ 'Cancelaste' if c.cancelada_por == 'familia' else 'Cancelada por el negocio' }}{% else %}{{ info[0] }}{% endif %}</span>
+    {% if c.estado in ('pendiente', 'confirmada') and c.fecha >= hoy %}
+    <form method="post" action="/citas/{{ c.id }}/cancelar" data-confirmar="¿Cancelar tu cita de {{ c.servicio }} del {{ fecha_cita(c.fecha) }} a las {{ c.hora }}?">
+      <button class="btn btn-fantasma btn-chico" type="submit">Cancelar</button>
+    </form>
+    {% elif c.estado in ('rechazada', 'cancelada') and c.negocio_id in con_citas and c.fecha >= hoy %}
+    <a class="btn btn-suave btn-chico" href="/p/{{ c.negocio.handle }}/cita">Elegir otro horario</a>
+    {% endif %}
+  </div>
+</li>
+{%- endmacro %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div>
+    <h1>Mis citas</h1>
+    <p>Las citas que pides a veterinarias, peluquerías y otros negocios de Pawibook. Las confirmadas también aparecen en el <a href="/calendario">calendario</a> de tu mascota.</p>
+  </div>
+</div>
+
+<section class="mb">
+  <h2 class="titulo-seccion">Próximas</h2>
+  {% if proximas %}
+  <ul class="lista-citas">{% for c in proximas %}{{ fila_cita(c) }}{% endfor %}</ul>
+  {% else %}
+  <div class="card vacio"><div class="emoji">📅</div><p>No tienes citas por venir. Busca el botón <b>«Reservar cita»</b> en el perfil de tu veterinaria, peluquería o paseador.</p></div>
+  {% endif %}
+</section>
+
+{% if sugeridos %}
+<section class="mb">
+  <h2 class="titulo-seccion">Reciben citas en línea</h2>
+  <div class="rejilla-perfiles">
+    {% for pf in sugeridos %}{{ m.tarjeta_perfil(pf, marcas=True, citas=True) }}{% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if anteriores %}
+<section>
+  <h2 class="titulo-seccion">Anteriores y canceladas</h2>
+  <ul class="lista-citas anteriores">{% for c in anteriores %}{{ fila_cita(c) }}{% endfor %}</ul>
+</section>
+{% endif %}
+{% endblock %}

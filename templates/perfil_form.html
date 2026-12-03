@@ -12,10 +12,10 @@
 {% block contenido %}
 <div class="encabezado-pagina">
   <div>
-    <h1>{% if nuevo %}{% if es_mascota %}Crea el perfil de tu mascota{% elif bienvenida %}¡Bienvenido, {{ usuario.nombre.split()[0] }}! Crea el perfil de tu negocio{% else %}Crea el perfil de tu negocio{% endif %}{% else %}Editar {{ datos.nombre }}{% endif %}</h1>
-    <p>{% if es_mascota %}Cuéntale a Pawibook quién es tu compañero.{% else %}Veterinarias, tiendas, refugios, paseadores, peluquerías, restaurantes pet friendly, marcas y más.{% endif %}</p>
+    {# Saludo neutral («Hola»): no supone el género de nadie #}
+    <h1>{% if nuevo %}{% if bienvenida %}¡Hola, {{ usuario.nombre.split()[0] }}! {% endif %}{% if es_mascota %}Crea el perfil de tu mascota{% else %}Crea el perfil de tu negocio{% endif %}{% else %}Editar {{ datos.nombre }}{% endif %}</h1>
+    <p>{% if es_mascota %}{% if nuevo and mis_negocios and not mis_perfiles %}Tu cuenta ya tiene un negocio (<a href="{{ ir('negocios', '/') }}">Ir a mis negocios</a>). Para usar la red de las familias, crea el perfil de tu mascota.{% else %}Cuéntale a Pawibook quién es tu compañero.{% endif %}{% else %}Veterinarias, tiendas, refugios, paseadores, peluquerías, restaurantes pet friendly, emprendimientos y más. No necesitas RUC ni empresa constituida para empezar.{% endif %}</p>
   </div>
-  {% if nuevo and es_mascota %}<a class="btn btn-fantasma" href="/perfil/nuevo">{{ icono('izq', 18) }} Volver</a>{% endif %}
 </div>
 
 {% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
@@ -143,10 +143,15 @@
         <label for="pais">País</label>
         <select id="pais" name="pais">{% for p in cat.PAISES %}<option {% if (datos.pais or 'Perú') == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
       </div>
-      <div class="campo"><label for="ciudad">Ciudad</label><input id="ciudad" type="text" name="ciudad" maxlength="120" value="{{ datos.ciudad or '' }}"></div>
+      <div class="campo">
+        <label for="ciudad">Ciudad</label>
+        <input id="ciudad" type="text" name="ciudad" list="lista-ciudades" maxlength="120" value="{{ datos.ciudad or '' }}" placeholder="Ej. Lima, Chiclayo, Arequipa" autocomplete="address-level2">
+        <datalist id="lista-ciudades">{% for c in cat.CIUDADES_PERU %}<option value="{{ c }}">{% endfor %}</datalist>
+      </div>
       <div class="campo">
         <label for="distrito">Distrito</label>
-        <input id="distrito" type="text" name="distrito" list="lista-distritos" maxlength="120" value="{{ datos.distrito or '' }}">
+        {# Los distritos de Lima se sugieren solo si la ciudad es Lima (ver el script de abajo) #}
+        <input id="distrito" type="text" name="distrito" maxlength="120" value="{{ datos.distrito or '' }}" placeholder="Escribe tu distrito" data-lista-lima="lista-distritos">
         <datalist id="lista-distritos">{% for d in cat.DISTRITOS_LIMA %}<option value="{{ d }}">{% endfor %}</datalist>
       </div>
     </div>
@@ -224,7 +229,23 @@
     if (categoria && amenidades) categoria.addEventListener("change", () => {
       amenidades.classList.toggle("oculto", categoria.value !== "restaurante");
     });
-    window.pawMapaSelector("mapa-sel", "lat", "lng", {{ [datos.lat, datos.lng]|tojson if datos.lat else cat.CENTRO_MAPA|list|tojson }});
+    // Ciudad: el mapa va a la ciudad que se escribe y los distritos de Lima solo se sugieren en Lima
+    const CIUDADES = {{ cat.CIUDADES_PERU|tojson }};
+    const norm = (t) => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    const centroDe = (texto) => { const k = Object.keys(CIUDADES).find((c) => norm(c) === norm(texto)); return k ? CIUDADES[k] : null; };
+    const ciudad = document.getElementById("ciudad"), distrito = document.getElementById("distrito");
+    const tieneLugar = {{ 'true' if datos.lat else 'false' }};
+    const mapa = window.pawMapaSelector("mapa-sel", "lat", "lng",
+      {{ [datos.lat, datos.lng]|tojson if datos.lat else 'centroDe(ciudad.value) || ' ~ (cat.CENTRO_MAPA|list|tojson) }},
+      tieneLugar || !!centroDe(ciudad.value));
+    function alCambiarCiudad(mover) {
+      const esLima = ["lima", "callao", ""].includes(norm(ciudad.value));
+      if (esLima) distrito.setAttribute("list", distrito.dataset.listaLima); else distrito.removeAttribute("list");
+      const centro = centroDe(ciudad.value);
+      if (mover && centro && mapa) mapa.setView(centro, 13);
+    }
+    ciudad.addEventListener("change", () => alCambiarCiudad(true));
+    alCambiarCiudad(false);
   })();
 </script>
 {% endblock %}

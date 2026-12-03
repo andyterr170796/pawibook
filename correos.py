@@ -251,7 +251,7 @@ def correo_verificacion(nombre: str, enlace: str, horas: int, url_base: str, neg
 
 
 def correo_bienvenida(nombre: str, url_base: str) -> tuple:
-    asunto = "¡Bienvenido a Pawibook! 🐾"
+    asunto = "¡Te damos la bienvenida a Pawibook! 🐾"
     enlace = f"{url_base}/perfil/nuevo"
     cuerpo = (
         _p(f"Hola <b>{html.escape(nombre)}</b>, ¡qué bueno tenerte en Pawibook!")
@@ -260,7 +260,7 @@ def correo_bienvenida(nombre: str, url_base: str) -> tuple:
         + _boton("Crear el perfil de mi mascota", enlace)
         + _p("Si no creaste esta cuenta, escríbenos respondiendo este correo.", f"font-size:13px;color:{TEXTO_2}")
     )
-    texto = (f"Hola {nombre}, ¡bienvenido a Pawibook!\n\nCrea el perfil de tu mascota aquí:\n{enlace}\n\n"
+    texto = (f"Hola {nombre}, ¡qué bueno tenerte en Pawibook!\n\nCrea el perfil de tu mascota aquí:\n{enlace}\n\n"
              "Si no creaste esta cuenta, responde este correo.")
     return asunto, _plantilla("Tu cuenta está lista", cuerpo, url_base,
                               subtitulo="Ya eres parte de la red social de tu mejor amigo.",
@@ -269,7 +269,7 @@ def correo_bienvenida(nombre: str, url_base: str) -> tuple:
 
 def correo_bienvenida_negocio(nombre: str, url_negocios: str) -> tuple:
     """Bienvenida de quien se registra desde Pawibook Negocios (url_negocios = base del portal Negocios)."""
-    asunto = "¡Bienvenido a Pawibook Negocios! 🐾"
+    asunto = "¡Te damos la bienvenida a Pawibook Negocios! 🐾"
     enlace = f"{url_negocios}/perfil/nuevo"
     cuerpo = (
         _p(f"Hola <b>{html.escape(nombre)}</b>, gracias por sumar tu negocio a Pawibook.")
@@ -281,7 +281,7 @@ def correo_bienvenida_negocio(nombre: str, url_negocios: str) -> tuple:
                 "sin crear otra cuenta.")
         + _p("Si no creaste esta cuenta, escríbenos respondiendo este correo.", f"font-size:13px;color:{TEXTO_2}")
     )
-    texto = (f"Hola {nombre}, ¡bienvenido a Pawibook Negocios!\n\nCrea el perfil de tu negocio aquí:\n{enlace}\n\n"
+    texto = (f"Hola {nombre}, gracias por sumar tu negocio a Pawibook.\n\nCrea el perfil de tu negocio aquí:\n{enlace}\n\n"
              "Si no creaste esta cuenta, responde este correo.")
     return asunto, _plantilla("Tu cuenta de Negocios está lista", cuerpo, url_negocios,
                               subtitulo="Que las familias con mascotas de tu zona te encuentren.",
@@ -362,6 +362,79 @@ def correo_respuesta_adopcion(nombre: str, mascota: str, refugio: str, aceptada:
                  f"Mira otras mascotas en adopción:\n{enlace}")
     return asunto, _plantilla("Tu solicitud de adopción", cuerpo, enlace,
                               preencabezado=f"{refugio} respondió tu solicitud."), texto
+
+
+def correo_cita_nueva(negocio: str, quien: str, servicio: str, fecha: str, hora: str, enlace: str) -> tuple:
+    """Al negocio: una familia pidió una cita (enlace = sus citas en Pawibook Negocios)."""
+    asunto = f"📅 Nueva cita por confirmar: {servicio}, {fecha} a las {hora}"
+    cuerpo = (
+        _p(f"Hola, equipo de <b>{html.escape(negocio)}</b>:")
+        + _p(f"<b>{html.escape(quien)}</b> pidió una cita de <b>{html.escape(servicio)}</b> para el "
+             f"<b>{html.escape(fecha)}</b> a las <b>{html.escape(hora)}</b>.")
+        + _boton("Confirmar o responder", enlace)
+        + _nota("Mientras la confirmas, ese horario queda apartado. Si no puedes atender, márcalo como «No puedo» "
+                "y Pawibook le avisará a la familia para que elija otro.")
+    )
+    texto = (f"{quien} pidió una cita de {servicio} para el {fecha} a las {hora}. Confírmala en Pawibook "
+             f"Negocios:\n{enlace}")
+    return asunto, _plantilla("Nueva cita por confirmar", cuerpo, enlace,
+                              preencabezado=f"{quien} pidió una cita: {servicio}, {fecha} {hora}."), texto
+
+
+def correo_cita_respuesta(nombre: str, negocio: str, servicio: str, fecha: str, hora: str, confirmada: bool,
+                          nota: str, direccion: str, enlace_citas: str, enlace_otra: str) -> tuple:
+    """A la familia: el negocio confirmó su cita o no puede atenderla en ese horario."""
+    detalle = _nota(f"<b>{html.escape(negocio)}</b>: “{html.escape(nota)}”") if nota else ""
+    if confirmada:
+        asunto = f"✅ Cita confirmada en {negocio}: {fecha} a las {hora}"
+        cuerpo = (
+            _p(f"Hola <b>{html.escape(nombre)}</b>, ¡tu cita está confirmada!")
+            + _p(f"<b>{html.escape(servicio)}</b> en <b>{html.escape(negocio)}</b>, el <b>{html.escape(fecha)}</b> "
+                 f"a las <b>{html.escape(hora)}</b>." + (f"<br>📍 {html.escape(direccion)}" if direccion else ""))
+            + detalle
+            + _boton("Ver mis citas", enlace_citas)
+            + _p("Si no puedes ir, cancélala desde «Mis citas» para que otra familia pueda usar ese horario.",
+                 f"font-size:13px;color:{TEXTO_2}")
+        )
+        texto = (f"Hola {nombre}, {negocio} confirmó tu cita de {servicio} el {fecha} a las {hora}."
+                 + (f"\nDirección: {direccion}" if direccion else "") + (f"\n{negocio}: {nota}" if nota else "")
+                 + f"\n\nTus citas: {enlace_citas}")
+    else:
+        asunto = f"{negocio} no puede atenderte el {fecha} a las {hora}"
+        cuerpo = (
+            _p(f"Hola <b>{html.escape(nombre)}</b>, <b>{html.escape(negocio)}</b> no puede atender tu cita de "
+               f"<b>{html.escape(servicio)}</b> el {html.escape(fecha)} a las {html.escape(hora)}.")
+            + detalle
+            + _boton("Elegir otro horario", enlace_otra)
+        )
+        texto = (f"Hola {nombre}, {negocio} no puede atender tu cita de {servicio} el {fecha} a las {hora}."
+                 + (f"\n{negocio}: {nota}" if nota else "") + f"\n\nElige otro horario: {enlace_otra}")
+    return asunto, _plantilla("Tu cita", cuerpo, enlace_citas, preencabezado=asunto), texto
+
+
+def correo_cita_cancelada(nombre: str, servicio: str, fecha: str, hora: str, quien: str, al_negocio: bool,
+                          enlace: str, nota: str = "") -> tuple:
+    """Aviso de cita cancelada: al negocio (la canceló la familia) o a la familia (la canceló el negocio)."""
+    if al_negocio:
+        asunto = f"❌ {quien} canceló su cita del {fecha} a las {hora}"
+        cuerpo = (
+            _p(f"Hola, equipo de <b>{html.escape(nombre)}</b>:")
+            + _p(f"<b>{html.escape(quien)}</b> canceló su cita de <b>{html.escape(servicio)}</b> del "
+                 f"{html.escape(fecha)} a las {html.escape(hora)}. Ese horario volvió a quedar libre.")
+            + _boton("Ver mi agenda", enlace)
+        )
+        texto = f"{quien} canceló su cita de {servicio} del {fecha} a las {hora}.\n{enlace}"
+    else:
+        asunto = f"❌ {quien} canceló tu cita del {fecha} a las {hora}"
+        cuerpo = (
+            _p(f"Hola <b>{html.escape(nombre)}</b>, <b>{html.escape(quien)}</b> canceló tu cita de "
+               f"<b>{html.escape(servicio)}</b> del {html.escape(fecha)} a las {html.escape(hora)}.")
+            + (_nota(f"<b>{html.escape(quien)}</b>: “{html.escape(nota)}”") if nota else "")
+            + _boton("Elegir otro horario", enlace)
+        )
+        texto = (f"Hola {nombre}, {quien} canceló tu cita de {servicio} del {fecha} a las {hora}."
+                 + (f"\n{quien}: {nota}" if nota else "") + f"\n\nElige otro horario: {enlace}")
+    return asunto, _plantilla("Cita cancelada", cuerpo, enlace, preencabezado=asunto), texto
 
 
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",

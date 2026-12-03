@@ -54,6 +54,9 @@ CATEGORIAS_ENTIDAD = {
     "marca": ("Marca de productos", "🏷️"),
     "caridad": ("Caridad / ONG", "💛"),
     "restaurante": ("Restaurante / café pet friendly", "🍽️"),
+    # Para quien vende o da un servicio sin empresa constituida (venta por redes, productos importados, hechos a
+    # mano...): se registra igual que los demás; el RUC solo hace falta para el ✓ de verificado.
+    "emprendimiento": ("Emprendimiento / venta independiente", "🌱"),
     "otro": ("Otro servicio", "⭐"),
 }
 
@@ -90,6 +93,7 @@ CATEGORIA_A_CAPA = {
     "paseador": "servicios",
     "grooming": "servicios",
     "restaurante": "petfriendly",
+    "emprendimiento": "tiendas",
     "otro": "servicios",
 }
 
@@ -181,6 +185,39 @@ ESTADOS_SOLICITUD = {
     "cerrada": "Cerrada",  # la mascota fue adoptada por otra familia
 }
 
+# ---------------- Citas en línea (citas.py): el negocio publica sus turnos y las familias reservan
+DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+TURNOS_CITA = {"am": "Mañana", "pm": "Tarde"}
+DURACIONES_CITA = [15, 20, 30, 45, 60, 90, 120]  # minutos de cada cita
+MAX_CUPOS_CITA = 10          # citas a la misma hora (varias personas atendiendo)
+MAX_DIAS_ADELANTE = 90       # hasta cuántos días adelante se puede abrir la agenda
+ANTICIPACION_CITA_MIN = 60   # no se reserva un turno que empieza en menos de una hora
+MAX_CITAS_ACTIVAS = 3        # por cuenta y negocio (pendientes o confirmadas que aún no pasan)
+MAX_SERVICIOS_CITA = 20
+# Horario con el que empieza un negocio que activa las citas (lo cambia en su panel)
+HORARIO_CITAS_INICIAL = {str(d): {"am": ["09:00", "13:00"], "pm": ["15:00", "19:00"]} for d in range(5)}
+HORARIO_CITAS_INICIAL["5"] = {"am": ["09:00", "13:00"]}
+SERVICIOS_CITA_SUGERIDOS = {
+    "veterinaria": ["Consulta general", "Vacunación", "Desparasitación", "Emergencia",
+                    "Especialidad (dermatología, cardiología…)", "Baño medicado"],
+    "grooming": ["Baño", "Baño y corte", "Corte de uñas", "Limpieza de oídos"],
+    "paseador": ["Paseo de 30 minutos", "Paseo de 1 hora"],
+    "entrenamiento": ["Evaluación inicial", "Clase de adiestramiento"],
+}
+# (etiqueta, clase del chip)
+ESTADOS_CITA = {
+    "pendiente": ("Por confirmar", "chip-arena"),
+    "confirmada": ("Confirmada", "chip-verde"),
+    "rechazada": ("No disponible", "chip-gris"),
+    "cancelada": ("Cancelada", "chip-gris"),
+}
+# Tipo del evento que se agrega al calendario de la mascota al confirmar una cita, según el negocio
+CATEGORIA_A_EVENTO = {"veterinaria": "veterinaria", "grooming": "grooming"}
+
+# ---------------- Calificaciones de los negocios (resenas.py)
+MAX_TEXTO_RESENA = 600
+NOMBRES_ESTRELLAS = {1: "Mala", 2: "Regular", 3: "Buena", 4: "Muy buena", 5: "Excelente"}
+
 # ---------------- Catálogo de los negocios
 TIPOS_PRODUCTO = {
     "producto": ("Producto", "🛍️"),
@@ -215,6 +252,23 @@ DISTRITOS_LIMA = [
 
 # Centro por defecto del mapa (Lima)
 CENTRO_MAPA = (-12.1000, -77.0300)
+
+# Ciudades del Perú (centro aproximado): se sugieren al escribir la ciudad y el mapa del formulario va ahí.
+# Pawibook es para todo el país: Lima solo es el lugar por defecto del mapa cuando no se sabe la ciudad.
+CIUDADES_PERU = {
+    "Lima": (-12.0464, -77.0428), "Callao": (-12.0566, -77.1181), "Arequipa": (-16.4090, -71.5375),
+    "Trujillo": (-8.1116, -79.0288), "Chiclayo": (-6.7714, -79.8409), "Lambayeque": (-6.7011, -79.9061),
+    "Ferreñafe": (-6.6390, -79.7889), "Piura": (-5.1945, -80.6328), "Sullana": (-4.9039, -80.6853),
+    "Tumbes": (-3.5669, -80.4515), "Cusco": (-13.5320, -71.9675), "Iquitos": (-3.7491, -73.2538),
+    "Huancayo": (-12.0651, -75.2049), "Chimbote": (-9.0745, -78.5936), "Huaraz": (-9.5278, -77.5278),
+    "Tacna": (-18.0066, -70.2463), "Moquegua": (-17.1956, -70.9353), "Ica": (-14.0678, -75.7286),
+    "Chincha Alta": (-13.4099, -76.1323), "Pisco": (-13.7103, -76.2054), "Pucallpa": (-8.3791, -74.5539),
+    "Cajamarca": (-7.1638, -78.5003), "Puno": (-15.8402, -70.0219), "Juliaca": (-15.5000, -70.1333),
+    "Ayacucho": (-13.1588, -74.2232), "Huánuco": (-9.9306, -76.2422), "Tarapoto": (-6.4882, -76.3600),
+    "Moyobamba": (-6.0342, -76.9717), "Chachapoyas": (-6.2317, -77.8690), "Abancay": (-13.6339, -72.8814),
+    "Huancavelica": (-12.7826, -74.9727), "Cerro de Pasco": (-10.6864, -76.2625),
+    "Puerto Maldonado": (-12.5933, -69.1891), "Huacho": (-11.1067, -77.6050), "Cañete": (-13.0778, -76.3872),
+}
 
 # Íconos SVG (estilo trazo, 24x24)
 ICONOS = {

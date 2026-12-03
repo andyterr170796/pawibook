@@ -26,7 +26,7 @@
   <details class="verif-cambiar"><summary>¿Te equivocaste de RUC?</summary>{{ form_ruc('Corregir RUC') }}</details>
   {% else %}
   {% if negocio.verificacion == 'rechazada' %}<div class="alerta alerta-error">No pudimos verificarlo: {{ negocio.verificacion_nota }}</div>{% endif %}
-  <p class="suave">Con el ✓ las familias saben que tu negocio es real y apareces primero en las búsquedas. Revisamos tu RUC en la SUNAT: que esté activo y que coincida con el nombre o la dirección de tu perfil. <b>Tu RUC no se muestra a las familias.</b></p>
+  <p class="suave">Con el ✓ las familias saben que tu negocio es real y apareces primero en las búsquedas. Revisamos tu RUC en la SUNAT: que esté activo y que coincida con el nombre o la dirección de tu perfil. <b>Tu RUC no se muestra a las familias.</b> Es opcional: sin RUC (por ejemplo, si eres un emprendimiento que recién empieza) igual apareces en el mapa y en las búsquedas.</p>
   {{ form_ruc('Enviar para verificar' if negocio.verificacion != 'rechazada' else 'Enviar de nuevo') }}
   {% endif %}
   {% endif %}
@@ -46,6 +46,9 @@
   </div>
 </div>
 
+{% if citas_por_confirmar %}
+<a class="banner-aviso reunido mb" href="{{ rp('/citas') }}#por-confirmar"><span class="emoji">📅</span><span>Tienes {{ citas_por_confirmar }} cita{{ 's' if citas_por_confirmar > 1 }} por confirmar →</span></a>
+{% endif %}
 {% if stats.solicitudes_nuevas %}
 <a class="banner-aviso reunido mb" href="{{ rp('/adopciones') }}"><span class="emoji">💌</span><span>Tienes {{ stats.solicitudes_nuevas }} solicitud{{ 'es' if stats.solicitudes_nuevas > 1 }} de adopción por responder →</span></a>
 {% endif %}
@@ -53,6 +56,10 @@
 <div class="stats">
   {% if stats.en_adopcion is defined %}
   <a class="card stat stat-enlace" href="{{ rp('/adopciones') }}"><b>{{ stats.en_adopcion }}</b><span>En adopción</span><small>{{ stats.adoptados }} adoptad{{ 'o' if stats.adoptados == 1 else 'os' }}</small></a>
+  {% endif %}
+  {% if not negocio.oficial %}
+  <a class="card stat stat-enlace" href="{{ rp('/citas') }}"><b>{{ stats.citas_proximas }}</b><span>Citas por venir</span><small>{% if not stats.recibe_citas %}Activa las citas en línea{% elif citas_por_confirmar %}{{ citas_por_confirmar }} por confirmar{% else %}Recibiendo citas{% endif %}</small></a>
+  <a class="card stat stat-enlace" href="{{ rp('/resenas') }}"><b>{% if stats.calificacion %}★ {{ stats.calificacion[0] }}{% else %}—{% endif %}</b><span>Calificación</span><small>{% if stats.calificacion %}{{ stats.calificacion[1] }} opini{{ 'ón' if stats.calificacion[1] == 1 else 'ones' }}{% else %}Aún sin calificaciones{% endif %}</small></a>
   {% endif %}
   <a class="card stat stat-enlace" href="{{ rp('/catalogo') }}"><b>{{ stats.productos }}</b><span>Productos y servicios</span>{% if not stats.productos %}<small>Agrega tu catálogo</small>{% endif %}</a>
   <div class="card stat"><b>{{ stats.seguidores }}</b><span>Seguidores</span>{% if stats.seguidores_30 %}<small class="sube">+{{ stats.seguidores_30 }} en 30 días</small>{% endif %}</div>

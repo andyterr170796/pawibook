@@ -97,7 +97,7 @@
 {% endif %}
 {% if resultados %}
 <div class="rejilla-perfiles">
-  {% for pf in resultados %}{% if pf.es_lugar %}{{ tarjeta_lugar(pf) }}{% else %}{{ m.tarjeta_perfil(pf, pf.id in ids_sigo, pf.distancia, marcas=True) }}{% endif %}{% endfor %}
+  {% for pf in resultados %}{% if pf.es_lugar %}{{ tarjeta_lugar(pf) }}{% else %}{{ m.tarjeta_perfil(pf, pf.id in ids_sigo, pf.distancia, marcas=True, calif=calif.get(pf.id), citas=pf.id in con_citas) }}{% endif %}{% endfor %}
 </div>
 {% else %}
 <div class="card vacio"><div class="emoji">🔎</div><p>No encontramos resultados con esos filtros. Prueba ampliando la búsqueda.</p></div>

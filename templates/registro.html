@@ -4,7 +4,7 @@
 {% block formulario %}
 <div class="card">
   <h2 style="margin-bottom:4px">{% if es_negocios %}Registra tu negocio{% else %}Crea tu cuenta{% endif %}</h2>
-  <p class="suave">{% if es_negocios %}Primero tu cuenta; luego el perfil de tu negocio. Es gratis.{% else %}Con una cuenta puedes manejar varias mascotas. Si tienes un negocio, lo gestionas con esta misma cuenta en Pawibook Negocios.{% endif %}</p>
+  <p class="suave">{% if es_negocios %}Primero tu cuenta; luego el perfil de tu negocio. Es gratis y no necesitas RUC ni empresa constituida: emprendedores y vendedores independientes también pueden registrarse.{% else %}Con una cuenta puedes manejar varias mascotas. Si tienes un negocio, lo gestionas con esta misma cuenta en Pawibook Negocios.{% endif %}</p>
   {% if error %}<div class="alerta alerta-error" role="alert">{{ error }}</div>{% endif %}
   {% include "_social.html" %}
   <form method="post" action="{{ rp('/registro') }}">

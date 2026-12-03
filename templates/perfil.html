@@ -69,11 +69,15 @@
       {% elif not usuario %}
         <a class="btn btn-primario btn-chico" href="/registro">Únete para seguir a {{ pf.nombre }}</a>
       {% endif %}
+      {% if recibe_citas and not es_mio %}
+        <a class="btn btn-verde btn-chico" href="/p/{{ pf.handle }}/cita">{{ icono('calendario', 16) }} Reservar cita</a>
+      {% endif %}
     </div>
 
     <div class="perfil-nombre">
       <h1>{{ pf.nombre }}</h1>
       {{ m.verificado(pf, 22) }}
+      {% if resenas and resenas.n %}{{ m.calificacion((resenas.promedio, resenas.n), '#calificaciones') }}{% endif %}
       {% if pf.es_mascota and pf.busca_pareja and not pf.en_memoria %}<span class="chip chip-verde">💚 Busca pareja</span>{% endif %}
       {% if pf.en_memoria %}<span class="chip chip-memoria">🌈 En memoria</span>{% endif %}
     </div>
@@ -188,6 +192,8 @@
       {% endif %}
     </section>
     {% endif %}
+
+    {% if resenas %}{% include "_resenas.html" %}{% endif %}
 
     {% if es_mio and perfil and perfil.id == pf.id %}
     <form class="card compositor" method="post" action="/publicar" enctype="multipart/form-data">

@@ -17,7 +17,7 @@ import catalogos as cat
 import correos
 import seguridad
 from models import (
-    Anuncio, Comentario, Historia, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion,
+    Anuncio, Cita, Comentario, Historia, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion,
     Seguimiento, SolicitudAdopcion, Usuario, VistaHistoria,
 )
 from portales import rn
@@ -69,7 +69,11 @@ def negocio_propio(u: Usuario, pid: int) -> Perfil:
 
 
 def pagina(request: Request, db, plantilla: str, u=None, n=None, **ctx):
-    return m.render(request, db, plantilla, u, None, negocio=n, **ctx)
+    citas_por_confirmar = 0
+    if n:  # el número junto a «Citas» en el menú
+        citas_por_confirmar = db.query(func.count(Cita.id)).filter(
+            Cita.negocio_id == n.id, Cita.estado == "pendiente", Cita.fecha >= date.today()).scalar()
+    return m.render(request, db, plantilla, u, None, negocio=n, citas_por_confirmar=citas_por_confirmar, **ctx)
 
 
 def ir(request: Request, ruta: str = "/"):
@@ -131,6 +135,10 @@ def inicio(request: Request):
         "impresiones": sum(a.impresiones or 0 for a in anuncios),
         "clics": sum(a.clics or 0 for a in anuncios),
         "productos": db.query(func.count(Producto.id)).filter(Producto.perfil_id == n.id).scalar(),
+        "citas_proximas": db.query(func.count(Cita.id)).filter(
+            Cita.negocio_id == n.id, Cita.estado == "confirmada", Cita.fecha >= hoy).scalar(),
+        "recibe_citas": bool(m.citas.recibe_citas(db, n)),
+        "calificacion": m.resenas.resumen(db, [n.id]).get(n.id),
     }
     if da_en_adopcion(n):
         de_mis_mascotas = select(MascotaAdopcion.id).where(MascotaAdopcion.refugio_id == n.id)

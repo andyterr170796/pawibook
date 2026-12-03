@@ -31,7 +31,17 @@ Cuenta oficial
 </button>
 {%- endmacro %}
 
-{% macro tarjeta_perfil(pf, siguiendo=False, distancia=None, marcas=False) -%}
+{# Estrellas de 0 a 5 (con fracciones): se pintan con un degradado sobre «★★★★★» #}
+{% macro estrellas(valor, clase='') -%}
+<span class="estrellas {{ clase }}" style="--valor:{{ valor or 0 }}" role="img" aria-label="{{ valor or 0 }} de 5 estrellas"></span>
+{%- endmacro %}
+
+{# «★ 4.6 (12)» de un negocio: calif = (promedio, cantidad) #}
+{% macro calificacion(calif, enlace='') -%}
+{% if calif %}{% if enlace %}<a class="calificacion" href="{{ enlace }}">{% else %}<span class="calificacion">{% endif %}{{ estrellas(calif[0]) }}<b>{{ calif[0] }}</b><span class="tenue">({{ calif[1] }})</span>{% if enlace %}</a>{% else %}</span>{% endif %}{% endif %}
+{%- endmacro %}
+
+{% macro tarjeta_perfil(pf, siguiendo=False, distancia=None, marcas=False, calif=None, citas=False) -%}
 <div class="card tarjeta-perfil">
   {% if distancia is not none %}<span class="distancia">{{ '%.1f'|format(distancia) }} km</span>{% endif %}
   <a href="/p/{{ pf.handle }}" aria-label="Ver perfil de {{ pf.nombre }}">{{ avatar(pf, 84) }}</a>
@@ -39,7 +49,8 @@ Cuenta oficial
   {% if pf.familia %}<div class="apellido-familia">Familia {{ pf.familia }}</div>{% endif %}
   {% set con_marcas = marcas and pf.es_entidad and not pf.oficial %}
   <div class="sub">{{ subtitulo(pf, con_familia=False) }} {% if not con_marcas %}{{ verificado(pf, 14) }}{% endif %}</div>
-  {% if con_marcas %}<div class="marcas-negocio"><span class="chip-mapa en-pawibook">🐾 En Pawibook</span>{% if pf.verificada %}<span class="chip-mapa verificado">✓ Verificado</span>{% endif %}</div>{% endif %}
+  {% if con_marcas %}<div class="marcas-negocio"><span class="chip-mapa en-pawibook">🐾 En Pawibook</span>{% if pf.verificada %}<span class="chip-mapa verificado">✓ Verificado</span>{% endif %}{% if citas %}<span class="chip-mapa con-citas">📅 Citas en línea</span>{% endif %}</div>{% endif %}
+  {% if calif %}{{ calificacion(calif) }}{% endif %}
   {% if usuario and pf.usuario_id == usuario.id %}<span class="chip chip-verde">{{ 'Tu negocio' if pf.es_entidad else 'Tu mascota' }}</span>{% endif %}
   {% if pf.es_mascota and pf.lista_tags %}
   <div class="chips">{% for t in pf.lista_tags[:3] %}<span class="chip chip-verde">#{{ t }}</span>{% endfor %}</div>

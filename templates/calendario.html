@@ -5,7 +5,10 @@
 {% block contenido %}
 <div class="encabezado-pagina">
   <div><h1>Calendario</h1><p>Citas veterinarias, vacunas, cumpleaños y más, con alertas.</p></div>
-  {% if mascotas %}<button class="btn btn-primario" type="button" data-nuevo-evento>{{ icono('mas', 18) }} Nuevo evento</button>{% endif %}
+  <div class="fila envolver" style="gap:8px">
+    <a class="btn btn-fantasma" href="/citas">{{ icono('reloj', 18) }} Mis citas</a>
+    {% if mascotas %}<button class="btn btn-primario" type="button" data-nuevo-evento>{{ icono('mas', 18) }} Nuevo evento</button>{% endif %}
+  </div>
 </div>
 
 {% if not mascotas %}
