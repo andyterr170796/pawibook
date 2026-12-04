@@ -8,6 +8,7 @@
 Ejecutar desde la carpeta del proyecto:   python -m unittest discover -s pruebas -v
 """
 import json
+import os
 import re
 import unittest
 from datetime import date
@@ -158,6 +159,34 @@ class PruebasTriviaYCuentaOficial(unittest.TestCase):
             self.assertTrue(all("{url}" not in p.texto for p in posts))
             self.assertTrue(all(len(p.texto) <= 3000 for p in posts), "como las publicaciones normales")
             self.assertEqual(sorted(posts, key=lambda p: p.creado), posts, "las fechas siguen el orden")
+
+    def test_comunicados_oficiales_salen_una_vez(self):
+        from datetime import timedelta
+        clave, fecha, imagen, _ = seed.COMUNICADOS_OFICIALES[0]
+        self.assertEqual(seed.publicar_comunicados("https://pawibook.com", fecha), [], "sin cuenta oficial, nada")
+        seed.asegurar_cuenta_oficial("https://pawibook.com")
+        self.assertEqual(seed.publicar_comunicados("https://pawibook.com", fecha - timedelta(days=1)), [], "antes no")
+        self.assertEqual(seed.publicar_comunicados("https://pawibook.com", fecha), [clave])
+        self.assertEqual(seed.publicar_comunicados("https://pawibook.com", fecha), [], "no se repite")
+        with SessionLocal() as db:
+            pf = self.oficial(db)
+            post = db.query(Publicacion).filter(Publicacion.perfil_id == pf.id).order_by(Publicacion.id.desc()).first()
+            self.assertEqual(post.imagen, imagen)
+            self.assertIn("https://pawibook.com/notificaciones", post.texto)
+            self.assertLessEqual(len(post.texto), 3000)
+            db.delete(post)  # aunque el admin lo borre, no vuelve a salir
+            db.commit()
+        self.assertEqual(seed.publicar_comunicados("https://pawibook.com", fecha + timedelta(days=1)), [])
+        self.assertTrue(os.path.isfile(os.path.join(utilidades.BASE_DIR, imagen.lstrip("/"))), "la imagen va en la web")
+        r = self.cliente("bea@gmail.com").get(imagen)
+        self.assertEqual(r.status_code, 200)
+
+    def test_un_comunicado_viejo_no_sale_en_una_base_nueva(self):
+        from datetime import timedelta
+        seed.asegurar_cuenta_oficial("https://pawibook.com")
+        _, fecha, _, _ = seed.COMUNICADOS_OFICIALES[0]
+        self.assertEqual(seed.publicar_comunicados("https://pawibook.com",
+                                                   fecha + timedelta(days=seed.DIAS_COMUNICADO + 1)), [])
 
     def test_handle_ocupado(self):
         with SessionLocal() as db:

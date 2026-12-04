@@ -7,9 +7,11 @@ import os
 import secrets
 from datetime import date, datetime, timedelta
 
+from sqlalchemy.exc import IntegrityError
+
 from models import (
-    Anuncio, Comentario, Evento, Lugar, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion,
-    ReportePerdido, SessionLocal, Seguimiento, SolicitudAdopcion, Usuario,
+    Anuncio, Comentario, EnvioFormulario, Evento, Lugar, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto,
+    Publicacion, ReportePerdido, SessionLocal, Seguimiento, SolicitudAdopcion, Usuario,
 )
 from utilidades import BASE_DIR, hash_password, nacimiento_desde_edad
 
@@ -202,6 +204,57 @@ CONSEJOS_OFICIALES = [  # del más antiguo al más nuevo (el último queda arrib
     "¿Y tú, cuánto sabes de tu especie favorita? Ponte a prueba en la nueva trivia de Pawibook 🧠\n"
     "{url}/trivia\n#juego #trivia",
 ]
+
+
+# Comunicados de la cuenta oficial: se publican solos, una vez, al iniciar la web (main.inicializar), solo entre su
+# fecha y DIAS_COMUNICADO días después (una base nueva no recibe comunicados viejos). La marca «comunicado:<clave>»
+# en EnvioFormulario evita repetirlo, aunque el admin lo borre. (clave, fecha, imagen o None, texto; {url} = web)
+DIAS_COMUNICADO = 3
+COMUNICADOS_OFICIALES = [
+    ("push", date(2026, 12, 4), "/static/img/comunicados/activa-notificaciones.webp",
+     "🔔 ¡Ahora Pawibook te avisa aunque no lo tengas abierto!\n\n"
+     "Como en WhatsApp: te llega un aviso cuando alguien comenta o le da me gusta a tu mascota, cuando una familia "
+     "empieza a seguirla, cuando te escriben en el chat de la familia de tu mascota, cuando se acerca una vacuna o "
+     "cita de tu calendario o si hay una mascota perdida cerca de ti.\n\n"
+     "Cómo activarlas:\n"
+     "1️⃣ Toca la campana 🔔 (arriba).\n"
+     "2️⃣ Toca «Activar notificaciones».\n"
+     "3️⃣ Cuando tu celular o navegador te pregunte, toca «Permitir». ¡Listo!\n\n"
+     "📱 En iPhone: abre pawibook.com en Safari, toca Compartir → «Agregar a inicio», entra desde ese ícono y "
+     "actívalas ahí.\n"
+     "💻 En la computadora funciona igual.\n\n"
+     "Se activan en cada celular o computadora que uses. Si algo no funciona, la misma tarjeta te dice qué revisar, "
+     "o escríbenos a notificaciones@pawibook.com 🐾\n"
+     "{url}/notificaciones\n#novedades"),
+]
+
+
+def publicar_comunicados(url_base: str, hoy: date = None) -> list:
+    """Publica como la cuenta oficial los comunicados que toquen hoy y aún no salieron. Devuelve sus claves."""
+    hoy = hoy or date.today()
+    publicados = []
+    with SessionLocal() as db:
+        oficial = db.query(Perfil).filter(Perfil.oficial.is_(True)).order_by(Perfil.id).first()
+        if not oficial:
+            return publicados
+        for clave, fecha, imagen, texto in COMUNICADOS_OFICIALES:
+            marca = f"comunicado:{clave}"[:40]
+            if not fecha <= hoy <= fecha + timedelta(days=DIAS_COMUNICADO):
+                continue
+            if db.query(EnvioFormulario.id).filter(EnvioFormulario.clave == marca).first():
+                continue
+            pub = Publicacion(perfil_id=oficial.id, texto=texto.replace("{url}", url_base), imagen=imagen)
+            db.add(pub)
+            db.flush()
+            db.add(EnvioFormulario(clave=marca, usuario_id=oficial.usuario_id,
+                                   destino=f"/p/{oficial.handle}#post-{pub.id}"))
+            try:
+                db.commit()
+            except IntegrityError:  # otra copia de la web lo publicó al mismo tiempo
+                db.rollback()
+                continue
+            publicados.append(clave)
+    return publicados
 
 
 def asegurar_cuenta_oficial(url_base: str) -> bool:

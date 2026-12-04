@@ -3383,6 +3383,9 @@ def inicializar():
         db.query(EnvioFormulario).filter(EnvioFormulario.creado < datetime.now() - timedelta(days=7)).delete()
         db.query(VistaPublicacion).filter(VistaPublicacion.primera_vez < datetime.now() - timedelta(days=90)).delete()
         db.commit()
+    if os.getenv("PAWIBOOK_COMUNICADOS", "1") != "0":
+        for clave in seed.publicar_comunicados(url_publica()):
+            print(f"  Comunicado «{clave}» publicado como la cuenta oficial.")
     import lugares_osm
     with SessionLocal() as db:
         cuenta = lugares_osm.cargar(db)  # locales reales de Lima (OpenStreetMap) para el mapa
