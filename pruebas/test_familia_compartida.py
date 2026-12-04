@@ -161,6 +161,26 @@ class PruebasFamiliaCompartida(unittest.TestCase):
         self.assertEqual(beto.post("/p/luna/familia/enlace", follow_redirects=False).status_code, 303,
                          "ahora Beto administra")
 
+    def test_pawi_conoce_la_familia_y_agenda_en_las_compartidas(self):
+        import asistente
+        ana, beto, _ = self.sumar_a_beto()
+        beto.post("/p/luna/familia/mensaje", data={"texto": "hola"})
+        guia = asistente.prompt_sistema(1, 1)
+        for tema in ("/p/{handle}/familia", "Apariencia", "Sugerido para ti", "/personal", "emprendimientos",
+                     "todo el Perú", "Citas en línea"):
+            self.assertIn(tema, guia, tema)
+        self.assertIn("1 mensajes sin leer", guia, "Ana tiene un mensaje de Beto sin leer")
+        self.assertIn("la administra el usuario", guia)
+        del_otro = asistente.prompt_sistema(2, 1)
+        self.assertIn("compartida: la administra otra cuenta", del_otro)
+        self.assertNotIn("hola", del_otro.split("--- DATOS DEL USUARIO ---")[1], "Pawi no ve el chat")
+        r = asistente._agendar({"mascota_id": 1, "tipo": "vacuna", "titulo": "Triple felina", "fecha": "2030-02-01",
+                                "hora": None, "lugar": None, "notas": None, "alerta_dias": 1}, 2)
+        self.assertTrue(r["ok"], r)
+        r = asistente._agendar({"mascota_id": 1, "tipo": "vacuna", "titulo": "X", "fecha": "2030-02-01",
+                                "hora": None, "lugar": None, "notas": None, "alerta_dias": None}, 3)
+        self.assertFalse(r["ok"], "Carla no es dueña de Luna")
+
 
 if __name__ == "__main__":
     unittest.main()

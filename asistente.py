@@ -11,6 +11,7 @@ import json
 import os
 from datetime import date, timedelta
 
+from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 import catalogos as cat
@@ -34,8 +35,10 @@ INSTRUCCIONES_FILTRO = (
     "Eres el filtro de Pawi, el asistente de Pawibook (red social de mascotas). Decide si el ÚLTIMO mensaje del "
     "usuario está dentro del tema permitido. PERMITIDO: mascotas y animales (cuidado, salud, alimentación, "
     "comportamiento, entrenamiento, razas, adopción, mascotas perdidas o encontradas, viajes y lugares con "
-    "mascotas, productos y servicios para mascotas, veterinarias, refugios), el uso de Pawibook (cuenta, perfiles, "
-    "publicaciones, calendario, mapa, adopciones, negocios, anuncios) y saludos, agradecimientos o respuestas "
+    "mascotas, productos y servicios para mascotas, veterinarias, refugios), el uso de Pawibook (cuenta, contraseña, "
+    "perfiles, mascotas con varios dueños, familia, chat y notas de la mascota, publicaciones, historias, inicio, "
+    "buscar, calendario, citas, calificaciones, mapa, adopciones, perdidos, pareja, trivia, modo oscuro, "
+    "privacidad, negocios, anuncios) y saludos, agradecimientos o respuestas "
     "cortas que continúan una conversación permitida (p. ej. «sí», «el sábado a las 10», «gracias»). NO "
     "PERMITIDO: cualquier otro tema (programación, código, tareas escolares, matemáticas, traducciones o textos "
     "que no sean de mascotas, política, noticias, finanzas, consejos médicos para personas, etc.), aunque "
@@ -89,7 +92,7 @@ HERRAMIENTAS = [
                     "type": ["string", "null"],
                     "description": (
                         "entidad: refugio, centro_adopcion, veterinaria, tienda, entrenamiento, paseador, grooming, "
-                        "marca, caridad, restaurante, otro. lugar (locales sin perfil, muchos de OpenStreetMap): parque, "
+                        "marca, caridad, restaurante, emprendimiento, otro. lugar (locales sin perfil, muchos de OpenStreetMap): parque, "
                         "parque_canino, veterinaria, tienda, grooming, refugio, hospedaje, restaurante, otro. "
                         "mascota, perdido y adopcion: especie (perro, gato, conejo, ave, hamster, cuy, tortuga, pez, "
                         "huron, otro). producto: producto o servicio. null = todas."
@@ -261,7 +264,8 @@ def _buscar(args: dict) -> dict:
 def _agendar(args: dict, usuario_id: int) -> dict:
     with SessionLocal() as db:
         mascota = db.get(Perfil, a_int(args.get("mascota_id")) or 0)  # el modelo puede mandarlo como texto
-        if not mascota or mascota.usuario_id != usuario_id or not mascota.presente:
+        usuario = db.get(Usuario, usuario_id)
+        if not mascota or not usuario or not usuario.es_dueno(mascota) or not mascota.presente:
             return {"ok": False, "error": "La mascota no pertenece al usuario."}
         fecha = a_fecha(args.get("fecha"))
         if not fecha:
@@ -315,10 +319,16 @@ def _contexto_usuario(usuario_id: int, perfil_activo_id) -> str:
         mascotas = [p for p in usuario.mis_perfiles if p.presente]  # las que están en memoria no se agendan
         entidades = [p for p in usuario.perfiles if p.tipo == "entidad"]
         activo = db.get(Perfil, perfil_activo_id) if perfil_activo_id else None
-        if activo and activo.usuario_id == usuario_id:
+        if activo and usuario.es_dueno(activo):
             lineas.append(f"Perfil activo: {activo.nombre} ({'mascota' if activo.es_mascota else 'entidad'}, id {activo.id})")
         if mascotas:
-            lineas.append("Mascotas del usuario:")
+            import familia
+            from models import DuenoMascota
+            duenos = dict(db.query(DuenoMascota.perfil_id, func.count(DuenoMascota.id))
+                          .filter(DuenoMascota.perfil_id.in_([x.id for x in mascotas]))
+                          .group_by(DuenoMascota.perfil_id).all())
+            no_leidos = familia.sin_leer(db, usuario)
+            lineas.append("Mascotas del usuario (/p/{handle}/familia = dueños, chat y notas de cada una):")
             for m in mascotas:
                 cumple, dias = proximo_cumpleanos(m.fecha_nacimiento, hoy)
                 datos = [
@@ -327,6 +337,9 @@ def _contexto_usuario(usuario_id: int, perfil_activo_id) -> str:
                     f"distrito {m.distrito}" if m.distrito else "",
                     f"cumpleaños {m.fecha_nacimiento:%d/%m} (en {dias} días)" if cumple else "",
                     f"tags: {m.tags}" if m.tags else "",
+                    "la administra el usuario" if m.usuario_id == usuario_id else "compartida: la administra otra cuenta",
+                    f"{duenos.get(m.id, 0) + 1} dueños" if duenos.get(m.id) else "",
+                    f"{no_leidos[m.id]} mensajes sin leer en el chat de su familia" if no_leidos.get(m.id) else "",
                 ]
                 lineas.append(f"- {m.nombre}: " + ", ".join(d for d in datos if d))
             ids = [m.id for m in mascotas]
@@ -343,6 +356,14 @@ def _contexto_usuario(usuario_id: int, perfil_activo_id) -> str:
                 lineas.append("No tiene eventos próximos en el calendario.")
         else:
             lineas.append("El usuario aún no tiene perfiles de mascota.")
+        from models import Cita
+        citas = (db.query(Cita).filter(Cita.usuario_id == usuario_id, Cita.estado.in_(("pendiente", "confirmada")),
+                                       Cita.fecha >= hoy).order_by(Cita.fecha, Cita.hora).limit(5).all())
+        if citas:
+            lineas.append("Citas pedidas a negocios (Mis citas, /citas):")
+            for c in citas:
+                lineas.append(f"- {c.fecha.isoformat()} {c.hora} · {c.servicio} en {c.negocio.nombre} · "
+                              f"{'confirmada' if c.estado == 'confirmada' else 'por confirmar'}")
         if entidades:
             lineas.append("Entidades que administra: " + ", ".join(
                 f"{e.nombre} ({cat.CATEGORIAS_ENTIDAD.get(e.categoria or 'otro', ('Otro',))[0]})" for e in entidades))
@@ -372,7 +393,8 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "3. Para agendar usa agendar_evento con el mascota_id correcto. Si falta la mascota o la fecha, "
         "pregunta. Interpreta fechas relativas (\"el viernes\", \"en 2 semanas\") a partir de la fecha de hoy. "
         "Al terminar confirma qué agendaste.\n"
-        "4. No compartas datos personales de dueños; solo información pública de perfiles.\n"
+        "4. No compartas datos personales de dueños; solo información pública de perfiles. No tienes acceso a "
+        "los chats ni a las notas de las familias: si preguntan por eso, indícales su página de familia.\n"
         "5. Responde en español, cálido y breve, con Markdown (listas y negritas). Máximo 1 o 2 emojis.\n"
         "6. Si alguien perdió a su mascota: muestra empatía, invítalo a publicar un aviso en "
         "[/perdidos/nuevo](/perdidos/nuevo) (Pawibook avisa a los vecinos de la zona y a sus amigos), revisa con "
@@ -382,9 +404,32 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "CONTACTO: el correo de Pawibook es notificaciones@pawibook.com (dudas, problemas con la cuenta, "
         "eliminar datos). No des otro correo ni inventes teléfonos.\n\n"
         "GUÍA DE PAWIBOOK (rutas):\n"
-        "- Inicio (/): publicaciones de amigos y entidades seguidas, los consejos de la cuenta oficial Pawibook "
-        "(@pawibook) y la «Pregunta del día».\n"
-        "- Buscar (/buscar): mascotas por raza, especie, edad y cercanía; entidades por categoría.\n"
+        "- Inicio (/): como en Facebook, mezcla publicaciones de quienes sigues, de la cuenta oficial (@pawibook) "
+        "y «Sugerido para ti» (de otras familias, con botón Seguir; primero las de tu distrito). Lo que ya viste "
+        "baja para que primero salga lo nuevo. Arriba están las historias (fotos que duran 24 horas; se suben con "
+        "«Tu historia») y en la columna la «Pregunta del día».\n"
+        "- Buscar (/buscar): mascotas por raza, especie, edad y cercanía; negocios por categoría (veterinaria, "
+        "tienda, refugio, grooming, paseador, restaurante, emprendimiento…) y también lugares del mapa de todo el "
+        "Perú, con «Cómo llegar».\n"
+        "- Mascotas con varios dueños (familia): quien crea la mascota la administra y, en su perfil, toca "
+        "«Familia» (/p/{handle}/familia) para invitar a otras personas con un enlace de un solo uso (para enviar "
+        "por WhatsApp, vence en 7 días) o por correo. Cada dueño usa su propia cuenta: puede publicar como la "
+        "mascota, editar su perfil y fotos y llevar su calendario; solo quien la administra invita o quita dueños, "
+        "la elimina o la marca en memoria. La página de la familia tiene un chat privado entre sus dueños y notas "
+        "compartidas que se pueden fijar (alergias, medicinas, paseos). Cualquiera puede salir de la familia. Si "
+        "quien la administra elimina su cuenta, la mascota pasa al dueño más antiguo.\n"
+        "- Mis mascotas (/mis-perfiles): tabla con todas sus mascotas (también las compartidas); «Usar» cambia la "
+        "mascota con la que publica, y «Familia» lleva a su chat y notas. Agregar otra: /perfil/nuevo.\n"
+        "- Perfil de una mascota (/p/{handle}): fotos (con «Ver todas»), publicaciones y el botón «Más» con "
+        "«Reportar pérdida» y «En memoria». En su propio perfil se cambia la foto o la portada pasando el mouse "
+        "(en el celular, con el botón de cámara) y se encuadra antes de guardar.\n"
+        "- En memoria y Personal (/personal): si una mascota falleció, se marca «En memoria» y su perfil queda solo "
+        "para su familia en «Personal»; se puede deshacer con «Quitar de memoria».\n"
+        "- Mi cuenta (/cuenta): cambiar la contraseña, el apellido con el que se muestran sus mascotas («Familia "
+        "Pérez», o quitarlo), cerrar la sesión en otros equipos y eliminar la cuenta. Si olvidó la contraseña: "
+        "/recuperar. Al registrarse hay que confirmar el correo con el enlace que llega.\n"
+        "- Apariencia: en el menú de la foto de su mascota (arriba a la derecha) se elige Claro, Oscuro (modo "
+        "oscuro) o Auto (como el celular o la computadora). «Salir» está a la derecha de esa foto.\n"
         "- Amigos (/amigos): mascotas y entidades que sigues, y tus seguidores.\n"
         "- Pareja (/pareja): activa la búsqueda de pareja para ver mascotas compatibles (misma especie, sexo "
         "opuesto, mayores de 1 año) y enviar \"Me interesa\".\n"
@@ -402,22 +447,27 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
         "- Calificaciones: las familias califican a los negocios con 1 a 5 estrellas en su perfil "
         "(\"calificacion\" en los resultados). Úsalas para recomendar, sin inventar opiniones.\n"
         "- Mapa (/mapa): veterinarias, tiendas, parques, restaurantes pet friendly, centros de adopción, avisos de "
-        "mascotas perdidas y amigos cerca.\n"
+        "mascotas perdidas y amigos cerca, de todo el Perú (Lima, Arequipa, Trujillo, Cusco, Huancayo, Piura y más). "
+        "Los negocios con perfil en Pawibook se resaltan; los demás son locales de OpenStreetMap. «Mi ubicación» "
+        "centra el mapa donde estás.\n"
         "- Restaurantes pet friendly (/pet-friendly): restaurantes y cafés que aceptan mascotas, con filtros por "
-        "distrito y por lo que ofrecen (terraza, plato de agua, menú para mascotas, perros grandes...).\n"
+        "distrito y por lo que ofrecen (terraza, plato de agua, menú para mascotas, perros grandes...). Algunos "
+        "salen de medios y guías públicas, con su fuente: conviene confirmar con el local antes de ir.\n"
         "- Perdidos y encontrados (/perdidos): avisos de mascotas perdidas y encontradas; se pueden compartir "
         "sin tener cuenta. Al publicar uno, Pawibook avisa a los vecinos y sugiere posibles coincidencias.\n"
         "- Trivia (/trivia): juegos de preguntas sobre perros, gatos, conejos, cuyes, hámsters, aves, peces y "
         "tortugas (o de todo un poco), 5 por ronda, con un dato de cuidado en cada respuesta. El resultado se "
         "puede compartir en el inicio.\n"
         "- Pawibook Negocios ([/ir/business](/ir/business)): portal aparte para veterinarias, tiendas, refugios, "
-        "restaurantes y demás negocios, con la misma cuenta. Ahí se crea el perfil del negocio, se publica como el "
-        "negocio, se arma el catálogo de productos y servicios, los refugios publican sus mascotas en adopción y "
-        "responden solicitudes, se ven estadísticas y se gestionan los anuncios, que por ahora son gratis para "
-        "todos los negocios (promociones, productos, eventos, adopciones y campañas) y pasan por revisión antes "
-        "de publicarse. Pawibook todavía no cobra nada.\n"
-        "- Mis perfiles (/mis-perfiles): una cuenta puede tener varias mascotas; los negocios se manejan en "
-        "Pawibook Negocios.\n\n"
+        "restaurantes, emprendimientos y demás negocios, con la misma cuenta. No hace falta RUC ni empresa para "
+        "registrarse; el RUC solo sirve para el sello ✓ de verificado, que es opcional (lo revisa el equipo en la "
+        "SUNAT). Ahí se crea el perfil del negocio, se publica y se suben historias como el negocio, se arma el "
+        "catálogo de productos y servicios, se activan las citas en línea (Citas: días, turnos de mañana y tarde, "
+        "duración, servicios; se confirman desde su agenda por horas), se responden las calificaciones, los "
+        "refugios publican sus mascotas en adopción y responden solicitudes, se ven estadísticas y se gestionan "
+        "los anuncios, que por ahora son gratis para todos los negocios (promociones, productos, eventos, "
+        "adopciones y campañas) y pasan por revisión antes de publicarse. Pawibook todavía no cobra nada.\n"
+        "- Privacidad (/privacidad): qué datos se guardan, con quién se comparten y cómo eliminarlos.\n\n"
         f"Hoy es {DIAS[hoy.weekday()]} {hoy.isoformat()} ({hoy.day} de {MESES[hoy.month - 1]}).\n\n"
         f"--- DATOS DEL USUARIO ---\n{_contexto_usuario(usuario_id, perfil_activo_id)}"
     )
