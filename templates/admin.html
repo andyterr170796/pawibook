@@ -45,6 +45,27 @@
   </div>
 </section>
 
+{% if repetidos %}
+<section class="card card-pad mb" id="repetidos">
+  <div class="card-titulo"><h2>Perfiles repetidos <span class="tenue">({{ repetidos|length }})</span></h2></div>
+  <p class="tenue">Misma cuenta, mismo tipo y mismo nombre: casi siempre un doble toque en «Crear perfil» (ya no puede pasar). Se pueden borrar los que no tienen publicaciones ni seguidores.</p>
+  {% for grupo in repetidos %}
+  <div class="repetidos-grupo">
+    {% for x in grupo %}
+    <div class="fila-entre envolver repetido-fila">
+      <a class="fila" style="gap:10px;text-decoration:none" href="/p/{{ x.pf.handle }}">{{ avatar(x.pf, 36) }}<span><b>{{ x.pf.nombre }}</b> <span class="tenue">@{{ x.pf.handle }} · {{ x.pf.creado.strftime('%d/%m/%Y %H:%M:%S') if x.pf.creado else '' }}</span><br><small class="tenue">{{ x.publicaciones }} publicaciones · {{ x.seguidores }} seguidores · cuenta #{{ x.pf.usuario_id }}</small></span></a>
+      {% if x.vacio %}
+      <form method="post" action="/admin/perfil/{{ x.pf.id }}/repetido/eliminar" data-confirmar="¿Borrar este perfil repetido de {{ x.pf.nombre }}?">
+        <button class="btn btn-peligro btn-chico" type="submit">{{ icono('basura', 16) }} Borrar este</button>
+      </form>
+      {% else %}<span class="chip chip-gris">Tiene contenido: se queda</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 <section class="card card-pad mb" id="entidades">
   <div class="card-titulo"><h3>{{ icono('escudo', 18) }} Entidades y verificación</h3>{% if verificaciones %}<span class="estado estado-pendiente">{{ verificaciones }} por revisar</span>{% endif %}</div>
   <p class="tenue verif-guia">La verificación es con RUC. Pega el RUC en la <a href="{{ consulta_ruc }}" target="_blank" rel="noopener noreferrer">Consulta RUC de la SUNAT</a> y revisa que esté <b>ACTIVO</b> y <b>HABIDO</b>, y que la razón social, el nombre comercial o la dirección coincidan con el perfil. Si dudas, llama al teléfono del local. El ✓ no cambia permisos: da confianza y prioridad en búsquedas.</p>

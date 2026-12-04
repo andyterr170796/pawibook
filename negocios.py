@@ -220,8 +220,16 @@ async def crear_negocio(request: Request):
     pf = Perfil(usuario_id=u.id, tipo="entidad")
     error = await m.aplicar_formulario_perfil(db, pf, form, nuevo=True)
     if error:
+        db.rollback()
         return _formulario(request, db, u, negocio_activo(request, u), m.datos_desde_form(form, "entidad"), True, error)
+    repetido = m.apartar_envio(db, u, form)
+    if repetido is not None:  # doble toque: no se crea otro negocio
+        borrar_archivo(pf.foto)
+        borrar_archivo(pf.portada)
+        return ir(request, "/")
     db.add(pf)
+    db.flush()
+    m.marcar_envio(db, form, rn(request, "/"))
     db.commit()
     request.session["negocio_id"] = pf.id
     m.flash(request, f"¡{pf.nombre} ya está en Pawibook! Completa tu perfil para que las familias te encuentren.")
@@ -330,7 +338,12 @@ def publicaciones(request: Request):
 async def publicar(request: Request):
     db = m.obtener_db(request)
     u, n = requiere_negocio(request, db)
-    error = await m.crear_publicacion(db, n, await request.form())
+    form = await request.form()
+    if m.apartar_envio(db, u, form) is not None:  # la misma publicación otra vez
+        return ir(request, "/publicaciones")
+    error = await m.crear_publicacion(db, n, form)
+    if error:
+        db.rollback()
     m.flash(request, error or f"Publicado como {n.nombre}. Tus seguidores lo verán en su inicio.",
             "error" if error else "ok")
     return ir(request, "/publicaciones")

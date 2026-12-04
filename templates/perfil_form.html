@@ -21,6 +21,7 @@
 {% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
 
 <form class="card" method="post" enctype="multipart/form-data" action="{{ accion }}">
+  {{ clave_envio() }}
   <input type="hidden" name="tipo" value="{{ datos.tipo }}">
 
   <section class="seccion-form">

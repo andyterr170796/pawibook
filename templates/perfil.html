@@ -197,6 +197,7 @@
 
     {% if es_mio and perfil and perfil.id == pf.id %}
     <form class="card compositor" method="post" action="/publicar" enctype="multipart/form-data">
+  {{ clave_envio() }}
       <div class="fila" style="align-items:flex-start;gap:12px">
         {{ avatar(pf, 44) }}
         <div style="flex:1;min-width:0">

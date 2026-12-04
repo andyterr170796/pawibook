@@ -221,7 +221,12 @@ async def pedir(request: Request, handle: str):
     datos = {k: (form.get(k) or "").strip() for k in ("servicio", "motivo", "turno", "mascota", "telefono", "mensaje")}
 
     def error(texto, codigo=400):
+        db.rollback()  # libera la clave del formulario: corregido, se puede volver a enviar
         return pagina_pedir(request, db, u, negocio, agenda, texto, datos, codigo)
+
+    repetido = m.apartar_envio(db, u, form)
+    if repetido is not None:  # el mismo pedido otra vez (doble toque): no se pide otra cita
+        return RedirectResponse(repetido, 303)
 
     servicio = datos["servicio"] if datos["servicio"] in servicios else ""
     if not servicios:
@@ -253,6 +258,7 @@ async def pedir(request: Request, handle: str):
              mensaje=datos["mensaje"][:600], estado="pendiente")
     db.add(c)
     db.flush()
+    m.marcar_envio(db, form, f"/citas#cita-{c.id}")
     quien = f"{u.nombre}" + (f" ({mascota.nombre})" if mascota else "")
     m.notificar(db, negocio.id, "cita", f"📅 {quien} pidió una cita: {resumen_cita(c)}. Confírmala en tu panel.",
                 f"{PREFIJO}/citas?dia={dia.isoformat()}#cita-{c.id}", clave=f"cita:{c.id}")

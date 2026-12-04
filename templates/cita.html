@@ -34,6 +34,7 @@
 </div>
 {% else %}
 <form class="card form-cita" method="post" action="/p/{{ negocio.handle }}/cita">
+  {{ clave_envio() }}
   <section class="seccion-form">
     <h2>1. ¿Qué necesitas?</h2>
     {% if servicios %}

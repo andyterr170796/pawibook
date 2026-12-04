@@ -7,6 +7,7 @@ Ejecutar:  python main.py            (local: http://localhost:8001 y http://busi
            python main.py --ngrok    (además publica un enlace https con ngrok)
 """
 import hashlib
+import math
 import mimetypes
 import os
 import random
@@ -27,7 +28,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from jinja2 import pass_context
+from markupsafe import Markup
 from sqlalchemy import func, text
+from sqlalchemy.dialects import postgresql as dialecto_pg, sqlite as dialecto_sqlite
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 from starlette.middleware.sessions import SessionMiddleware
@@ -44,9 +47,9 @@ import seguridad
 import social
 import trivia
 from models import (
-    Anuncio, Comentario, CuentaSocial, Evento, Historia, InteresPareja, Lugar, MascotaAdopcion, MeGusta,
+    Anuncio, Comentario, CuentaSocial, EnvioFormulario, Evento, Historia, InteresPareja, Lugar, MascotaAdopcion, MeGusta,
     MeGustaComentario, Notificacion, Perfil, Producto, Publicacion, ReportePerdido, SessionLocal, Seguimiento,
-    SolicitudAdopcion, TokenRecuperacion, Usuario, VistaHistoria,
+    SolicitudAdopcion, TokenRecuperacion, Usuario, VistaHistoria, VistaPublicacion, engine,
 )
 from seed import DEMO_EMAIL
 from utilidades import (
@@ -104,6 +107,8 @@ templates.env.globals.update(
     fecha_corta=fecha_corta, MESES=MESES, meses_texto=meses_texto, precio_texto=precio_texto,
     trivia_temas=trivia.TEMAS, correo_pawibook=correos.CORREO_PAWIBOOK,
 )
+# definida más abajo; las plantillas la llaman al renderizar
+templates.env.globals["clave_envio"] = lambda: clave_envio()
 templates.env.filters.update(hace=hace, enlazar=enlazar_texto, fecha_corta=fecha_corta, fecha_larga=fecha_larga)
 
 
@@ -347,6 +352,38 @@ def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx)
     return templates.TemplateResponse(request, plantilla, datos)
 
 
+# ------------------------------------------------------------ idempotencia de los formularios que crean algo
+def clave_envio() -> Markup:
+    """Campo oculto con una clave nueva de un solo uso: va dentro de cada formulario que crea algo."""
+    return Markup(f'<input type="hidden" name="clave_envio" value="{secrets.token_urlsafe(18)}">')
+
+
+def apartar_envio(db: Session, u: Usuario, form) -> Optional[str]:
+    """None = es la primera vez: la clave queda apartada en esta transacción (se confirma con lo que se crea; si hay
+    un error, db.rollback() la libera). Texto = ese formulario ya se procesó: a dónde volver, sin crear nada.
+    Sin clave (formularios viejos en caché) no hay control."""
+    clave = (form.get("clave_envio") or "").strip()[:40]
+    if not clave:
+        return None
+    db.add(EnvioFormulario(clave=clave, usuario_id=u.id))
+    try:
+        db.flush()  # con otra petición igual en curso, la base espera a que termine y luego rechaza la clave
+    except IntegrityError:
+        db.rollback()
+        previo = db.query(EnvioFormulario).filter(EnvioFormulario.clave == clave).first()
+        seguridad.registrar("formulario_repetido", usuario=u.id)
+        return (previo.destino if previo and previo.usuario_id == u.id and previo.destino else None) or "/"
+    return None
+
+
+def marcar_envio(db: Session, form, destino: str):
+    """Guarda a dónde llevó el formulario (antes del commit), para mandar ahí a un envío repetido."""
+    clave = (form.get("clave_envio") or "").strip()[:40]
+    if clave:
+        db.query(EnvioFormulario).filter(EnvioFormulario.clave == clave).update(
+            {"destino": destino[:300]}, synchronize_session=False)
+
+
 def notificar(db: Session, perfil_id: int, tipo: str, texto: str, enlace: str = None,
               actor_id: int = None, clave: str = None):
     if actor_id and actor_id == perfil_id:
@@ -504,8 +541,77 @@ def ids_oficiales(db: Session) -> set:
 
 # =================================================================== acceso
 
+POR_PAGINA_INICIO = 20
+CANDIDATOS_INICIO = 400  # las publicaciones más recientes que se ordenan en cada carga
+
+
+def ordenar_inicio(db: Session, u: Usuario, p: Perfil, seguidos: set, desde: datetime) -> list:
+    """El inicio, como en Facebook: [(id, sugerida)] de la publicación más interesante a la menos.
+
+    Entran todas las publicaciones recientes (no solo las de quienes sigue la cuenta, para que el inicio no se vea
+    vacío): primero pesan las de perfiles seguidos, las propias recién publicadas y la cuenta oficial; las de otros
+    («Sugerido para ti») suman si son del mismo distrito o de la misma especie que la mascota activa. Todas pierden
+    peso con las horas y ganan con me gusta y comentarios. Las que la cuenta ya vio en su inicio antes de `desde`
+    (o a las que ya les dio me gusta) bajan mucho: así primero salen las nuevas. `desde` es la hora de la primera
+    página: las siguientes páginas usan el mismo orden y no repiten."""
+    memoria = ids_en_memoria(db)
+    mios = {x.id for x in u.perfiles}
+    oficiales = ids_oficiales(db)
+    q = (db.query(Publicacion.id, Publicacion.perfil_id, Publicacion.creado, Perfil.tipo, Perfil.distrito,
+                  Perfil.especie)
+         .join(Perfil, Perfil.id == Publicacion.perfil_id))
+    if memoria:
+        q = q.filter(~Publicacion.perfil_id.in_(memoria))
+    filas = q.order_by(Publicacion.id.desc()).limit(CANDIDATOS_INICIO).all()
+    ids = [f.id for f in filas]
+    if not ids:
+        return []
+    likes = dict(db.query(MeGusta.publicacion_id, func.count(MeGusta.id))
+                 .filter(MeGusta.publicacion_id.in_(ids)).group_by(MeGusta.publicacion_id).all())
+    comentarios = dict(db.query(Comentario.publicacion_id, func.count(Comentario.id))
+                       .filter(Comentario.publicacion_id.in_(ids)).group_by(Comentario.publicacion_id).all())
+    vistas = {i for (i,) in db.query(VistaPublicacion.publicacion_id).filter(
+        VistaPublicacion.usuario_id == u.id, VistaPublicacion.publicacion_id.in_(ids),
+        VistaPublicacion.primera_vez < desde)}
+    if mios:
+        vistas |= {i for (i,) in db.query(MeGusta.publicacion_id).filter(
+            MeGusta.perfil_id.in_(mios), MeGusta.publicacion_id.in_(ids))}
+    ahora, distrito = datetime.now(), normalizar(p.distrito or "")
+    puntajes = []
+    for f in filas:
+        horas = max(0.0, (ahora - f.creado).total_seconds() / 3600) if f.creado else 999
+        frescura = 1 / (1 + horas / 18) ** 1.3
+        sugerida = False
+        if f.perfil_id in mios:
+            afinidad = 4.0 if horas < 2 else 1.3  # lo que acabas de publicar sale arriba
+        elif f.perfil_id in seguidos:
+            afinidad = 2.2
+        elif f.perfil_id in oficiales:
+            afinidad = 1.6
+        else:
+            sugerida = True
+            afinidad = 1.0 + (0.4 if distrito and normalizar(f.distrito or "") == distrito else 0) \
+                + (0.2 if f.tipo == "mascota" and f.especie == p.especie else 0)
+        interaccion = 1 + 0.12 * math.log1p(likes.get(f.id, 0) + 2 * comentarios.get(f.id, 0))
+        puntaje = afinidad * frescura * interaccion * (0.3 if f.id in vistas else 1.0)
+        puntajes.append((puntaje, f.id, sugerida))
+    puntajes.sort(key=lambda x: (-x[0], -x[1]))
+    return [(i, s) for _, i, s in puntajes]
+
+
+def marcar_vistas(db: Session, u: Usuario, ids: list):
+    """Las publicaciones que acaban de salir en el inicio quedan como vistas (la primera vez cuenta)."""
+    if not ids:
+        return
+    insertar = dialecto_pg.insert if engine.dialect.name == "postgresql" else dialecto_sqlite.insert
+    ahora = datetime.now()
+    db.execute(insertar(VistaPublicacion.__table__).values(
+        [{"usuario_id": u.id, "publicacion_id": i, "primera_vez": ahora} for i in ids]).on_conflict_do_nothing())
+    db.commit()
+
+
 @app.get("/", response_class=HTMLResponse)
-def inicio(request: Request, antes: Optional[int] = None):
+def inicio(request: Request, pagina: int = 1, t: Optional[int] = None):
     db = obtener_db(request)
     u = usuario_sesion(request, db)
     if not u:
@@ -518,17 +624,23 @@ def inicio(request: Request, antes: Optional[int] = None):
 
     seguidos = ids_seguidos(db, u.id)  # el inicio es de la cuenta: no cambia al cambiar de mascota
     memoria = ids_en_memoria(db)
-    autores = (seguidos | {x.id for x in u.perfiles} | ids_oficiales(db)) - memoria
-    q = consulta_publicaciones(db).filter(Publicacion.perfil_id.in_(autores))
-    if antes:
-        q = q.filter(Publicacion.id < antes)
-    posts = q.order_by(Publicacion.id.desc()).limit(20).all()
-    descubre = []
-    if not antes and len(posts) < 8:
-        descubre = (consulta_publicaciones(db).filter(~Publicacion.perfil_id.in_(autores | memoria))
-                    .order_by(Publicacion.id.desc()).limit(12).all())
-    preparar_publicaciones(db, posts + descubre, p)
+    autores = (seguidos | {x.id for x in u.perfiles} | ids_oficiales(db)) - memoria  # historias
+    # Las páginas siguientes usan la hora de la primera (t) para no repetir ni saltarse publicaciones
+    pagina = max(1, min(pagina or 1, CANDIDATOS_INICIO // POR_PAGINA_INICIO))
+    ahora = datetime.now()
+    desde = datetime.fromtimestamp(t) if t and pagina > 1 and 0 <= ahora.timestamp() - t < 6 * 3600 else ahora
+    orden = ordenar_inicio(db, u, p, seguidos, desde)
+    tramo = orden[(pagina - 1) * POR_PAGINA_INICIO:pagina * POR_PAGINA_INICIO]
+    por_id = {x.id: x for x in consulta_publicaciones(db).filter(Publicacion.id.in_([i for i, _ in tramo])).all()}
+    posts = []
+    for i, sugerida in tramo:
+        if i in por_id:
+            por_id[i].sugerida = sugerida  # «Sugerido para ti» con botón de seguir
+            posts.append(por_id[i])
+    preparar_publicaciones(db, posts, p)
+    marcar_vistas(db, u, [x.id for x in posts])
     limpiar_historias(db)
+    antes = pagina > 1
     historias = [] if antes else historias_para(db, u, p, autores)
 
     hoy = date.today()
@@ -536,13 +648,14 @@ def inicio(request: Request, antes: Optional[int] = None):
     destacados = anuncios_activos(db, "comercial", 2)
     campanas = anuncios_activos(db, "solidario", 3)
     sugerencias = sugerir_perfiles(db, u, p, seguidos, 5)
-    return render(request, db, "feed.html", u, p, posts=posts, descubre=descubre, proximos=proximos,
+    return render(request, db, "feed.html", u, p, posts=posts, ids_sigo=seguidos, proximos=proximos,
                   historias=historias, datos_historias=datos_historias(historias), mostrar_historias=not antes,
                   avisos_cerca=avisos_cercanos(db, p, 3),
                   destacado_lateral=destacados[0] if destacados else None,
                   destacado_feed=destacados[1] if len(destacados) > 1 else None,
                   campanas=campanas, sugerencias=sugerencias, trivia_dia=trivia.pregunta_del_dia(p.especie),
-                  mas_antiguo=posts[-1].id if len(posts) == 20 else None)
+                  siguiente=(f"/?pagina={pagina + 1}&t={int(desde.timestamp())}"
+                             if len(orden) > pagina * POR_PAGINA_INICIO else None))
 
 
 def proximos_eventos(db: Session, u: Usuario, hoy: date, dias: int = 30, limite: int = 6):
@@ -1221,7 +1334,12 @@ async def crear_publicacion(db: Session, autor: Perfil, form) -> Optional[str]:
 async def publicar(request: Request):
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
-    error = await crear_publicacion(db, p, await request.form())
+    form = await request.form()
+    if apartar_envio(db, u, form) is not None:  # la misma publicación otra vez
+        return RedirectResponse(volver(request), 303)
+    error = await crear_publicacion(db, p, form)
+    if error:
+        db.rollback()
     flash(request, error or "¡Publicado!", "error" if error else "ok")
     return RedirectResponse(volver(request), 303)
 
@@ -1684,11 +1802,18 @@ async def crear_perfil(request: Request):
     pf = Perfil(usuario_id=u.id, tipo=tipo)
     error = await aplicar_formulario_perfil(db, pf, form, nuevo=True)
     if error:
+        db.rollback()
         datos = datos_desde_form(form, tipo)
         return render(request, db, "perfil_form.html", u, perfil_activo(u, db), datos=datos, nuevo=True, error=error)
+    repetido = apartar_envio(db, u, form)
+    if repetido is not None:  # doble toque en «Crear perfil»: no se crea otro
+        borrar_archivo(pf.foto)
+        borrar_archivo(pf.portada)
+        return RedirectResponse(repetido, 303)
     db.add(pf)
     db.flush()
     u.perfil_activo_id = pf.id
+    marcar_envio(db, form, f"/p/{pf.handle}")
     db.commit()
     if pf.es_mascota and pf.busca_pareja:
         avisar_compatibles(db, pf)
@@ -2889,14 +3014,20 @@ async def crear_aviso(request: Request):
     u = requiere_usuario(request, db)
     p = perfil_activo(u, db)
     form = await request.form()
+    repetido = apartar_envio(db, u, form)
+    if repetido is not None:
+        return RedirectResponse(repetido, 303)
     r = ReportePerdido(usuario_id=u.id, autor_id=p.id if p else None)
     error = await aplicar_formulario_aviso(db, r, form, u)
     if error:
+        db.rollback()
         datos = dict(form)
         datos.pop("foto", None)
         return render(request, db, "perdido_form.html", u, p, datos=datos, nuevo=True, mascotas=mis_mascotas(u),
                       error=error)
     db.add(r)
+    db.flush()
+    marcar_envio(db, form, f"/perdidos/{r.id}")
     db.commit()
     avisar_reporte(db, r)
     n = len(coincidencias(db, r))
@@ -3028,7 +3159,45 @@ def admin(request: Request):
     return render(request, db, "admin.html", u, p, anuncios=anuncios, stats=stats, entidades=entidades, lugares=lugares,
                   lugares_osm=lugares_osm, por_ruc=por_ruc, consulta_ruc=CONSULTA_RUC_SUNAT,
                   verificaciones=sum(1 for e in entidades if e.verificacion == "pendiente"),
+                  repetidos=perfiles_repetidos(db),
                   anuncios_pendientes=sum(1 for a in anuncios if a.estado == "pendiente"))
+
+
+def perfiles_repetidos(db: Session) -> list:
+    """Perfiles de una misma cuenta con el mismo tipo y nombre (los dobles toques de antes de la idempotencia):
+    [[{pf, publicaciones, seguidores, vacio}]]. «vacio» = sin publicaciones ni seguidores: se puede borrar."""
+    grupos = {}
+    for pf in (db.query(Perfil).options(selectinload(Perfil.usuario)).filter(Perfil.oficial.is_(False))
+               .order_by(Perfil.id)):
+        grupos.setdefault((pf.usuario_id, pf.tipo, normalizar(pf.nombre)), []).append(pf)
+    repetidos = [g for g in grupos.values() if len(g) > 1]
+    ids = [pf.id for g in repetidos for pf in g]
+    if not ids:
+        return []
+    posts = dict(db.query(Publicacion.perfil_id, func.count(Publicacion.id)).filter(Publicacion.perfil_id.in_(ids))
+                 .group_by(Publicacion.perfil_id).all())
+    seguidores = dict(db.query(Seguimiento.perfil_id, func.count(Seguimiento.id))
+                      .filter(Seguimiento.perfil_id.in_(ids)).group_by(Seguimiento.perfil_id).all())
+    return [[{"pf": pf, "publicaciones": posts.get(pf.id, 0), "seguidores": seguidores.get(pf.id, 0),
+              "vacio": not posts.get(pf.id) and not seguidores.get(pf.id)} for pf in g] for g in repetidos]
+
+
+@app.post("/admin/perfil/{pid}/repetido/eliminar")
+def admin_eliminar_repetido(request: Request, pid: int):
+    """El admin borra un perfil repetido y vacío (queda el otro). Los que tienen publicaciones o seguidores no."""
+    db = obtener_db(request)
+    u = requiere_admin(request, db)
+    grupo = next((g for g in perfiles_repetidos(db) if any(x["pf"].id == pid for x in g)), None)
+    fila = next((x for x in grupo or [] if x["pf"].id == pid), None)
+    if not fila or not fila["vacio"]:
+        flash(request, "Ese perfil ya no está repetido o tiene publicaciones o seguidores: no se borra.", "error")
+        return RedirectResponse("/admin#repetidos", 303)
+    pf = fila["pf"]
+    nombre, duenio = pf.nombre, pf.usuario
+    borrar_perfil(db, duenio, pf)
+    seguridad.registrar("admin_perfil_repetido_eliminado", request, usuario=u.id, perfil=pid)
+    flash(request, f"Se borró el perfil repetido de {nombre}.")
+    return RedirectResponse("/admin#repetidos", 303)
 
 
 @app.post("/admin/anuncio/{aid}/{accion}")
@@ -3181,6 +3350,10 @@ def inicializar():
         seed.complementar_demo()
     if seed.asegurar_cuenta_oficial(url_publica()):
         print("  Cuenta oficial «Pawibook» creada con sus primeros consejos (la maneja el admin en Negocios).")
+    with SessionLocal() as db:  # las claves de los formularios solo sirven unos minutos: se guardan 7 días
+        db.query(EnvioFormulario).filter(EnvioFormulario.creado < datetime.now() - timedelta(days=7)).delete()
+        db.query(VistaPublicacion).filter(VistaPublicacion.primera_vez < datetime.now() - timedelta(days=90)).delete()
+        db.commit()
     import lugares_osm
     with SessionLocal() as db:
         cuenta = lugares_osm.cargar(db)  # locales reales de Lima (OpenStreetMap) para el mapa

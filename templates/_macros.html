@@ -153,6 +153,7 @@ Cuenta oficial
 
 {% macro publicacion(post, descubre=False, ids_sigo=None) -%}
 <article class="card publicacion" id="post-{{ post.id }}">
+  {% if descubre %}<div class="pub-sugerida">✨ Sugerido para ti{% if perfil and perfil.distrito and post.autor.distrito and post.autor.distrito|lower == perfil.distrito|lower %} · cerca de ti, en {{ post.autor.distrito }}{% endif %}</div>{% endif %}
   <header class="pub-cabecera">
     <a href="/p/{{ post.autor.handle }}" aria-label="Perfil de {{ post.autor.nombre }}">{{ avatar(post.autor, 44) }}</a>
     <div style="flex:1;min-width:0">

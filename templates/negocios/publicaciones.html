@@ -6,6 +6,7 @@
 </div>
 
 <form class="card compositor" method="post" action="{{ rp('/publicar') }}" enctype="multipart/form-data">
+  {{ clave_envio() }}
   <div class="fila" style="align-items:flex-start">
     {{ avatar(negocio, 44) }}
     <textarea name="texto" rows="3" maxlength="3000" placeholder="Promociones, campañas, horarios especiales, consejos… ¿Qué quieres contarle a las familias?" aria-label="Texto de la publicación"></textarea>

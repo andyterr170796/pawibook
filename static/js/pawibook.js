@@ -122,6 +122,27 @@
     if (f.matches("form[data-confirmar]") && !confirm(f.dataset.confirmar)) e.preventDefault();
   });
 
+  // ------------------------------------------------------------ un solo envío por formulario
+  // Un doble toque (o tocar otra vez mientras sube una foto) no envía dos veces. Va en window para correr después
+  // de los demás (confirmaciones y formularios que se envían con fetch, que cancelan el envío normal). Los botones
+  // se desactivan un instante después, para que su name/value sí viaje con el formulario.
+  window.addEventListener("submit", (e) => {
+    const f = e.target;
+    if (e.defaultPrevented || !(f instanceof HTMLFormElement) || (f.getAttribute("method") || "").toLowerCase() !== "post") return;
+    if (f.dataset.enviando === "1") { e.preventDefault(); return; }
+    f.dataset.enviando = "1";
+    setTimeout(() => $$("button[type=submit], button:not([type]), input[type=submit]", f).forEach((b) => {
+      b.disabled = true; b.classList.add("enviando");
+    }), 0);
+  });
+  // Al volver con «Atrás» la página puede venir de la caché: se reactivan los botones
+  window.addEventListener("pageshow", () => {
+    $$("form[data-enviando]").forEach((f) => {
+      delete f.dataset.enviando;
+      $$(".enviando", f).forEach((b) => { b.disabled = false; b.classList.remove("enviando"); });
+    });
+  });
+
   // ------------------------------------------------------------ me gusta
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-like]");

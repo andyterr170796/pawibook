@@ -314,6 +314,10 @@ p { margin: 0 0 .8em; }
 .rejilla-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 16px; }
 @media (max-width: 640px) { .rejilla-2, .rejilla-3 { grid-template-columns: 1fr; } }
 .check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-weight: 600; }
+.enviando { cursor: progress !important; opacity: .7; }
+.repetidos-grupo { border: 1px solid var(--borde); border-radius: 12px; padding: 4px 12px; margin-top: 10px; }
+.repetido-fila { padding: 8px 0; gap: 10px; }
+.repetido-fila + .repetido-fila { border-top: 1px dashed var(--borde); }
 /* Ojo para ver la contraseña (pawibook.js lo agrega a cada input[type=password]) */
 .campo-clave { position: relative; display: block; }
 .campo-clave input { padding-right: 48px !important; }
@@ -399,6 +403,7 @@ input::-ms-reveal, input::-ms-clear { display: none; }  /* Edge trae su propio o
 .form-comentario input { flex: 1; height: 38px; border-radius: 999px; border: 1px solid var(--borde-fuerte); padding: 0 14px; font: inherit; }
 .form-comentario input:focus { outline: none; border-color: var(--azul); }
 .ver-mas-coment { background: none; border: 0; color: var(--texto-2); font-weight: 700; cursor: pointer; padding: 0 0 8px; font: inherit; font-size: .88rem; }
+.pub-sugerida { font-size: .78rem; font-weight: 800; color: var(--texto-3); padding: 12px 18px 0; }
 .separador-feed { display: flex; align-items: center; gap: 12px; margin: 26px 0 16px; color: var(--texto-3); font-weight: 800; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
 .separador-feed::before, .separador-feed::after { content: ""; flex: 1; height: 1px; background: var(--borde-fuerte); }
 .hashtag { font-weight: 700; }

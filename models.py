@@ -547,6 +547,30 @@ class Cita(Base):
         return datetime(self.fecha.year, self.fecha.month, self.fecha.day, h, m)
 
 
+class VistaPublicacion(Base):
+    """Qué publicaciones ya le salieron a una cuenta en su inicio: las ya vistas bajan para que primen las nuevas
+    (main.ordenar_inicio). Se borran a los 90 días."""
+    __tablename__ = "vistas_publicaciones"
+    __table_args__ = (UniqueConstraint("usuario_id", "publicacion_id"),)
+    id = Column(Integer, primary_key=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    publicacion_id = Column(Integer, ForeignKey("publicaciones.id", ondelete="CASCADE"), nullable=False)
+    primera_vez = Column(DateTime, nullable=False, default=datetime.now, index=True)
+
+
+class EnvioFormulario(Base):
+    """Idempotencia: cada formulario que crea algo (perfil, negocio, publicación, aviso, cita) lleva una clave de un
+    solo uso (main.clave_envio). La primera vez se guarda aquí junto con lo creado, en la misma transacción; si el
+    mismo formulario llega otra vez (doble toque, conexión lenta), la clave ya existe (restricción única, también
+    entre peticiones simultáneas) y se vuelve a `destino` sin crear nada. Se borran a los 7 días."""
+    __tablename__ = "envios_formulario"
+    id = Column(Integer, primary_key=True)
+    clave = Column(String(40), unique=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    destino = Column(String(300))
+    creado = Column(DateTime, default=datetime.now, index=True)
+
+
 class VisitaDiaria(Base):
     """Páginas vistas por día, ruta («/p/{handle}», no cada perfil), tipo de dispositivo y si había sesión
     (metricas.py). Sin cookies ni datos de la persona: solo contadores."""

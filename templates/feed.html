@@ -44,6 +44,7 @@
 {% endif %}
 
 <form class="card compositor" method="post" action="/publicar" enctype="multipart/form-data">
+  {{ clave_envio() }}
   <div class="fila" style="align-items:flex-start;gap:12px">
     {{ avatar(perfil, 44) }}
     <div style="flex:1;min-width:0">
@@ -64,30 +65,24 @@
   </div>
 </form>
 
-{% if not posts and not descubre %}
+{% if not posts %}
 <div class="card vacio">
   <div class="emoji">🐾</div>
   <h3>Tu inicio está muy tranquilo</h3>
-  <p>Sigue a otras mascotas y entidades para ver sus publicaciones aquí.</p>
+  <p>Aún no hay publicaciones. Sigue a otras mascotas y negocios, ¡o publica la primera!</p>
   <a class="btn btn-primario" href="/buscar">Buscar amigos</a>
 </div>
 {% endif %}
 
 {% for post in posts %}
-  {{ m.publicacion(post) }}
+  {{ m.publicacion(post, descubre=post.sugerida, ids_sigo=ids_sigo) }}
   {% if loop.index == 2 and trivia_dia %}{{ pregunta_del_dia(trivia_dia, 'trivia-en-feed') }}{% endif %}
   {% if loop.index == 3 and destacado_feed %}{{ m.anuncio_lateral(destacado_feed) }}<div class="mb"></div>{% endif %}
 {% endfor %}
 {% if posts|length < 2 and trivia_dia %}{{ pregunta_del_dia(trivia_dia, 'trivia-en-feed') }}{% endif %}
 
-{% if mas_antiguo %}
-<div class="cargar-mas"><a class="btn btn-secundario" href="/?antes={{ mas_antiguo }}">Ver publicaciones anteriores</a></div>
-{% endif %}
-
-{% if descubre %}
-<div class="separador-feed">Descubre en Pawibook</div>
-{% set sigo = [] %}
-{% for post in descubre %}{{ m.publicacion(post, descubre=True, ids_sigo=sigo) }}{% endfor %}
+{% if siguiente %}
+<div class="cargar-mas"><a class="btn btn-secundario" href="{{ siguiente }}">Ver más publicaciones</a></div>
 {% endif %}
 
 {% if mostrar_historias %}

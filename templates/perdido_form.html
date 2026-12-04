@@ -17,6 +17,7 @@
 {% if error %}<div class="alerta alerta-error" role="alert">{{ icono('cerrar', 18) }} {{ error }}</div>{% endif %}
 
 <form class="card" method="post" enctype="multipart/form-data" action="{% if nuevo %}/perdidos/nuevo{% else %}/perdidos/{{ datos.id }}/editar{% endif %}" id="form-aviso">
+  {{ clave_envio() }}
   <section class="seccion-form">
     <div class="tipo-switch" role="radiogroup" aria-label="Tipo de aviso" style="margin-bottom:0">
       <label><input type="radio" name="tipo" value="perdido" {% if es_perdido %}checked{% endif %}><span>🚨 Perdí a mi mascota</span></label>
