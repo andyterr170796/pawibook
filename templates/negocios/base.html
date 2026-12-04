@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=33">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=34">
   {% block head %}{% endblock %}
 </head>
 <body class="portal-negocios">
@@ -42,6 +42,7 @@
         </button>
         <div class="menu oculto">
           <div class="menu-titulo">Gestionar</div>
+          <div class="menu-lista">
           {% for n in mis_negocios %}
           <form method="post" action="{{ rp('/activar/' ~ n.id) }}">
             <button class="menu-item {% if n.id == negocio.id %}actual{% endif %}">
@@ -51,6 +52,7 @@
             </button>
           </form>
           {% endfor %}
+          </div>
           <a class="menu-item" href="{{ rp('/perfil/nuevo') }}">{{ icono('mas', 18) }} Agregar otro negocio</a>
           <hr>
           <a class="menu-item" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 18) }} Ver perfil público</a>
@@ -62,6 +64,9 @@
           </form>
         </div>
       </div>
+      <form method="post" action="{{ rp('/logout') }}" class="form-en-linea boton-salir" data-confirmar="¿Cerrar sesión en Pawibook Negocios?">
+        <button class="btn btn-chico btn-portal" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">{{ icono('salir', 16) }}<span class="texto-salir">Salir</span></button>
+      </form>
       {% elif usuario %}
       <form method="post" action="{{ rp('/logout') }}" class="form-en-linea">
         <button class="btn btn-chico btn-portal" type="submit">{{ icono('salir', 16) }} Salir</button>
@@ -138,7 +143,7 @@
 
 {% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=14"></script>
+<script src="/static/js/pawibook.js?v=15"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

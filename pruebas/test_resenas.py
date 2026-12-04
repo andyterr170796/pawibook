@@ -176,6 +176,25 @@ class PruebasResenas(unittest.TestCase):
         self.assertEqual(cuerpo["reply_to"], "notificaciones@pawibook.com", "las respuestas llegan al buzón de Pawibook")
         self.assertIn("mailto:notificaciones@pawibook.com", cuerpo["html"], "y sale en el pie del correo")
 
+    def test_salir_a_la_vista_en_los_dos_portales(self):
+        """«Salir» va directo en la barra de arriba (formulario POST con confirmación), además del menú."""
+        familias = self.entrar("carla@gmail.com").get("/buscar").text
+        self.assertIn('<form method="post" action="/logout" class="form-en-linea boton-salir"', familias)
+        self.assertIn('class="menu-lista"', familias, "la lista de mascotas se desliza sola")
+        negocio = self.entrar("ana@gmail.com").get("/business/").text
+        self.assertIn('action="/business/logout" class="form-en-linea boton-salir"', negocio)
+
+    def test_eliminar_cuenta_vacio_y_ojo_en_las_contrasenas(self):
+        cuenta = self.entrar("carla@gmail.com").get("/cuenta").text
+        campo = cuenta[cuenta.index('id="confirmar-eliminar"'):]
+        campo = campo[:campo.index(">")]
+        self.assertIn('value=""', campo)
+        self.assertIn('placeholder="ELIMINAR"', campo)
+        self.assertEqual(cuenta.count('autocomplete="username"'), 2,
+                         "un usuario oculto en cada formulario: el navegador no escribe el correo en «ELIMINAR»")
+        js = (RAIZ / "static" / "js" / "pawibook.js").read_text(encoding="utf-8")
+        self.assertIn('input[type=password]:not([data-sin-ojo])', js, "ojo en todos los campos de contraseña")
+
     def test_emprendimiento_sin_ruc(self):
         carla = self.entrar("carla@gmail.com")
         r = carla.post("/business/perfil/nuevo", data={"nombre": "Collares de Carla", "categoria": "emprendimiento"},

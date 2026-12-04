@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=33">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=34">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -42,7 +42,9 @@
           {{ avatar(perfil, 34) }}<span class="nombre">{{ perfil.nombre }}</span>{{ icono('abajo', 16) }}
         </button>
         <div class="menu oculto">
-          <div class="menu-titulo">Usar Pawibook como</div>
+          <div class="menu-titulo">Usar Pawibook como{% if (mis_perfiles|length + mis_recuerdos|length) > 4 %} · {{ mis_perfiles|length + mis_recuerdos|length }} mascotas{% endif %}</div>
+          {# Solo esta lista se desliza (con barra visible): las opciones de abajo quedan siempre a la vista #}
+          <div class="menu-lista">
           {% for pf in mis_perfiles %}
           <form method="post" action="/perfil/activar/{{ pf.id }}">
             <button class="menu-item {% if pf.id == perfil.id %}actual{% endif %}">
@@ -58,6 +60,7 @@
             <span><b>{{ pf.nombre }}</b><small>🌈 En memoria · ver en Personal</small></span>
           </a>
           {% endfor %}
+          </div>
           <a class="menu-item" href="/perfil/nuevo?tipo=mascota">{{ icono('mas', 18) }} Agregar otra mascota</a>
           <hr>
           <a class="menu-item" href="/p/{{ perfil.handle }}">{{ icono('usuario', 18) }} Ver mi perfil</a>
@@ -80,6 +83,10 @@
           </form>
         </div>
       </div>
+      {# Cerrar sesión a la vista, a la derecha del selector (en el celular, solo el ícono) #}
+      <form method="post" action="/logout" class="form-en-linea boton-salir" data-confirmar="¿Cerrar sesión en Pawibook?">
+        <button class="btn btn-fantasma btn-chico" type="submit" title="Cerrar sesión" aria-label="Cerrar sesión">{{ icono('salir', 18) }}<span class="texto-salir">Salir</span></button>
+      </form>
       {% else %}
       {% if mis_negocios %}<a class="btn btn-verde btn-chico" href="{{ ir('negocios', '/') }}">{{ icono('megafono', 16) }} Mis negocios</a>{% endif %}
       <a class="btn btn-fantasma btn-chico" href="/cuenta">{{ icono('escudo', 16) }} Mi cuenta</a>
@@ -212,7 +219,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
 {% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=14"></script>
+<script src="/static/js/pawibook.js?v=15"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

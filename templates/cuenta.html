@@ -34,6 +34,7 @@
     {% else %}
     {% if error %}<div class="alerta alerta-error" role="alert">{{ error }}</div>{% endif %}
     <form method="post" action="/cuenta/password" style="max-width:520px">
+      <input type="email" name="usuario_actual" autocomplete="username" value="{{ usuario.email }}" readonly hidden tabindex="-1" aria-hidden="true">
       <div class="campo"><label for="actual">Contraseña actual</label><input id="actual" type="password" name="actual" required autocomplete="current-password"></div>
       <div class="rejilla-2">
         <div class="campo"><label for="password">Nueva contraseña</label><input id="password" type="password" name="password" required minlength="8" maxlength="128" autocomplete="new-password"></div>
@@ -63,8 +64,10 @@
     <p class="suave">Se borra para siempre: tu cuenta, tus mascotas{% if mis_negocios %} y negocios{% endif %}, sus fotos, publicaciones, historias, comentarios, avisos de perdidos, solicitudes de adopción y a quién sigues. No se puede deshacer.</p>
     {% if error_eliminar %}<div class="alerta alerta-error" role="alert">{{ error_eliminar }}</div>{% endif %}
     <form method="post" action="/cuenta/eliminar" style="max-width:520px" data-confirmar="¿Eliminar tu cuenta y todos sus datos para siempre?">
+      {# El usuario oculto evita que el navegador escriba el correo en «Escribe ELIMINAR» #}
+      <input type="email" name="usuario_actual" autocomplete="username" value="{{ usuario.email }}" readonly hidden tabindex="-1" aria-hidden="true">
       <div class="rejilla-2">
-        <div class="campo"><label for="confirmar-eliminar">Escribe ELIMINAR</label><input id="confirmar-eliminar" type="text" name="confirmar" required autocomplete="off" data-sin-emojis></div>
+        <div class="campo"><label for="confirmar-eliminar">Escribe ELIMINAR</label><input id="confirmar-eliminar" type="text" name="confirmar" value="" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ELIMINAR" data-sin-emojis></div>
         <div class="campo"><label for="password-eliminar">Tu contraseña</label><input id="password-eliminar" type="password" name="password" required autocomplete="current-password"></div>
       </div>
       <button class="btn btn-peligro" type="submit">{{ icono('basura', 16) }} Eliminar mi cuenta para siempre</button>

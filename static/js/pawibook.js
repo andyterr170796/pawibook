@@ -5,6 +5,38 @@
   const $ = (sel, raiz) => (raiz || document).querySelector(sel);
   const $$ = (sel, raiz) => Array.from((raiz || document).querySelectorAll(sel));
 
+  // ------------------------------------------------------------ ver la contraseña (ojo)
+  // Todo campo de contraseña lleva un ojo para verla mientras se escribe (salvo data-sin-ojo). Al enviar el
+  // formulario vuelve a ocultarse, para que el navegador no la guarde como texto.
+  const SVG_OJO = '<svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  const OJO = SVG_OJO + '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const OJO_TACHADO = SVG_OJO + '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+  $$("input[type=password]:not([data-sin-ojo])").forEach((campo) => {
+    const caja = document.createElement("span");
+    caja.className = "campo-clave";
+    campo.parentNode.insertBefore(caja, campo);
+    caja.appendChild(campo);
+    const boton = document.createElement("button");
+    boton.type = "button";
+    boton.className = "ver-clave";
+    const pintar = (visible) => {
+      boton.innerHTML = visible ? OJO_TACHADO : OJO;
+      const texto = visible ? "Ocultar contraseña" : "Mostrar contraseña";
+      boton.setAttribute("aria-label", texto);
+      boton.title = texto;
+      boton.setAttribute("aria-pressed", visible ? "true" : "false");
+    };
+    pintar(false);
+    boton.addEventListener("click", () => {
+      const ver = campo.type === "password";
+      campo.type = ver ? "text" : "password";
+      pintar(ver);
+      campo.focus({ preventScroll: true });
+    });
+    caja.appendChild(boton);
+    if (campo.form) campo.form.addEventListener("submit", () => { campo.type = "password"; pintar(false); });
+  });
+
   // ------------------------------------------------------------ utilidades
   async function api(url, datos) {
     const opciones = { method: "POST", headers: { "Accept": "application/json" } };
@@ -56,13 +88,18 @@
   // ------------------------------------------------------------ menú de perfil
   const selector = $(".selector");
   if (selector) {
-    const boton = $("button", selector), menu = $(".menu", selector);
+    const boton = $("button", selector), menu = $(".menu", selector), lista = $(".menu-lista", menu);
+    // Sombra abajo de la lista mientras quedan mascotas por ver (avisa que se puede deslizar)
+    const sombra = () => {
+      if (lista) lista.classList.toggle("hay-mas", lista.scrollTop + lista.clientHeight < lista.scrollHeight - 2);
+    };
+    if (lista) lista.addEventListener("scroll", sombra, { passive: true });
     // body.menu-abierto: en el celular la página no se mueve mientras el menú está abierto (pawibook.css)
     const mostrarMenu = (abierto) => {
       menu.classList.toggle("oculto", !abierto);
       boton.setAttribute("aria-expanded", abierto ? "true" : "false");
       document.body.classList.toggle("menu-abierto", abierto);
-      if (abierto) menu.scrollTop = 0;
+      if (abierto) { menu.scrollTop = 0; if (lista) lista.scrollTop = 0; sombra(); }
     };
     boton.addEventListener("click", (e) => {
       e.stopPropagation();
