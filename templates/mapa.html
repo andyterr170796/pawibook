@@ -161,8 +161,11 @@
     const caja = document.getElementById("mapa-texto");
     const resumen = document.getElementById("mapa-resumen");
     const soloPerfil = document.getElementById("solo-perfil");
-    const solo = new URLSearchParams(location.search).get("solo");  // /mapa?solo=petfriendly
-    let capaElegida = solo && datos.capas[solo] ? solo : "";
+    const parametros = new URLSearchParams(location.search);
+    const solo = parametros.get("solo");  // /mapa?solo=petfriendly
+    const negocio = parametros.get("negocio");
+    const destino = negocio && todos.find(({ mk }) => mk.perfil && mk.url === `/p/${negocio}`);
+    let capaElegida = solo && datos.capas[solo] && (!destino || destino.mk.capa === solo) ? solo : "";
 
     function aplicar(acercar) {
       const terminos = normalizar(caja.value).split(/\s+/).filter(Boolean);
@@ -213,6 +216,11 @@
     caja.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(espera); aplicar(true); } });
     soloPerfil.addEventListener("change", () => aplicar(true));
     aplicar(false);
+    if (destino) {
+      mapa.setView(destino.marcador.getLatLng(), 17);
+      destino.marcador.openPopup();
+      mapa.getContainer().scrollIntoView({ block: "start" });
+    }
 
     let yo = null;
     document.getElementById("btn-ubicarme").addEventListener("click", () => {

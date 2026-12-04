@@ -265,7 +265,8 @@ Cuenta oficial
 
 {# Panel de la izquierda del inicio de sesión, registro y recuperación (los dos portales).
    funciones: [(ícono, texto, enlace o None), ...] -> fila de íconos de abajo. #}
-{% macro arte_acceso(titulo, resaltado, lema, funciones, inicio='/', negocios=False) -%}
+{% macro arte_acceso(titulo, resaltado, lema, funciones, inicio='/', negocios=False, foto_aleatoria=False) -%}
+{% set animal = ['gato', 'perro', 'loro', 'huron', 'conejo']|random if foto_aleatoria else 'gato' %}
 <section class="acceso-arte">
   <svg class="arte-ola arte-ola-izq" viewBox="0 0 260 170" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h260c-30 22-62 34-104 40C96 49 52 72 30 118 20 140 10 156 0 170z"/></svg>
   <svg class="arte-ola arte-ola-der" viewBox="0 0 220 150" preserveAspectRatio="none" aria-hidden="true"><path class="borde" d="M60 0c8 34 34 58 76 70 40 12 66 38 84 80V0z"/><path d="M78 0c8 28 30 48 66 58 36 11 60 33 76 66V0z"/></svg>
@@ -278,12 +279,18 @@ Cuenta oficial
     </a>
     <h1>{{ titulo }} <mark>{{ resaltado }}</mark></h1>
     <p class="arte-lema">{{ lema }}</p>
-    <div class="arte-foto">
+    <div class="arte-foto{% if animal != 'gato' %} arte-foto-encuadrada{% endif %}">
       <svg class="arte-huella huella-1" viewBox="0 0 24 24" aria-hidden="true"><use href="#huella-arte"/></svg>
       <svg class="arte-huella huella-2" viewBox="0 0 24 24" aria-hidden="true"><use href="#huella-arte"/></svg>
       <svg class="arte-huella huella-3" viewBox="0 0 24 24" aria-hidden="true"><use href="#huella-arte"/></svg>
       <svg class="arte-corazon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21.2l8.8-8.8a5.5 5.5 0 0 0 0-7.8z"/></svg>
+      {% if animal == 'gato' %}
       <img src="/static/img/acceso-gato.webp" alt="" width="410" height="258">
+      {% else %}
+      <div class="arte-retrato arte-retrato-{{ animal }}">
+        <img src="/static/img/acceso-{{ animal }}.webp" alt="">
+      </div>
+      {% endif %}
     </div>
   </div>
   <ul class="arte-funciones">

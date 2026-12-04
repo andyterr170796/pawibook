@@ -271,7 +271,10 @@ def usuario_sesion(request: Request, db: Session) -> Optional[Usuario]:
 def requiere_usuario(request: Request, db: Session) -> Usuario:
     u = usuario_sesion(request, db)
     if not u:
-        raise RedirigirA(portales.rp(request, "/login") + "?next=" + quote(str(request.url.path)))
+        destino = request.url.path
+        if request.url.query:
+            destino += "?" + request.url.query
+        raise RedirigirA(portales.rp(request, "/login") + "?next=" + quote(destino))
     return u
 
 

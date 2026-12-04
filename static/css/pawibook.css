@@ -496,13 +496,18 @@ input::-ms-reveal, input::-ms-clear { display: none; }  /* Edge trae su propio o
 .dato-lista li { display: flex; gap: 12px; padding: 9px 0; align-items: flex-start; }
 .dato-lista li + li { border-top: 1px solid var(--borde); }
 .dato-lista .ico { color: var(--azul); margin-top: 2px; }
+.dato-lista li > div { min-width: 0; overflow-wrap: anywhere; }
 .dato-lista small { display: block; font-size: .75rem; color: var(--texto-3); font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
 .banner-cumple {
   display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px;
   background: var(--verde-50); border: 1px solid var(--verde-100); font-weight: 700; color: var(--azul-900);
 }
 .banner-cumple .emoji { font-size: 26px; }
-.mapa-mini { height: 180px; border-radius: 12px; overflow: hidden; margin-top: 10px; z-index: 1; }
+.mapa-mini { position: relative; isolation: isolate; height: 180px; border-radius: 12px; overflow: hidden; margin-top: 10px; background: var(--superficie); }
+.mapa-mini #mapa-entidad { height: 100%; }
+.mapa-mini-enlace { position: absolute; inset: 0; z-index: 1000; padding: 10px; }
+.mapa-mini-enlace span { display: inline-block; padding: 4px 8px; border-radius: 6px; background: var(--superficie); color: var(--azul); font-weight: 700; }
+.mapa-mini-enlace:focus-visible { outline: 3px solid var(--azul); outline-offset: -3px; }
 
 /* ------------------------------------------------------------ pestañas */
 .pestanas { display: flex; gap: 6px; border-bottom: 1px solid var(--borde); margin-bottom: 18px; overflow-x: auto; }
@@ -561,7 +566,7 @@ dialog.modal::backdrop { background: rgba(23, 43, 83, .45); backdrop-filter: blu
 .modal-pie { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px; border-top: 1px solid var(--borde); flex-wrap: wrap; }
 
 /* ------------------------------------------------------------ mapa */
-.mapa-pagina { height: calc(100vh - var(--alto-barra) - 150px); min-height: 460px; border-radius: var(--radio); overflow: hidden; z-index: 1; }
+.mapa-pagina { height: calc(100vh - var(--alto-barra) - 150px); min-height: 460px; border-radius: var(--radio); overflow: hidden; z-index: 1; scroll-margin-top: calc(var(--alto-barra) + 12px); }
 .capas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .capa {
   display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--borde-fuerte);
@@ -667,6 +672,13 @@ p.chico { font-size: .8rem; }
 .arte-lema { font-size: 1.12rem; font-weight: 800; color: var(--azul-900); margin: 0; max-width: 36ch; line-height: 1.35; }
 .arte-foto { position: relative; align-self: center; width: min(100%, 380px, 46vh); margin-top: min(22px, 2.4vh); }
 .arte-foto img { display: block; width: 100%; height: auto; }
+.arte-foto-encuadrada { aspect-ratio: 410 / 258; display: grid; place-items: center; }
+.arte-retrato { position: relative; height: 100%; aspect-ratio: var(--retrato-proporcion); overflow: hidden; border-radius: 12px; }
+.arte-retrato img { position: absolute; width: var(--retrato-ancho); max-width: none; left: var(--retrato-izquierda); top: var(--retrato-arriba); }
+.arte-retrato-perro { --retrato-proporcion: 500 / 431; --retrato-ancho: 320%; --retrato-izquierda: -45.6%; --retrato-arriba: -90.3%; }
+.arte-retrato-loro { --retrato-proporcion: 500 / 415; --retrato-ancho: 320%; --retrato-izquierda: -45.6%; --retrato-arriba: -93%; }
+.arte-retrato-huron { --retrato-proporcion: 476 / 431; --retrato-ancho: 336.1%; --retrato-izquierda: -47.9%; --retrato-arriba: -90%; }
+.arte-retrato-conejo { --retrato-proporcion: 475 / 422; --retrato-ancho: 336.8%; --retrato-izquierda: -48%; --retrato-arriba: -90.8%; }
 .arte-huella { position: absolute; width: 46px; height: 46px; fill: var(--celeste); }
 .huella-1 { left: -62px; top: 20%; transform: rotate(-18deg); }
 .huella-2 { right: -54px; top: 38%; transform: rotate(16deg); width: 52px; height: 52px; }

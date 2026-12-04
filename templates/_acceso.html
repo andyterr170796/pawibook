@@ -7,7 +7,8 @@
                    [('usuarios', 'Haz nuevos amigos', None), ('corazon', 'Encuentra pareja', None),
                     ('calendario', 'Participa en actividades', None),
                     ('pin', 'Descubre lugares pet friendly', '/pet-friendly'),
-                    ('huella', 'Reporta mascotas perdidas', '/perdidos')]) }}
+                    ('huella', 'Reporta mascotas perdidas', '/perdidos')],
+                   foto_aleatoria=foto_aleatoria|default(false)) }}
   <section class="acceso-form">
     <div class="acceso-caja">
       {% block formulario %}{% endblock %}

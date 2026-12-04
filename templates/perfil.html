@@ -5,7 +5,7 @@
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block head %}
 {% if es_mio %}{{ m.recorte_css() }}{% endif %}
-{% if pf.es_entidad and pf.lat is not none %}
+{% if pf.es_entidad and pf.lat is not none and pf.lng is not none %}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 {% endif %}
 {% endblock %}
@@ -155,7 +155,14 @@
         {% if pf.email_contacto %}<li>{{ icono('correo', 18) }}<div><small>Correo</small><a href="mailto:{{ pf.email_contacto }}">{{ pf.email_contacto }}</a></div></li>{% endif %}
         {% if pf.web %}<li>{{ icono('web', 18) }}<div><small>Web</small><a href="{{ pf.web }}" target="_blank" rel="noopener nofollow">{{ pf.web|replace('https://', '')|replace('http://', '') }}</a></div></li>{% endif %}
       </ul>
-      {% if pf.lat is not none %}<div id="mapa-entidad" class="mapa-mini" data-lat="{{ pf.lat }}" data-lng="{{ pf.lng }}"></div>{% endif %}
+      {% if pf.lat is not none and pf.lng is not none %}
+      <div class="mapa-mini">
+        <div id="mapa-entidad" aria-hidden="true" data-lat="{{ pf.lat }}" data-lng="{{ pf.lng }}"></div>
+        {% if pf.mostrar_en_mapa %}
+        <a class="mapa-mini-enlace" href="/mapa?negocio={{ pf.handle|urlencode }}" aria-label="Ver {{ pf.nombre }} en el mapa de Pawibook"><span>Ver en el mapa</span></a>
+        {% endif %}
+      </div>
+      {% endif %}
       {% endif %}
     </section>
 
@@ -234,16 +241,17 @@
 {% block scripts_previos %}{% if es_mio %}{{ m.recorte_js() }}{% endif %}{% endblock %}
 
 {% block scripts %}
-{% if pf.es_entidad and pf.lat is not none %}
+{% if pf.es_entidad and pf.lat is not none and pf.lng is not none %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
   (function () {
     const el = document.getElementById("mapa-entidad");
     if (!el || !window.L) return;
     const ll = [parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)];
-    const mapa = L.map(el, { scrollWheelZoom: false, zoomControl: false, attributionControl: true }).setView(ll, 15);
+    const mapa = L.map(el, { dragging: false, touchZoom: false, doubleClickZoom: false,
+      scrollWheelZoom: false, boxZoom: false, keyboard: false, zoomControl: false }).setView(ll, 15);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" }).addTo(mapa);
-    L.marker(ll).addTo(mapa);
+    L.marker(ll, { interactive: false, keyboard: false }).addTo(mapa);
   })();
 </script>
 {% endif %}
