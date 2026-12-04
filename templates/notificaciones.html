@@ -8,7 +8,7 @@
   {% for n in lista %}
   <a class="notif {% if n.id in nuevas %}nueva{% endif %}" href="{{ n.enlace or '#' }}">
     {% if n.actor %}{{ avatar(n.actor, 44) }}
-    {% else %}<span class="icono-tipo">{% if n.tipo == 'recordatorio' %}⏰{% elif n.tipo == 'cumpleanos' %}🎂{% elif n.tipo == 'anuncio' %}📣{% elif n.tipo == 'perdido' %}🚨{% elif n.tipo == 'verificacion' %}🛡️{% else %}🐾{% endif %}</span>{% endif %}
+    {% else %}<span class="icono-tipo">{% if n.tipo == 'recordatorio' %}⏰{% elif n.tipo == 'cumpleanos' %}🎂{% elif n.tipo == 'anuncio' %}📣{% elif n.tipo == 'perdido' %}🚨{% elif n.tipo == 'verificacion' %}🛡️{% elif n.tipo == 'mencion' %}🏷️{% else %}🐾{% endif %}</span>{% endif %}
     <span class="texto">
       <span>{{ n.texto }}</span>
       <span class="tenue" style="display:block">{{ n.creado|hace }}{% if varios %} · para {{ n.perfil.nombre }}{% endif %}</span>

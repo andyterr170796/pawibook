@@ -43,6 +43,7 @@ import familia
 import metricas
 import negocios
 import portales
+import etiquetas
 import push
 import resenas
 import seguridad
@@ -124,6 +125,18 @@ def _rp(ctx, ruta="/"):
 def _ir(ctx, portal, ruta="/"):
     """Enlace al otro portal que conserva la sesión: ir('negocios', '/anuncios'), ir('personas', '/p/rocky')."""
     return portales.enlace_ir(ctx["request"], portal, ruta)
+
+
+@pass_context
+def _enlazar(ctx, texto, menciones=None):
+    """texto|enlazar(post.menciones): URLs, #hashtags y @menciones. En Negocios llevan al portal de las familias."""
+    req = ctx.get("request")
+    if req is not None and portales.en_negocios(req):
+        return enlazar_texto(texto, menciones, lambda ruta: portales.enlace_ir(req, "personas", ruta))
+    return enlazar_texto(texto, menciones)
+
+
+templates.env.filters["enlazar"] = _enlazar
 
 
 templates.env.globals.update(rp=_rp, ir=_ir)
@@ -499,7 +512,11 @@ def preparar_publicaciones(db: Session, posts: list, p: Optional[Perfil]):
     for x in posts:
         x.n_likes = conteo.get(x.id, 0)
         x.me_gusta = x.id in mios
-    preparar_comentarios(db, [c for x in posts for c in x.comentarios], p)
+    comentarios = [c for x in posts for c in x.comentarios]
+    preparar_comentarios(db, comentarios, p)
+    validas = etiquetas.menciones_validas(db, [x.texto for x in posts] + [c.texto for c in comentarios])
+    for x in [*posts, *comentarios]:  # @menciones que se enlazan (perfiles que existen y no están en memoria)
+        x.menciones = validas
     return posts
 
 
@@ -671,6 +688,7 @@ def inicio(request: Request, pagina: int = 1, t: Optional[int] = None):
                   destacado_lateral=destacados[0] if destacados else None,
                   destacado_feed=destacados[1] if len(destacados) > 1 else None,
                   campanas=campanas, sugerencias=sugerencias, trivia_dia=trivia.pregunta_del_dia(p.especie),
+                  tendencias=etiquetas.tendencias(db),
                   siguiente=(f"/?pagina={pagina + 1}&t={int(desde.timestamp())}"
                              if len(orden) > pagina * POR_PAGINA_INICIO else None))
 
@@ -1348,7 +1366,10 @@ async def crear_publicacion(db: Session, autor: Perfil, form) -> Optional[str]:
         return str(e)
     if not texto and not imagen:
         return "Escribe algo o agrega una foto."
-    db.add(Publicacion(perfil_id=autor.id, texto=texto, imagen=imagen))
+    post = Publicacion(perfil_id=autor.id, texto=texto, imagen=imagen)
+    db.add(post)
+    db.flush()
+    etiquetas.al_publicar(db, post, autor)  # hashtags y avisos a los etiquetados
     db.commit()
     return None
 
@@ -1419,10 +1440,13 @@ async def comentar(request: Request, pid: int):
         raise HTTPException(400, "El comentario está vacío.")
     c = Comentario(publicacion_id=pid, perfil_id=p.id, texto=texto)
     db.add(c)
+    db.flush()
     notificar(db, post.perfil_id, "comentario", f"{p.nombre} comentó: “{texto[:80]}”",
               f"/p/{post.autor.handle}#post-{pid}", actor_id=p.id)
+    etiquetas.al_comentar(db, c, post, p)
     db.commit()
     return {"id": c.id, "texto": texto, "autor": p.nombre, "handle": p.handle,
+            "html": str(enlazar_texto(texto, etiquetas.menciones_validas(db, [texto]))),  # escapado en el servidor
             "avatar": str(avatar(p, 32)), "hace": "ahora"}
 
 
@@ -2228,7 +2252,8 @@ def buscar(request: Request, q: str = "", tipo: str = "mascota", especie: str = 
                   calif=resenas.resumen(db, negocios_vistos), con_citas=citas.ids_con_citas(db, negocios_vistos),
                   hay_lugares=any(c.es_lugar for c in resultados[:60]),
                   hay_osm=any(c.es_lugar and c.osm_id for c in resultados[:60]),
-                  f=filtros, ids_sigo=ids_seguidos(db, u.id), sin_ubicacion=(p.lat is None))
+                  f=filtros, ids_sigo=ids_seguidos(db, u.id), sin_ubicacion=(p.lat is None),
+                  hashtags=etiquetas.buscar_hashtags(db, q))
 
 
 # =================================================================== pareja
@@ -2813,7 +2838,10 @@ async def trivia_compartir(request: Request):
         flash(request, "Ya compartiste varios resultados. Inténtalo más tarde.", "error")
         return RedirectResponse(f"/trivia/{tema}", 303)
     enlace = f"{url_publica()}/trivia/{tema}"
-    db.add(Publicacion(perfil_id=p.id, texto=trivia.texto_compartir(tema, aciertos, total, enlace)))
+    post = Publicacion(perfil_id=p.id, texto=trivia.texto_compartir(tema, aciertos, total, enlace))
+    db.add(post)
+    db.flush()
+    etiquetas.indexar(db, post)
     db.commit()
     flash(request, f"¡Listo! Compartiste tu resultado como {p.nombre}.")
     return RedirectResponse("/", 303)
@@ -3387,6 +3415,9 @@ def inicializar():
     if os.getenv("PAWIBOOK_COMUNICADOS", "1") != "0":
         for clave in seed.publicar_comunicados(url_publica()):
             print(f"  Comunicado «{clave}» publicado como la cuenta oficial.")
+    with SessionLocal() as db:  # hashtags de las publicaciones que no pasaron por crear_publicacion (demo, consejos…)
+        if n := etiquetas.indexar_faltantes(db):
+            print(f"  Hashtags indexados en {n} publicaciones.")
     import lugares_osm
     with SessionLocal() as db:
         cuenta = lugares_osm.cargar(db)  # locales reales de Lima (OpenStreetMap) para el mapa
@@ -3403,6 +3434,7 @@ resenas.instalar(app, sys.modules[__name__])
 metricas.instalar(app, sys.modules[__name__])  # panel /superadmin
 familia.instalar(app, sys.modules[__name__])  # mascotas con varios dueños
 push.instalar(app, sys.modules[__name__])  # notificaciones push, service worker y manifiesto
+etiquetas.instalar(app, sys.modules[__name__])  # @menciones, /hashtag/{tema} y /api/menciones
 
 
 def iniciar_ngrok(puerto: int, variable: str = "NGROK_DOMAIN") -> Optional[str]:

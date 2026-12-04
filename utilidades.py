@@ -514,13 +514,76 @@ def avatar(perfil, tam: int = 44, clase: str = "") -> Markup:
     )
 
 
-def enlazar_texto(texto: str) -> Markup:
-    """Escapa el texto, convierte URLs en enlaces y saltos de línea en <br>."""
-    seguro = str(escape(texto or ""))
-    seguro = re.sub(
-        r"(https?://[^\s<]+)",
-        r'<a href="\1" target="_blank" rel="noopener nofollow">\1</a>',
-        seguro,
-    )
-    seguro = re.sub(r"(^|\s)#([\wáéíóúñÁÉÍÓÚÑ]+)", r'\1<a href="/buscar?q=\2" class="hashtag">#\2</a>', seguro)
-    return Markup(seguro.replace("\n", "<br>"))
+RE_URL = re.compile(r"https?://[^\s<]+")
+# #hashtag o @mención: no dentro de una palabra, una URL, un correo («ana@gmail.com») ni otra etiqueta
+RE_ETIQUETA = re.compile(r"(?<![\w/@#&])(?:#(\w{1,50})|@([A-Za-z0-9][A-Za-z0-9-]{0,39}))")
+MAX_MENCIONES = 10  # @ por texto que se enlazan y avisan
+MAX_HASHTAGS = 30
+
+
+def normalizar_tag(tag: str) -> str:
+    """#Vacunación → «vacunacion» (minúsculas, sin tildes, solo letras, números y _). Vacío si no lleva letras."""
+    t = unicodedata.normalize("NFKD", tag or "").encode("ascii", "ignore").decode("ascii").lower()
+    t = re.sub(r"[^a-z0-9_]", "", t)[:50]
+    return t if re.search(r"[a-z]", t) else ""
+
+
+def _etiquetas(texto: str):
+    for mt in RE_ETIQUETA.finditer(RE_URL.sub(" ", texto or "")):
+        yield mt
+
+
+def hashtags_de(texto: str) -> list:
+    """Hashtags (normalizados, sin repetir) de un texto."""
+    tags = []
+    for mt in _etiquetas(texto):
+        t = normalizar_tag(mt.group(1) or "")
+        if t and t not in tags:
+            tags.append(t)
+    return tags[:MAX_HASHTAGS]
+
+
+def menciones_de(texto: str) -> list:
+    """@handles (en minúsculas, sin repetir) de un texto."""
+    handles = []
+    for mt in _etiquetas(texto):
+        h = (mt.group(2) or "").rstrip("-").lower()
+        if h and h not in handles:
+            handles.append(h)
+    return handles[:MAX_MENCIONES]
+
+
+def _etiquetas_html(texto: str, menciones, enlace) -> str:
+    salida, pos = [], 0
+    for mt in RE_ETIQUETA.finditer(texto):
+        html, fin = None, mt.end()
+        if mt.group(1):
+            tag = normalizar_tag(mt.group(1))
+            if tag:
+                html = f'<a href="{escape(enlace("/hashtag/" + tag))}" class="hashtag">#{escape(mt.group(1))}</a>'
+        else:
+            crudo = mt.group(2).rstrip("-")
+            fin = mt.start() + 1 + len(crudo)
+            if menciones and crudo.lower() in menciones:
+                html = f'<a href="{escape(enlace("/p/" + crudo.lower()))}" class="mencion">@{escape(crudo)}</a>'
+        if html:
+            salida += [str(escape(texto[pos:mt.start()])), html]
+            pos = fin
+    salida.append(str(escape(texto[pos:])))
+    return "".join(salida)
+
+
+def enlazar_texto(texto: str, menciones=None, enlace=None) -> Markup:
+    """Escapa el texto y enlaza URLs, #hashtags (a /hashtag/tema) y @menciones (solo los handles de `menciones`: los
+    perfiles que existen). Los saltos de línea pasan a <br>. `enlace(ruta)` arma la dirección (en Negocios, al otro
+    portal)."""
+    enlace = enlace or (lambda ruta: ruta)
+    texto = texto or ""
+    partes, pos = [], 0
+    for mu in RE_URL.finditer(texto):
+        url = escape(mu.group(0))
+        partes += [_etiquetas_html(texto[pos:mu.start()], menciones, enlace),
+                   f'<a href="{url}" target="_blank" rel="noopener nofollow">{url}</a>']
+        pos = mu.end()
+    partes.append(_etiquetas_html(texto[pos:], menciones, enlace))
+    return Markup("".join(partes).replace("\n", "<br>"))

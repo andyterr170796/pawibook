@@ -15,6 +15,7 @@ from sqlalchemy.orm import selectinload
 
 import catalogos as cat
 import correos
+import etiquetas
 import seguridad
 from models import (
     Anuncio, Cita, Comentario, Historia, MascotaAdopcion, MeGusta, Notificacion, Perfil, Producto, Publicacion,
@@ -379,9 +380,11 @@ async def responder(request: Request, pid: int):
     c = Comentario(publicacion_id=pid, perfil_id=autor.id, texto=texto)
     db.add(c)
     db.flush()
-    for pid_otro in {x.perfil_id for x in post.comentarios if x.perfil_id != autor.id}:
+    otros = {x.perfil_id for x in post.comentarios if x.perfil_id != autor.id}
+    for pid_otro in otros:
         m.notificar(db, pid_otro, "comentario", f"{autor.nombre} respondió: “{texto[:80]}”",
                     f"/p/{autor.handle}#post-{pid}", actor_id=autor.id, clave=f"respuesta:{c.id}:{pid_otro}")
+    etiquetas.al_comentar(db, c, post, autor, omitir=otros)  # los etiquetados que no recibieron «respondió»
     db.commit()
     m.flash(request, "Respuesta publicada.")
     return ir(request, f"/publicaciones#post-{pid}")

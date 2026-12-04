@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}#{{ tag }}{% endblock %}
+{% block og_titulo %}#{{ tag }} en Pawibook{% endblock %}
+{% block contenido %}
+<div class="encabezado-pagina encabezado-hashtag">
+  <div class="fila" style="gap:14px">
+    <span class="hashtag-sello" aria-hidden="true">#</span>
+    <div>
+      <h1>#{{ tag }}</h1>
+      <p>{{ total }} publicaci{{ 'ón' if total == 1 else 'ones' }} con este hashtag{% if total %}, las más nuevas primero{% endif %}.</p>
+    </div>
+  </div>
+  {% if not usuario %}<a class="btn btn-verde" href="/registro">Crear cuenta y publicar</a>{% endif %}
+</div>
+
+{% if relacionados %}
+<section class="mb" aria-label="Hashtags relacionados">
+  <p class="tenue" style="margin:0 0 6px">También usan:</p>
+  {{ m.chips_hashtags(relacionados) }}
+</section>
+{% endif %}
+
+{% if usuario and perfil and pagina == 1 %}
+<form class="card compositor" method="post" action="/publicar" enctype="multipart/form-data">
+  {{ clave_envio() }}
+  <div class="fila" style="align-items:flex-start;gap:12px">
+    {{ avatar(perfil, 44) }}
+    <div style="flex:1;min-width:0">
+      <label class="sr" for="texto-post">Publica con #{{ tag }}</label>
+      <textarea id="texto-post" name="texto" rows="2" maxlength="3000" placeholder="¿Qué cuenta {{ perfil.nombre }} sobre #{{ tag }}?" data-menciones>#{{ tag }} </textarea>
+      <div class="vista-previa oculto">
+        <img alt="Vista previa de la foto">
+        <button type="button" class="btn btn-secundario btn-chico">{{ icono('cerrar', 16) }} Quitar</button>
+      </div>
+    </div>
+  </div>
+  <div class="compositor-pie">
+    <label class="btn btn-fantasma btn-chico" style="cursor:pointer">
+      {{ icono('imagen', 18) }} Foto
+      <input type="file" name="imagen" accept="image/*" class="sr">
+    </label>
+    <button class="btn btn-primario btn-chico" type="submit">Publicar</button>
+  </div>
+</form>
+{% endif %}
+
+{% for post in posts %}{{ m.publicacion(post) }}{% endfor %}
+
+{% if not posts %}
+<div class="card vacio">
+  <div class="emoji">#</div>
+  <h3>{% if pagina > 1 %}No hay más publicaciones{% else %}Aún nadie usó #{{ tag }}{% endif %}</h3>
+  <p>{% if usuario %}Escribe #{{ tag }} en una publicación y aparecerá aquí.{% else %}Crea una cuenta para publicar con #{{ tag }}.{% endif %}</p>
+</div>
+{% endif %}
+
+{% if hay_mas or pagina > 1 %}
+<div class="cargar-mas fila" style="gap:10px">
+  {% if pagina > 1 %}<a class="btn btn-secundario" href="/hashtag/{{ tag }}{% if pagina > 2 %}?pagina={{ pagina - 1 }}{% endif %}">{{ icono('izq', 16) }} Más nuevas</a>{% endif %}
+  {% if hay_mas %}<a class="btn btn-secundario" href="/hashtag/{{ tag }}?pagina={{ pagina + 1 }}">Más antiguas</a>{% endif %}
+</div>
+{% endif %}
+
+{% if tendencias %}<div class="mt{% if usuario %} tendencias-en-feed{% endif %}">{{ m.tendencias(tendencias, tag) }}</div>{% endif %}
+{% endblock %}
+
+{% block derecha %}
+<aside class="columna-derecha" aria-label="Información adicional">
+  {% if tendencias %}{{ m.tendencias(tendencias, tag) }}{% endif %}
+  <section class="card card-pad">
+    <div class="card-titulo"><h3>¿Cómo funcionan?</h3></div>
+    <p class="tenue" style="margin:0">Escribe <b>#</b> y una palabra en tus publicaciones (#vacunacion, #paseo) para que otras familias las encuentren. Con <b>@</b> etiquetas a una mascota o negocio y le llega un aviso.</p>
+  </section>
+</aside>
+{% endblock %}

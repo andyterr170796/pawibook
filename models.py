@@ -287,6 +287,17 @@ class Publicacion(Base):
     comentarios = relationship("Comentario", cascade="all, delete-orphan", order_by="Comentario.creado")
 
 
+class HashtagPublicacion(Base):
+    """Hashtags de cada publicación (etiquetas.py), normalizados (sin tildes ni mayúsculas): para /hashtag/{tema} y
+    las tendencias. `creado` = fecha de la publicación."""
+    __tablename__ = "hashtags_publicacion"
+    __table_args__ = (UniqueConstraint("publicacion_id", "etiqueta", name="uq_hashtag_publicacion"),)
+    id = Column(Integer, primary_key=True)
+    publicacion_id = Column(Integer, ForeignKey("publicaciones.id", ondelete="CASCADE"), index=True, nullable=False)
+    etiqueta = Column(String(50), index=True, nullable=False)
+    creado = Column(DateTime, default=datetime.now, index=True)
+
+
 class MeGusta(Base):
     __tablename__ = "me_gusta"
     id = Column(Integer, primary_key=True)

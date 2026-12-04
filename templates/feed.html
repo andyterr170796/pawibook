@@ -49,7 +49,7 @@
     {{ avatar(perfil, 44) }}
     <div style="flex:1;min-width:0">
       <label class="sr" for="texto-post">¿Qué cuenta {{ perfil.nombre }} hoy?</label>
-      <textarea id="texto-post" name="texto" rows="2" maxlength="3000" placeholder="¿Qué cuenta {{ perfil.nombre }} hoy?"></textarea>
+      <textarea id="texto-post" name="texto" rows="2" maxlength="3000" placeholder="¿Qué cuenta {{ perfil.nombre }} hoy?" data-menciones></textarea>
       <div class="vista-previa oculto">
         <img alt="Vista previa de la foto">
         <button type="button" class="btn btn-secundario btn-chico">{{ icono('cerrar', 16) }} Quitar</button>
@@ -187,6 +187,8 @@
   </section>
 
   {% if trivia_dia %}{{ pregunta_del_dia(trivia_dia) }}{% endif %}
+
+  {% if tendencias %}{{ m.tendencias(tendencias) }}{% endif %}
 
   {% if avisos_cerca %}
   <section class="card card-pad">

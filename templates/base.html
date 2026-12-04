@@ -29,7 +29,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=42">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=43">
   {% block head %}{% endblock %}
 </head>
 <body{% if usuario %} data-sesion="{{ usuario.id }}.{{ request.session.get('entrada', '') }}"{% endif %}>
@@ -243,7 +243,7 @@
 {% include "_push_pregunta.html" %}
 {% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=20"></script>
+<script src="/static/js/pawibook.js?v=21"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

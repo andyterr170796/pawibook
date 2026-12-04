@@ -384,7 +384,8 @@
       const a = document.createElement("a");
       a.href = "/p/" + r.handle; a.textContent = r.autor;
       const p = document.createElement("p");
-      p.textContent = r.texto;
+      if (r.html) p.innerHTML = r.html;  // escapado en el servidor, con los enlaces de @menciones y #hashtags
+      else p.textContent = r.texto;
       burbuja.append(a, p);
       const pie = document.createElement("div");
       pie.className = "comentario-pie";
@@ -856,6 +857,216 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarEmojis(); });
   window.addEventListener("resize", cerrarEmojis);
   window.addEventListener("scroll", cerrarEmojis, { passive: true });
+
+  // ------------------------------------------------------------ etiquetar (@menciones)
+  // En los campos con data-menciones: al escribir «@» (y letras) sale una lista de mascotas y negocios
+  // (/api/menciones: primero los propios y los que sigue la cuenta) y al elegir uno se escribe «@handle ».
+  // En los compositores hay además un botón «@ Etiquetar». Los datos se pintan con textContent.
+  const RE_MENCION = /(?:^|[^\p{L}\p{N}_@#/&])@([\p{L}\p{N}-]{0,30})$/u;
+  const cacheMenc = new Map();
+  let listaMenc = null, campoMenc = null, inicioMenc = -1, opcionesMenc = [], activaMenc = -1;
+  let pedidoMenc = 0, esperaMenc = null;
+
+  function crearListaMenciones() {
+    const l = document.createElement("ul");
+    l.className = "lista-menciones oculto";
+    l.id = "lista-menciones";
+    l.setAttribute("role", "listbox");
+    l.setAttribute("aria-label", "Mascotas y negocios para etiquetar");
+    l.addEventListener("mousedown", (e) => e.preventDefault());  // el campo no pierde el cursor
+    l.addEventListener("click", (e) => {
+      const li = e.target.closest("[data-i]");
+      if (li) elegirMencion(+li.dataset.i);
+    });
+    document.body.appendChild(l);
+    return l;
+  }
+
+  function cerrarMenciones() {
+    if (listaMenc) listaMenc.classList.add("oculto");
+    if (campoMenc) {
+      campoMenc.setAttribute("aria-expanded", "false");
+      campoMenc.removeAttribute("aria-activedescendant");
+    }
+    campoMenc = null; inicioMenc = -1; opcionesMenc = []; activaMenc = -1;
+  }
+
+  // «… @lu|» (cursor después) → { inicio de la @, texto buscado }; si no, null
+  function consultaMencion(campo) {
+    const pos = campo.selectionStart;
+    if (pos == null || pos !== campo.selectionEnd) return null;
+    const m = campo.value.slice(0, pos).match(RE_MENCION);
+    return m ? { inicio: pos - m[1].length - 1, q: m[1] } : null;
+  }
+
+  async function buscarMenciones(campo) {
+    const c = consultaMencion(campo);
+    if (!c) { if (campoMenc === campo) cerrarMenciones(); return; }
+    campoMenc = campo; inicioMenc = c.inicio;
+    const clave = c.q.toLowerCase(), n = ++pedidoMenc;
+    let perfiles = cacheMenc.get(clave);
+    if (!perfiles) {
+      try {
+        const r = await fetch("/api/menciones?q=" + encodeURIComponent(clave), { headers: { Accept: "application/json" } });
+        if (!r.ok) { if (n === pedidoMenc) cerrarMenciones(); return; }
+        perfiles = (await r.json()).perfiles || [];
+        cacheMenc.set(clave, perfiles);
+      } catch (e) { return; }
+    }
+    if (n !== pedidoMenc || campoMenc !== campo) return;  // ya escribió otra cosa
+    pintarMenciones(perfiles, clave);
+  }
+
+  function pintarMenciones(perfiles, clave) {
+    listaMenc = listaMenc || crearListaMenciones();
+    listaMenc.replaceChildren();
+    opcionesMenc = perfiles;
+    activaMenc = perfiles.length ? 0 : -1;
+    if (!perfiles.length) {
+      const li = document.createElement("li");
+      li.className = "menciones-vacio";
+      li.textContent = clave ? "No encontramos esa mascota o negocio." : "Escribe el nombre de una mascota o negocio.";
+      listaMenc.appendChild(li);
+    }
+    perfiles.forEach((pf, i) => {
+      const li = document.createElement("li");
+      li.id = "mencion-op-" + i;
+      li.dataset.i = i;
+      li.setAttribute("role", "option");
+      const figura = document.createElement("span");
+      figura.className = "mencion-avatar";
+      if (pf.foto) {
+        const img = document.createElement("img");
+        img.src = pf.foto; img.alt = ""; img.loading = "lazy";
+        figura.appendChild(img);
+      } else figura.textContent = pf.emoji || "🐾";
+      const txt = document.createElement("span");
+      txt.className = "mencion-txt";
+      const nombre = document.createElement("b");
+      nombre.textContent = pf.nombre;
+      if (pf.verificado) {
+        const v = document.createElement("span");
+        v.className = "mencion-verif"; v.textContent = " ✓"; v.setAttribute("aria-label", "verificado");
+        nombre.appendChild(v);
+      }
+      const sub = document.createElement("small");
+      sub.textContent = "@" + pf.handle + (pf.sub ? " · " + pf.sub : "");
+      txt.append(nombre, sub);
+      li.append(figura, txt);
+      listaMenc.appendChild(li);
+    });
+    const contenedor = campoMenc.closest("dialog") || document.body;
+    if (listaMenc.parentElement !== contenedor) contenedor.appendChild(listaMenc);
+    listaMenc.classList.remove("oculto");
+    campoMenc.setAttribute("aria-expanded", "true");
+    marcarMencion();
+    colocarMenciones();
+  }
+
+  function marcarMencion() {
+    $$("[role=option]", listaMenc).forEach((li, i) => {
+      li.setAttribute("aria-selected", i === activaMenc ? "true" : "false");
+      if (i === activaMenc) li.scrollIntoView({ block: "nearest" });
+    });
+    if (activaMenc >= 0) campoMenc.setAttribute("aria-activedescendant", "mencion-op-" + activaMenc);
+    else campoMenc.removeAttribute("aria-activedescendant");
+  }
+
+  // Debajo del campo (o arriba si no cabe). En el celular cuenta el teclado abierto (visualViewport).
+  function colocarMenciones() {
+    if (!listaMenc || !campoMenc || listaMenc.classList.contains("oculto")) return;
+    const r = campoMenc.getBoundingClientRect(), vv = window.visualViewport;
+    const arribaVista = vv ? vv.offsetTop : 0, abajoVista = arribaVista + (vv ? vv.height : window.innerHeight);
+    const ancho = Math.min(340, window.innerWidth - 16);
+    listaMenc.style.width = ancho + "px";
+    const alto = listaMenc.offsetHeight;
+    const abajo = r.bottom + 4, arriba = r.top - 4 - alto;
+    listaMenc.style.left = Math.max(8, Math.min(r.left, window.innerWidth - ancho - 8)) + "px";
+    listaMenc.style.top = (abajo + alto > abajoVista - 8 && arriba > arribaVista + 8 ? arriba : abajo) + "px";
+  }
+
+  function elegirMencion(i) {
+    const pf = opcionesMenc[i], campo = campoMenc;
+    if (!pf || !campo) return;
+    // «@lu|na» con el cursor en medio: se reemplaza la palabra entera
+    const resto = campo.value.slice(campo.selectionStart).replace(/^[\p{L}\p{N}-]+/u, "");
+    const insertar = "@" + pf.handle + (resto.startsWith(" ") ? "" : " ");
+    const nuevo = campo.value.slice(0, inicioMenc) + insertar + resto;
+    if (campo.maxLength > 0 && nuevo.length > campo.maxLength) { cerrarMenciones(); return; }
+    const pos = inicioMenc + insertar.length + (resto.startsWith(" ") ? 1 : 0);
+    campo.value = nuevo;
+    campo.focus();
+    campo.setSelectionRange(pos, pos);
+    cerrarMenciones();
+    campo.dispatchEvent(new Event("input", { bubbles: true }));  // contadores y alto automático
+  }
+
+  function teclaMenciones(e) {
+    if (e.isComposing || !listaMenc || listaMenc.classList.contains("oculto") || campoMenc !== e.target) return;
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && opcionesMenc.length) {
+      e.preventDefault();
+      activaMenc = (activaMenc + (e.key === "ArrowDown" ? 1 : -1) + opcionesMenc.length) % opcionesMenc.length;
+      marcarMencion();
+    } else if ((e.key === "Enter" || e.key === "Tab") && activaMenc >= 0) {
+      e.preventDefault();  // en un comentario, Enter elige y no envía
+      elegirMencion(activaMenc);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      cerrarMenciones();
+    }
+  }
+
+  function activarMenciones(campo) {
+    if (campo.dataset.mencionesListo || campo.disabled || campo.readOnly) return;
+    campo.dataset.mencionesListo = "1";
+    campo.setAttribute("aria-autocomplete", "list");
+    campo.setAttribute("aria-controls", "lista-menciones");
+    campo.setAttribute("aria-expanded", "false");
+    campo.addEventListener("input", () => {
+      clearTimeout(esperaMenc);
+      esperaMenc = setTimeout(() => buscarMenciones(campo), 120);
+    });
+    campo.addEventListener("keydown", teclaMenciones);
+    campo.addEventListener("click", () => { if (campoMenc === campo) buscarMenciones(campo); });
+    campo.addEventListener("blur", () => setTimeout(() => {
+      if (campoMenc === campo && document.activeElement !== campo) cerrarMenciones();
+    }, 150));
+    const comp = campo.closest(".compositor"), pie = comp && $(".compositor-pie", comp);
+    if (!pie) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn btn-fantasma btn-chico btn-etiquetar";
+    b.innerHTML = '@<span class="txt"> Etiquetar</span>';  // en el celular, solo «@»
+    b.title = "Etiquetar a una mascota o negocio";
+    b.setAttribute("aria-label", "Etiquetar a una mascota o negocio");
+    b.addEventListener("mousedown", (e) => e.preventDefault());
+    b.addEventListener("click", () => {
+      const enfocado = document.activeElement === campo;
+      const ini = enfocado ? campo.selectionStart : campo.value.length;
+      const fin = enfocado ? campo.selectionEnd : ini;
+      const antes = campo.value.slice(0, ini);
+      const txt = (antes && !/\s$/.test(antes) ? " " : "") + "@";
+      if (campo.maxLength > 0 && campo.value.length + txt.length > campo.maxLength) return;
+      campo.value = antes + txt + campo.value.slice(fin);
+      campo.focus();
+      campo.setSelectionRange(ini + txt.length, ini + txt.length);
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    const emoji = $(".btn-emoji", pie), ancla = emoji || pie.firstElementChild;
+    pie.insertBefore(b, ancla ? ancla.nextSibling : null);
+  }
+
+  $$("[data-menciones]").forEach(activarMenciones);
+  document.addEventListener("click", (e) => {
+    if (campoMenc && e.target !== campoMenc && !(listaMenc && listaMenc.contains(e.target))
+        && !e.target.closest(".btn-etiquetar")) cerrarMenciones();
+  });
+  window.addEventListener("resize", colocarMenciones);
+  window.addEventListener("scroll", colocarMenciones, { passive: true, capture: true });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", colocarMenciones);
+    window.visualViewport.addEventListener("scroll", colocarMenciones);
+  }
 
   // ------------------------------------------------------------ vista previa de foto de perfil
   $$("input[type=file][data-preview]").forEach((input) => {

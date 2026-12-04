@@ -2,14 +2,14 @@
 {% block titulo %}Publicaciones{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
-  <div><h1>Publicaciones</h1><p>Lo que publiques llega al inicio de quienes siguen a {{ negocio.nombre }}.</p></div>
+  <div><h1>Publicaciones</h1><p>Lo que publiques llega al inicio de quienes siguen a {{ negocio.nombre }}. Usa @ para etiquetar a una mascota o negocio y # para los temas (#vacunacion).</p></div>
 </div>
 
 <form class="card compositor" method="post" action="{{ rp('/publicar') }}" enctype="multipart/form-data">
   {{ clave_envio() }}
   <div class="fila" style="align-items:flex-start">
     {{ avatar(negocio, 44) }}
-    <textarea name="texto" rows="3" maxlength="3000" placeholder="Promociones, campañas, horarios especiales, consejos… ¿Qué quieres contarle a las familias?" aria-label="Texto de la publicación"></textarea>
+    <textarea name="texto" rows="3" maxlength="3000" placeholder="Promociones, campañas, horarios especiales, consejos… ¿Qué quieres contarle a las familias?" aria-label="Texto de la publicación" data-menciones></textarea>
   </div>
   <div class="compositor-pie">
     <label class="btn btn-fantasma btn-chico" style="cursor:pointer">{{ icono('imagen', 18) }} Foto
@@ -59,7 +59,7 @@
       <button class="btn-icono" title="Eliminar" aria-label="Eliminar publicación">{{ icono('basura', 16) }}</button>
     </form>
   </div>
-  {% if post.texto %}<p style="margin:8px 0">{{ post.texto|enlazar }}</p>{% endif %}
+  {% if post.texto %}<p style="margin:8px 0">{{ post.texto|enlazar(post.menciones) }}</p>{% endif %}
   {% if post.imagen %}<img class="pub-imagen" src="{{ post.imagen }}" alt="" loading="lazy">{% endif %}
   {% if post.comentarios %}
   <div class="comentarios-negocio">
@@ -67,7 +67,7 @@
     <div class="comentario {% if c.perfil_id == negocio.id %}del-negocio{% endif %}">
       {{ avatar(c.autor, 32) }}
       <div>
-        <div class="comentario-burbuja"><b>{{ c.autor.nombre }}</b>{% if c.perfil_id == negocio.id %} <span class="chip chip-verde">Tu negocio</span>{% endif %}<p>{{ c.texto }}</p></div>
+        <div class="comentario-burbuja"><b>{{ c.autor.nombre }}</b>{% if c.perfil_id == negocio.id %} <span class="chip chip-verde">Tu negocio</span>{% endif %}<p>{{ c.texto|enlazar(c.menciones) }}</p></div>
         <div class="comentario-pie">
           <span class="tenue">{{ c.creado|hace }}</span>
           {% if c.perfil_id != negocio.id %}
@@ -84,7 +84,7 @@
   </div>
   {% endif %}
   <form class="fila responder" method="post" action="{{ rp('/publicacion/' ~ post.id ~ '/responder') }}">
-    <input class="input" type="text" name="texto" maxlength="1000" placeholder="Responder como {{ negocio.nombre }}…" aria-label="Responder" required data-emojis>
+    <input class="input" type="text" name="texto" maxlength="1000" placeholder="Responder como {{ negocio.nombre }}… (@ para etiquetar)" aria-label="Responder" required data-emojis data-menciones>
     <button class="btn btn-secundario btn-chico" type="submit">Responder</button>
   </form>
 </article>

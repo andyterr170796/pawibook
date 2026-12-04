@@ -413,7 +413,53 @@ input::-ms-reveal, input::-ms-clear { display: none; }  /* Edge trae su propio o
 .pub-sugerida { font-size: .78rem; font-weight: 800; color: var(--texto-3); padding: 12px 18px 0; }
 .separador-feed { display: flex; align-items: center; gap: 12px; margin: 26px 0 16px; color: var(--texto-3); font-weight: 800; font-size: .85rem; text-transform: uppercase; letter-spacing: .06em; }
 .separador-feed::before, .separador-feed::after { content: ""; flex: 1; height: 1px; background: var(--borde-fuerte); }
-.hashtag { font-weight: 700; }
+.hashtag, .mencion { font-weight: 700; }
+.comentario-burbuja p a { font-size: inherit; font-weight: 700; color: var(--azul); }
+
+/* ------------------------------------------------------------ etiquetar (@) y hashtags (#) */
+.compositor-pie { flex-wrap: wrap; }
+.compositor-pie .btn-etiquetar { margin-right: auto; font-weight: 800; }
+@media (max-width: 480px) { .btn-etiquetar .txt { display: none; } .compositor-pie .btn-etiquetar { font-size: 1.1rem; } }
+.tendencias-en-feed { display: none; }
+@media (max-width: 1100px) { .tendencias-en-feed { display: block; } }
+.lista-menciones {
+  position: fixed; z-index: 125; list-style: none; margin: 0; padding: 6px; max-height: 280px; overflow-y: auto;
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; box-shadow: var(--sombra-alta);
+}
+.lista-menciones li[role=option] { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; }
+.lista-menciones li[role=option]:hover, .lista-menciones li[aria-selected=true] { background: var(--azul-50); }
+.mencion-avatar {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; overflow: hidden;
+  background: var(--verde-50); font-size: 18px;
+}
+.mencion-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.mencion-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.mencion-txt b, .mencion-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mencion-txt b { color: var(--azul-900); }
+.mencion-txt small { color: var(--texto-3); }
+.mencion-verif { color: var(--azul); }
+.menciones-vacio { padding: 8px 10px; color: var(--texto-3); font-size: .9rem; }
+.lista-tendencias { list-style: none; margin: 0; padding: 0; }
+.lista-tendencias a {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 8px; margin: 0 -8px;
+  border-radius: 10px; color: var(--azul-900); text-decoration: none;
+}
+.lista-tendencias a:hover, .lista-tendencias a[aria-current] { background: var(--verde-50); }
+.lista-tendencias b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lista-tendencias .tenue { flex-shrink: 0; font-size: .8rem; }
+.chips-hashtags { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-hashtag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--azul-50);
+  color: var(--azul-700); font-weight: 800; font-size: .9rem; text-decoration: none; max-width: 100%; overflow-wrap: anywhere;
+}
+.chip-hashtag span { font-weight: 700; color: var(--texto-3); font-size: .8rem; }
+.chip-hashtag:hover { background: var(--azul-100); text-decoration: none; }
+.buscar-hashtags h2 { font-size: 1rem; margin: 0 0 10px; }
+.hashtag-sello {
+  width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; flex-shrink: 0;
+  background: var(--verde-50); color: var(--verde-oscuro); font: 700 30px/1 var(--fuente-titulo);
+}
+.encabezado-hashtag h1 { overflow-wrap: anywhere; }
 
 /* anuncios */
 .anuncio { overflow: hidden; }

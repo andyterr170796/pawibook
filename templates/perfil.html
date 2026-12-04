@@ -214,7 +214,7 @@
         {{ avatar(pf, 44) }}
         <div style="flex:1;min-width:0">
           <label class="sr" for="texto-post">Nueva publicación</label>
-          <textarea id="texto-post" name="texto" rows="2" maxlength="3000" placeholder="Comparte algo de {{ pf.nombre }}…"></textarea>
+          <textarea id="texto-post" name="texto" rows="2" maxlength="3000" placeholder="Comparte algo de {{ pf.nombre }}…" data-menciones></textarea>
           <div class="vista-previa oculto"><img alt="Vista previa"><button type="button" class="btn btn-secundario btn-chico">{{ icono('cerrar', 16) }} Quitar</button></div>
         </div>
       </div>

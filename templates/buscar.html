@@ -85,6 +85,12 @@
 </form>
 
 <div id="resultados-buscar">
+{% if hashtags %}
+<section class="card card-pad mb buscar-hashtags" aria-label="Publicaciones con hashtags">
+  <h2 class="h-chica">Publicaciones con estos hashtags</h2>
+  {{ m.chips_hashtags(hashtags) }}
+</section>
+{% endif %}
 {% if f.tipo == 'entidad' and f.categoria == 'restaurante' %}
 <div class="alerta alerta-info">🍽️ ¿Quieres filtrar por terraza, plato de agua o menú para mascotas? Mira <a href="/pet-friendly">Restaurantes pet friendly</a>.</div>
 {% endif %}

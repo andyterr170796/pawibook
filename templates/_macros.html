@@ -158,6 +158,21 @@ Cuenta oficial
 {% endif %}
 {%- endmacro %}
 
+{% macro tendencias(lista, actual=None) -%}
+<section class="card card-pad tendencias" aria-label="Tendencias">
+  <div class="card-titulo"><h3># Tendencias</h3></div>
+  <ol class="lista-tendencias">
+    {% for tag, n in lista %}
+    <li><a href="/hashtag/{{ tag }}"{% if tag == actual %} aria-current="page"{% endif %}><b>#{{ tag }}</b><span class="tenue">{{ n }} publicaci{{ 'ón' if n == 1 else 'ones' }}</span></a></li>
+    {% endfor %}
+  </ol>
+</section>
+{%- endmacro %}
+
+{% macro chips_hashtags(lista) -%}
+<div class="chips-hashtags">{% for tag, n in lista %}<a class="chip-hashtag" href="/hashtag/{{ tag }}">#{{ tag }} <span>{{ n }}</span></a>{% endfor %}</div>
+{%- endmacro %}
+
 {% macro publicacion(post, descubre=False, ids_sigo=None) -%}
 <article class="card publicacion" id="post-{{ post.id }}">
   {% if descubre %}<div class="pub-sugerida">✨ Sugerido para ti{% if perfil and perfil.distrito and post.autor.distrito and post.autor.distrito|lower == perfil.distrito|lower %} · cerca de ti, en {{ post.autor.distrito }}{% endif %}</div>{% endif %}
@@ -175,7 +190,7 @@ Cuenta oficial
     {{ boton_seguir(post.autor, post.autor.id in ids_sigo, True) }}
     {% endif %}
   </header>
-  {% if post.texto %}<div class="pub-texto">{{ post.texto|enlazar }}</div>{% endif %}
+  {% if post.texto %}<div class="pub-texto">{{ post.texto|enlazar(post.menciones) }}</div>{% endif %}
   {% if post.imagen %}<img class="pub-imagen" src="{{ post.imagen }}" alt="Foto publicada por {{ post.autor.nombre }}" loading="lazy">{% endif %}
   <div class="pub-acciones">
     {% if usuario and perfil %}
@@ -193,7 +208,7 @@ Cuenta oficial
     <div class="comentario {% if loop.index <= total - 3 %}oculto{% endif %}">
       <a href="/p/{{ c.autor.handle }}" aria-label="Perfil de {{ c.autor.nombre }}">{{ avatar(c.autor, 32) }}</a>
       <div>
-        <div class="comentario-burbuja"><a href="/p/{{ c.autor.handle }}">{{ c.autor.nombre }}</a><p>{{ c.texto }}</p></div>
+        <div class="comentario-burbuja"><a href="/p/{{ c.autor.handle }}">{{ c.autor.nombre }}</a><p>{{ c.texto|enlazar(c.menciones) }}</p></div>
         <div class="comentario-pie">
           <span class="tenue">{{ c.creado|hace }}</span>
           {{ corazon_comentario(c) }}
@@ -205,7 +220,7 @@ Cuenta oficial
     {% if usuario and perfil %}
     <form class="form-comentario" data-id="{{ post.id }}">
       {{ avatar(perfil, 32) }}
-      <input type="text" maxlength="1000" placeholder="Comenta como {{ perfil.nombre }}…" aria-label="Escribe un comentario" data-emojis>
+      <input type="text" maxlength="1000" placeholder="Comenta como {{ perfil.nombre }}… (@ para etiquetar)" aria-label="Escribe un comentario" data-emojis data-menciones>
       <button class="btn-icono" aria-label="Enviar comentario">{{ icono('enviar', 18) }}</button>
     </form>
     {% endif %}
