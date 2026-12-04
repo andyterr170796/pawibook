@@ -42,6 +42,8 @@ os.environ.update({
     "PAWIBOOK_MODELO_FILTRO": "",
     "PAWIBOOK_SUPERADMIN": "",
     "PAWIBOOK_CLARITY_ID": "",
+    "PAWIBOOK_VAPID_PUBLICA": "",
+    "PAWIBOOK_VAPID_PRIVADA": "",
     "PAWIBOOK_METRICAS_SEG": "0",  # las visitas se guardan solo al llamar a metricas.guardar()
     "PAWIBOOK_DATABASE_URL": os.getenv("PAWIBOOK_PRUEBAS_PG", ""),
 })

@@ -648,6 +648,19 @@ class EnvioFormulario(Base):
     creado = Column(DateTime, default=datetime.now, index=True)
 
 
+class SuscripcionPush(Base):
+    """Un navegador que aceptó las notificaciones push (push.py). `portal` = de qué portal recibe avisos:
+    personas (sus mascotas) o negocios (sus negocios), porque cada uno vive en su propia dirección."""
+    __tablename__ = "suscripciones_push"
+    id = Column(Integer, primary_key=True)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    portal = Column(String(10), nullable=False, default="personas")
+    endpoint = Column(String(1000), unique=True, nullable=False)
+    p256dh = Column(String(200), nullable=False)
+    auth = Column(String(100), nullable=False)
+    creado = Column(DateTime, default=datetime.now)
+
+
 class VisitaDiaria(Base):
     """Páginas vistas por día, ruta («/p/{handle}», no cada perfil), tipo de dispositivo y si había sesión
     (metricas.py). Sin cookies ni datos de la persona: solo contadores."""

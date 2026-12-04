@@ -53,6 +53,9 @@
 <a class="banner-aviso reunido mb" href="{{ rp('/adopciones') }}"><span class="emoji">💌</span><span>Tienes {{ stats.solicitudes_nuevas }} solicitud{{ 'es' if stats.solicitudes_nuevas > 1 }} de adopción por responder →</span></a>
 {% endif %}
 
+{% set push_titulo = 'Entérate al instante de citas, calificaciones y solicitudes' %}
+{% set push_detalle = 'Activa los avisos en este navegador: te llegan aunque no tengas el panel abierto (en el celular, como cualquier app).' %}
+{% include "_push.html" %}
 <div class="stats">
   {% if stats.en_adopcion is defined %}
   <a class="card stat stat-enlace" href="{{ rp('/adopciones') }}"><b>{{ stats.en_adopcion }}</b><span>En adopción</span><small>{{ stats.adoptados }} adoptad{{ 'o' if stats.adoptados == 1 else 'os' }}</small></a>

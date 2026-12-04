@@ -141,6 +141,83 @@
     tabbar.scrollLeft = tabActual.offsetLeft - (tabbar.clientWidth - tabActual.offsetWidth) / 2;
   }
 
+  // ------------------------------------------------------------ notificaciones push (push.py)
+  // Solo con sesión y con la clave pública del servidor. El permiso se pide al tocar «Activar» (nunca solo).
+  const clavePush = ($('meta[name="pawibook-push"]') || {}).content || "";
+  const soportaPush = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const esIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const instalada = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  let registroSW = null;
+  const bytesClave = (b64) => {
+    const s = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
+    return Uint8Array.from(s, (c) => c.charCodeAt(0));
+  };
+  async function pintarPush() {
+    const cajas = $$("[data-push-caja]");
+    if (!cajas.length) return;
+    let texto = null, activa = false, puede = soportaPush && !!clavePush;
+    if (!puede) {
+      texto = esIOS && !instalada
+        ? "En iPhone: toca Compartir → «Agregar a inicio», abre Pawibook desde ese ícono y actívalas ahí."
+        : "Este navegador no permite notificaciones. Prueba con Chrome, Edge o Firefox.";
+    } else if (Notification.permission === "denied") {
+      puede = false;
+      texto = "Las bloqueaste en este navegador: actívalas en el candado junto a la dirección y vuelve a intentarlo.";
+    } else if (registroSW) {
+      activa = !!(await registroSW.pushManager.getSubscription()) && Notification.permission === "granted";
+      if (activa) texto = "Activadas en este navegador. Te avisaremos aunque Pawibook esté cerrado.";
+    }
+    cajas.forEach((c) => {
+      c.hidden = false;
+      const estado = $("[data-push-estado]", c);
+      if (estado.dataset.inicial === undefined) estado.dataset.inicial = estado.textContent;
+      estado.textContent = texto || estado.dataset.inicial;
+      $('[data-push="activar"]', c).hidden = !puede || activa;
+      $('[data-push="desactivar"]', c).hidden = !activa;
+      c.classList.toggle("activa", activa);
+    });
+  }
+  if (soportaPush && clavePush && document.body.hasAttribute("data-sesion")) {
+    navigator.serviceWorker.register("/sw.js").then(async (r) => {
+      registroSW = r;
+      const sub = await r.pushManager.getSubscription();  // si ya estaba activa, el servidor la mantiene al día
+      if (sub && Notification.permission === "granted") api("/api/push/suscribir", sub.toJSON()).catch(() => {});
+      pintarPush();
+    }).catch(() => pintarPush());
+  } else {
+    pintarPush();
+  }
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-push]");
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const reg = registroSW || await navigator.serviceWorker.ready;
+      if (b.dataset.push === "activar") {
+        if (await Notification.requestPermission() !== "granted") return;
+        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesClave(clavePush) });
+        await api("/api/push/suscribir", sub.toJSON());
+        toast("¡Listo! Te avisaremos aunque Pawibook esté cerrado.");
+      } else {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) { await api("/api/push/desuscribir", { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
+        toast("Listo: este navegador ya no recibirá avisos.");
+      }
+    } catch (_) {
+      toast("No se pudo cambiar. Inténtalo de nuevo.", "error");
+    } finally {
+      b.disabled = false;
+      pintarPush();
+    }
+  });
+  // Al cerrar sesión, este navegador deja de estar suscrito (el servidor borra su suscripción con la sesión)
+  document.addEventListener("submit", (e) => {
+    const f = e.target;
+    if (registroSW && f.action && /\/logout$/.test(new URL(f.action, location.href).pathname)) {
+      registroSW.pushManager.getSubscription().then((s) => s && s.unsubscribe()).catch(() => {});
+    }
+  });
+
   // ------------------------------------------------------------ confirmaciones
   document.addEventListener("submit", (e) => {
     const f = e.target;

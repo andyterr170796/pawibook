@@ -3,6 +3,7 @@
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina"><div><h1>Notificaciones</h1><p>Recordatorios, nuevos seguidores, comentarios y más.</p></div></div>
+{% include "_push.html" %}
 <div class="card" style="overflow:hidden">
   {% for n in lista %}
   <a class="notif {% if n.id in nuevas %}nueva{% endif %}" href="{{ n.enlace or '#' }}">

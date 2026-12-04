@@ -394,6 +394,8 @@ $Opcionales = @(
     @{ Var = "PAWIBOOK_MODELO_FILTRO";   Secreto = $null },
     @{ Var = "PAWIBOOK_SUPERADMIN";      Secreto = "superadmin-email" },
     @{ Var = "PAWIBOOK_CLARITY_ID";      Secreto = $null },
+    @{ Var = "PAWIBOOK_VAPID_PUBLICA";   Secreto = $null },
+    @{ Var = "PAWIBOOK_VAPID_PRIVADA";   Secreto = "vapid-privada" },
     @{ Var = "PAWIBOOK_OCULTAR_PROVEEDORES"; Secreto = $null }
 )
 

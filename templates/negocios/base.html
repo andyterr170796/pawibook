@@ -11,6 +11,10 @@
   <link rel="icon" href="/static/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="/static/img/icono.png">
   <link rel="apple-touch-icon" href="/static/img/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  {% if push_publica %}<meta name="pawibook-push" content="{{ push_publica }}">{% endif %}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -25,10 +29,10 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=37">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=40">
   {% block head %}{% endblock %}
 </head>
-<body class="portal-negocios">
+<body class="portal-negocios"{% if usuario %} data-sesion{% endif %}>
 {% import "_macros.html" as m with context %}
 {% macro nav_n(ruta_portal, ico, texto, contador=0, clave='') -%}
 {% set activa = ruta == ('/business' ~ ruta_portal) or (ruta_portal == '/' and ruta == '/business/') %}
@@ -162,7 +166,7 @@
 
 {% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=17"></script>
+<script src="/static/js/pawibook.js?v=18"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

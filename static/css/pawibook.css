@@ -1790,3 +1790,12 @@ a.calificacion:hover b { color: var(--azul); }
 .chat-form .btn { flex-shrink: 0; }
 .invitacion-familia { max-width: 560px; margin: 24px auto; text-align: center; }
 .invitacion-familia h1 { margin: 14px 0 8px; }
+
+/* ------------------------------------------------------------ activar notificaciones push (_push.html) */
+.aviso-push { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; border: 1px solid var(--azul-100); }
+.aviso-push[hidden], .aviso-push [hidden] { display: none !important; }
+.aviso-push.activa { border-color: var(--verde-100); }
+.aviso-push-icono { font-size: 1.8rem; line-height: 1; }
+.aviso-push-texto { flex: 1 1 260px; min-width: 0; }
+.aviso-push-texto p { margin: 2px 0 0; font-size: .88rem; }
+.aviso-push-botones { display: flex; gap: 8px; flex-wrap: wrap; }

@@ -43,6 +43,7 @@ import familia
 import metricas
 import negocios
 import portales
+import push
 import resenas
 import seguridad
 import social
@@ -352,6 +353,7 @@ def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx)
         # mascotas que la cuenta creó o comparte (para «Tu mascota», borrar publicaciones, no seguirse a sí misma)
         "ids_mios": {x.id for x in u.mis_perfiles} if u else set(),
         "familia_sin_leer": familia.sin_leer(db, u) if u and not en_negocios else {},
+        "push_publica": push.clave_publica() if u and push.disponible() else "",
         "flash": request.session.pop("flash", None), "hoy": date.today(),
         "asistente_activo": asistente.disponible(), "ruta": request.url.path, "clarity_id": clarity_de(request, u),
     }
@@ -399,6 +401,7 @@ def notificar(db: Session, perfil_id: int, tipo: str, texto: str, enlace: str = 
         return
     db.add(Notificacion(perfil_id=perfil_id, tipo=tipo, texto=texto[:400], enlace=enlace,
                         actor_id=actor_id, clave=clave))
+    push.avisar_notificacion(db, perfil_id, texto, enlace, actor_id)  # aviso del navegador, si lo activó
 
 
 def ids_seguidos(db: Session, usuario_id: int) -> set:
@@ -422,6 +425,12 @@ def procesar_recordatorios(request: Request, db: Session, u: Usuario):
     if ahora - request.session.get("ult_recordatorio", 0) < 600:
         return
     request.session["ult_recordatorio"] = ahora
+    crear_recordatorios(db, u)
+
+
+def crear_recordatorios(db: Session, u: Usuario):
+    """Alertas del calendario y cumpleaños pendientes de una cuenta. La llaman procesar_recordatorios (al navegar) y
+    push.revisar_recordatorios (en segundo plano, para que el aviso llegue aunque no abra Pawibook)."""
     hoy = date.today()
     mascotas = [p for p in u.mis_perfiles if p.presente]  # sin recordatorios para las que están en memoria
     if not mascotas:
@@ -439,7 +448,7 @@ def procesar_recordatorios(request: Request, db: Session, u: Usuario):
             notificar(db, e.perfil_id, "recordatorio",
                       f"{emoji} Recordatorio: {e.titulo} de {nombres[e.perfil_id]} es {cuando}"
                       + (f" a las {e.hora}" if e.hora else "") + ".",
-                      f"/calendario?mes={e.fecha:%Y-%m}")
+                      f"/calendario?mes={e.fecha:%Y-%m}", clave=f"alerta:{e.id}:{e.fecha:%Y%m%d}:{e.alerta_dias}")
             e.alerta_enviada = True
 
     for m in mascotas:
@@ -944,6 +953,8 @@ def verificar_correo(request: Request, token: str = ""):
 @app.post("/logout")
 @app.post("/business/logout")
 def logout(request: Request):
+    db = obtener_db(request)
+    push.olvidar_al_salir(request, db, usuario_sesion(request, db))  # este navegador deja de recibir sus avisos
     request.session.clear()
     return RedirectResponse(portales.rp(request, "/"), 303)
 
@@ -3387,6 +3398,7 @@ citas.instalar(app, sys.modules[__name__])
 resenas.instalar(app, sys.modules[__name__])
 metricas.instalar(app, sys.modules[__name__])  # panel /superadmin
 familia.instalar(app, sys.modules[__name__])  # mascotas con varios dueños
+push.instalar(app, sys.modules[__name__])  # notificaciones push, service worker y manifiesto
 
 
 def iniciar_ngrok(puerto: int, variable: str = "NGROK_DOMAIN") -> Optional[str]:

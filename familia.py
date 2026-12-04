@@ -322,6 +322,9 @@ async def enviar_mensaje(request: Request, handle: str):
     db.add(x)
     db.commit()
     marcar_leidos(db, pf, u)
+    import push  # aviso del navegador a los demás dueños (los mensajes seguidos se juntan en uno: etiqueta)
+    push.avisar(db, push.duenos_de(db, pf) - {u.id}, "personas", f"{pf.nombre} · familia",
+                f"{u.nombre.split()[0]}: {texto[:160]}", f"/p/{pf.handle}/familia#chat", etiqueta=f"familia-{pf.id}")
     if quiere_json:
         return {"ok": True, "mensaje": mensaje_a_datos(x, u)}
     return RedirectResponse(f"/p/{pf.handle}/familia#chat", 303)

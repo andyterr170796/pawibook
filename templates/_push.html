@@ -1,0 +1,14 @@
+{# Activar las notificaciones push en este navegador (push.py + pawibook.js). Sin claves VAPID no sale. #}
+{% if push_publica %}
+<section class="card card-pad aviso-push" data-push-caja hidden>
+  <span class="aviso-push-icono" aria-hidden="true">🔔</span>
+  <div class="aviso-push-texto">
+    <b>{{ push_titulo or 'Recibe los avisos aunque no tengas Pawibook abierto' }}</b>
+    <p class="tenue" data-push-estado>{{ push_detalle or 'Como en WhatsApp Web: te avisamos en la computadora o el celular cuando alguien comenta, te sigue, se acerca una vacuna o hay una mascota perdida cerca.' }}</p>
+  </div>
+  <div class="aviso-push-botones">
+    <button type="button" class="btn btn-primario btn-chico" data-push="activar">Activar notificaciones</button>
+    <button type="button" class="btn btn-fantasma btn-chico" data-push="desactivar" hidden>Desactivar en este navegador</button>
+  </div>
+</section>
+{% endif %}
