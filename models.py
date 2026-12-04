@@ -67,6 +67,19 @@ class Usuario(Base):
 
     perfiles = relationship("Perfil", back_populates="usuario", cascade="all, delete-orphan",
                             order_by="Perfil.id")
+    # Mascotas de otras cuentas que esta cuenta también cuida (familia.py): ver mis_perfiles
+    compartidos = relationship("Perfil", secondary="duenos_mascota", viewonly=True, order_by="Perfil.id")
+
+    @property
+    def mis_perfiles(self):
+        """Sus perfiles más las mascotas que comparte con otras familias (las que creó otra cuenta y lo invitó)."""
+        propios = list(self.perfiles)
+        ids = {p.id for p in propios}
+        return propios + [p for p in self.compartidos if p.id not in ids]
+
+    def es_dueno(self, pf) -> bool:
+        """Creó el perfil o lo cuida como otro dueño (puede usarlo, editarlo y manejar su calendario)."""
+        return bool(pf) and (pf.usuario_id == self.id or any(p.id == pf.id for p in self.compartidos))
 
     @property
     def apellido_familia(self):
@@ -180,6 +193,70 @@ class Perfil(Base):
     def lista_tags(self):
         """Mascotas: tags. Restaurantes pet friendly: claves de AMENIDADES_PET_FRIENDLY."""
         return [t.strip() for t in (self.tags or "").split(",") if t.strip()]
+
+
+class DuenoMascota(Base):
+    """Otra cuenta que también es dueña de una mascota (la invitó quien creó el perfil, que la administra).
+    Puede usarla, editar su perfil, manejar su calendario y ver su chat y sus notas; no puede eliminarla,
+    marcarla en memoria ni invitar o quitar a otros."""
+    __tablename__ = "duenos_mascota"
+    __table_args__ = (UniqueConstraint("perfil_id", "usuario_id"),)
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    creado = Column(DateTime, default=datetime.now)
+
+    usuario = relationship("Usuario")
+
+
+class InvitacionMascota(Base):
+    """Enlace de un solo uso para sumarse como dueño de una mascota (vence a los familia.DIAS_INVITACION).
+    Solo se guarda el SHA-256 del token. Con `email`, solo esa cuenta puede aceptarla."""
+    __tablename__ = "invitaciones_mascota"
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    creada_por = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False)
+    token_hash = Column(String(64), unique=True, index=True, nullable=False)
+    email = Column(String(200))
+    expira = Column(DateTime, nullable=False)
+    usada = Column(DateTime)
+    creado = Column(DateTime, default=datetime.now)
+
+
+class MensajeFamilia(Base):
+    """Chat privado entre los dueños de una mascota."""
+    __tablename__ = "mensajes_familia"
+    __table_args__ = {"sqlite_autoincrement": True}
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False)
+    texto = Column(String(1000), nullable=False)
+    creado = Column(DateTime, default=datetime.now)
+
+    usuario = relationship("Usuario")
+
+
+class LecturaFamilia(Base):
+    """Hasta qué mensaje leyó cada dueño el chat de una mascota (para el número de mensajes sin leer)."""
+    __tablename__ = "lecturas_familia"
+    __table_args__ = (UniqueConstraint("perfil_id", "usuario_id"),)
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), index=True, nullable=False)
+    ultimo_id = Column(Integer, nullable=False, default=0)
+
+
+class NotaMascota(Base):
+    """Nota compartida entre los dueños de una mascota (alergias, medicinas, horarios). Las fijadas van arriba."""
+    __tablename__ = "notas_mascota"
+    id = Column(Integer, primary_key=True)
+    perfil_id = Column(Integer, ForeignKey("perfiles.id", ondelete="CASCADE"), index=True, nullable=False)
+    usuario_id = Column(Integer, ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False)
+    texto = Column(String(1000), nullable=False)
+    fijada = Column(Boolean, default=False, nullable=False)
+    creado = Column(DateTime, default=datetime.now)
+
+    usuario = relationship("Usuario")
 
 
 class Seguimiento(Base):

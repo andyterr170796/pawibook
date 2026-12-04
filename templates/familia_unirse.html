@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Invitación a una familia{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+
+{% block contenido %}
+<section class="card card-pad invitacion-familia">
+  {% if error %}
+  <div class="emoji-grande">🐾</div>
+  <h1>Invitación no válida</h1>
+  <p class="suave">{{ error }}</p>
+  <a class="btn btn-secundario" href="/">Ir al inicio</a>
+  {% else %}
+  <div class="fila" style="gap:16px;align-items:center;justify-content:center">{{ avatar(pf, 84) }}</div>
+  <h1>Te invitan a la familia de {{ pf.nombre }}</h1>
+  <p class="suave">{{ pf.nombre }} es {{ cat.ESPECIES.get(pf.especie or 'otro', ('mascota',))[0]|lower }}{% if pf.raza %} {{ pf.raza }}{% endif %}{% if pf.familia %} de la familia {{ pf.familia }}{% endif %}. Como otro dueño podrás publicar como {{ pf.nombre }}, editar su perfil, llevar su calendario y usar el chat y las notas de su familia.</p>
+  {% if ya_es_dueno %}
+  <p><b>Ya eres parte de su familia.</b></p>
+  <a class="btn btn-primario" href="/p/{{ pf.handle }}/familia">Ir a la familia de {{ pf.nombre }}</a>
+  {% elif usuario %}
+  <form method="post" action="/familia/unirse" class="fila envolver" style="gap:8px;justify-content:center">
+    <input type="hidden" name="token" value="{{ token }}">
+    <button class="btn btn-primario" type="submit">🐾 Aceptar y ser parte de su familia</button>
+    <a class="btn btn-fantasma" href="/">No, gracias</a>
+  </form>
+  {% else %}
+  <p>Para aceptar, entra con tu cuenta de Pawibook{% if inv.email %} (la de <b>{{ inv.email }}</b>){% endif %}. Si aún no tienes una, créala y vuelve a abrir este mismo enlace.</p>
+  <div class="fila envolver" style="gap:8px;justify-content:center">
+    <a class="btn btn-primario" href="/login?next={{ siguiente }}">Iniciar sesión</a>
+    <a class="btn btn-secundario" href="/registro">Crear cuenta</a>
+  </div>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}

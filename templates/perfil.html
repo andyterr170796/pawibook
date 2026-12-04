@@ -44,6 +44,9 @@
         <form method="post" action="/perfil/{{ pf.id }}/memoria/quitar" data-confirmar="¿Quitar a {{ pf.nombre }} de memoria? Su perfil volverá a verse como antes."><button class="btn btn-fantasma btn-chico">↩️ Quitar de memoria</button></form>
       {% elif es_mio %}
         <a class="btn btn-secundario btn-chico" href="/perfil/{{ pf.id }}/editar">{{ icono('editar', 16) }} Editar perfil</a>
+        {% if pf.es_mascota %}{% set sin_leer_aqui = familia_sin_leer.get(pf.id, 0) %}
+        <a class="btn btn-suave btn-chico" href="/p/{{ pf.handle }}/familia" title="Dueños, chat y notas de {{ pf.nombre }}">{{ icono('usuarios', 16) }} Familia{% if n_duenos %} ({{ n_duenos + 1 }}){% endif %}{% if sin_leer_aqui %}<span class="pill">{{ sin_leer_aqui }}</span>{% endif %}</a>
+        {% endif %}
         {% if perfil and perfil.id != pf.id %}
         <form method="post" action="/perfil/activar/{{ pf.id }}"><button class="btn btn-suave btn-chico">{{ icono('cambiar', 16) }} Usar este perfil</button></form>
         {% endif %}
@@ -56,8 +59,10 @@
             <a class="menu-item" href="/perdidos/nuevo?tipo=perdido&mascota={{ pf.id }}">{{ icono('alerta', 18) }}
               <span><b>Reportar pérdida</b><small>Avisamos a tus vecinos y amigos</small></span></a>
             {% endif %}
+            {% if administra %}
             <a class="menu-item" href="/perfil/{{ pf.id }}/memoria"><span class="ico-emoji" aria-hidden="true">🌈</span>
               <span><b>En memoria</b><small>Si {{ pf.nombre }} falleció, guarda su perfil en Personal</small></span></a>
+            {% endif %}
           </div>
         </details>
         {% endif %}

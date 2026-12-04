@@ -25,7 +25,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=36">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=37">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -133,7 +133,7 @@
     {% endif %}
     <nav class="nav-lateral">
       {{ m.nav('/', 'inicio', 'Inicio') }}
-      {{ m.nav('/mis-perfiles', 'huella', 'Mis mascotas') }}
+      {{ m.nav('/mis-perfiles', 'huella', 'Mis mascotas', familia_sin_leer.values()|sum) }}
       {{ m.nav('/amigos', 'usuarios', 'Amigos') }}
       {{ m.nav('/buscar', 'buscar', 'Buscar') }}
       {% if perfil and perfil.es_mascota %}{{ m.nav('/pareja', 'corazon', 'Pareja') }}{% endif %}

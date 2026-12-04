@@ -102,7 +102,7 @@ class PruebasConfirmarCorreo(unittest.TestCase):
         c = self.cliente()
         r = c.get(enlace, follow_redirects=False)
         self.assertEqual(r.headers["location"], "/perfil/nuevo?bienvenida=1")
-        self.assertEqual(r.headers.get("referrer-policy"), "no-referrer", "el token no se filtra")
+        self.assertEqual(r.headers.get("referrer-policy"), "same-origin", "el token no se filtra a otros sitios")
         self.assertTrue(self.usuario().correo_verificado)
         self.assertEqual(c.get("/perfil/nuevo").status_code, 200, "queda con la sesión abierta")
         otro = self.cliente()

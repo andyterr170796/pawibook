@@ -1732,3 +1732,36 @@ a.calificacion:hover b { color: var(--azul); }
 }
 .tema-opciones button:hover { color: var(--texto); }
 .tema-opciones button[aria-pressed=true] { background: var(--superficie); color: var(--azul-900); box-shadow: var(--sombra); }
+
+/* ------------------------------------------------------------ familia de la mascota: dueños, chat y notas (familia.py) */
+.familia-columnas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+@media (max-width: 960px) { .familia-columnas { grid-template-columns: minmax(0, 1fr); } .chat-familia { order: -1; } }
+/* en el celular el botón flotante de Pawi taparía el de enviar del chat (Pawi sigue en el menú) */
+@media (max-width: 860px) { body:has(.chat-familia) .pawi-boton { display: none; } }
+.familia-duenos, .familia-pendientes, .notas-lista { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 10px; }
+.familia-duenos li { display: flex; align-items: center; gap: 10px; }
+.familia-nombre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.familia-nombre small { color: var(--texto-3); font-size: .8rem; }
+.familia-pendientes li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .9rem; overflow-wrap: anywhere; }
+.enlace-familia { flex-direction: column; align-items: stretch; }
+.enlace-familia .input { font-size: .85rem; }
+.nota-form textarea.input { min-height: 64px; resize: vertical; }
+.notas-lista { margin-top: 14px; }
+.nota { border: 1px solid var(--borde); border-radius: 12px; padding: 10px 12px; background: var(--superficie-2); }
+.nota.fijada { border-color: var(--arena); background: var(--arena-50); }
+.nota p { margin: 0 0 6px; white-space: pre-line; overflow-wrap: anywhere; }
+.nota-pie { gap: 6px; }
+.chat-familia { display: flex; flex-direction: column; height: min(72vh, 640px); overflow: hidden; }
+.chat-cabecera { padding: 16px 18px 8px; margin: 0; }
+.chat-mensajes { flex: 1; overflow-y: auto; padding: 8px 18px; display: flex; flex-direction: column; gap: 8px; background: var(--superficie-2); }
+.msg-familia { align-self: flex-start; max-width: 82%; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px 14px 14px 4px; padding: 7px 11px; display: flex; flex-direction: column; }
+.msg-familia.mio { align-self: flex-end; background: var(--azul-fondo); border-color: var(--azul-fondo); color: #fff; border-radius: 14px 14px 4px 14px; }
+.msg-familia b { font-size: .75rem; opacity: .8; }
+.msg-familia span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg-familia small { font-size: .7rem; opacity: .7; align-self: flex-end; }
+.chat-vacio { margin: auto; text-align: center; max-width: 34ch; }
+.chat-form { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--borde); background: var(--superficie); }
+.chat-form textarea { flex: 1; resize: none; border: 1px solid var(--borde-fuerte); border-radius: 14px; padding: 10px 12px; font: inherit; min-height: 44px; max-height: 120px; background: var(--superficie); color: var(--texto); }
+.chat-form .btn { flex-shrink: 0; }
+.invitacion-familia { max-width: 560px; margin: 24px auto; text-align: center; }
+.invitacion-familia h1 { margin: 14px 0 8px; }

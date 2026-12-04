@@ -39,6 +39,7 @@ import asistente
 import catalogos as cat
 import citas
 import correos
+import familia
 import metricas
 import negocios
 import portales
@@ -47,7 +48,7 @@ import seguridad
 import social
 import trivia
 from models import (
-    Anuncio, Comentario, CuentaSocial, EnvioFormulario, Evento, Historia, InteresPareja, Lugar, MascotaAdopcion, MeGusta,
+    Anuncio, Comentario, CuentaSocial, DuenoMascota, EnvioFormulario, Evento, Historia, InteresPareja, Lugar, MascotaAdopcion, MeGusta,
     MeGustaComentario, Notificacion, Perfil, Producto, Publicacion, ReportePerdido, SessionLocal, Seguimiento,
     SolicitudAdopcion, TokenRecuperacion, Usuario, VistaHistoria, VistaPublicacion, engine,
 )
@@ -278,7 +279,7 @@ def perfil_activo(u: Optional[Usuario], db: Session) -> Optional[Perfil]:
     """Mascota con la que se usa el portal de familias. Los negocios se manejan en Pawibook Negocios."""
     if not u:
         return None
-    mascotas = [x for x in u.perfiles if x.presente]  # las que están en memoria no se usan
+    mascotas = [x for x in u.mis_perfiles if x.presente]  # las que están en memoria no se usan
     actual = next((x for x in mascotas if x.id == u.perfil_activo_id), None)
     if actual:
         return actual
@@ -327,8 +328,8 @@ def clarity_de(request: Request, u) -> str:
 
 def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx):
     en_negocios = portales.en_negocios(request)
-    mascotas = [x for x in u.perfiles if x.presente] if u else []
-    entidades = [x for x in u.perfiles if x.es_entidad] if u else []
+    mascotas = [x for x in u.mis_perfiles if x.presente] if u else []
+    entidades = [x for x in u.mis_perfiles if x.es_entidad] if u else []
     sin_leer = 0
     pendientes_admin = 0
     if u:
@@ -342,9 +343,12 @@ def render(request: Request, db: Session, plantilla: str, u=None, p=None, **ctx)
                                 + db.query(func.count(Perfil.id)).filter(Perfil.verificacion == "pendiente").scalar())
     datos = {
         "usuario": u, "perfil": p, "mis_perfiles": mascotas, "mis_negocios": entidades,
-        "mis_recuerdos": [x for x in u.perfiles if x.es_mascota and x.en_memoria] if u else [],
+        "mis_recuerdos": [x for x in u.mis_perfiles if x.es_mascota and x.en_memoria] if u else [],
         "portal": "negocios" if en_negocios else "personas",
         "notif_sin_leer": sin_leer, "pendientes_admin": pendientes_admin, "es_superadmin": metricas.es_superadmin(u),
+        # mascotas que la cuenta creó o comparte (para «Tu mascota», borrar publicaciones, no seguirse a sí misma)
+        "ids_mios": {x.id for x in u.mis_perfiles} if u else set(),
+        "familia_sin_leer": familia.sin_leer(db, u) if u and not en_negocios else {},
         "flash": request.session.pop("flash", None), "hoy": date.today(),
         "asistente_activo": asistente.disponible(), "ruta": request.url.path, "clarity_id": clarity_de(request, u),
     }
@@ -401,7 +405,7 @@ def ids_seguidos(db: Session, usuario_id: int) -> set:
 
 def nombre_familia(u: Usuario) -> str:
     """Cómo ven los demás a una cuenta: por sus mascotas (el nombre del dueño no se muestra)."""
-    nombres = [x.nombre for x in u.perfiles if x.presente]
+    nombres = [x.nombre for x in u.perfiles if x.presente]  # las que creó (las compartidas son de otra familia)
     if not nombres:
         return "Una familia de Pawibook"
     if len(nombres) > 3:
@@ -416,7 +420,7 @@ def procesar_recordatorios(request: Request, db: Session, u: Usuario):
         return
     request.session["ult_recordatorio"] = ahora
     hoy = date.today()
-    mascotas = [p for p in u.perfiles if p.presente]  # sin recordatorios para las que están en memoria
+    mascotas = [p for p in u.mis_perfiles if p.presente]  # sin recordatorios para las que están en memoria
     if not mascotas:
         return
     ids = [m.id for m in mascotas]
@@ -526,7 +530,7 @@ def anuncios_activos(db: Session, tipo: str, limite: int, contar: bool = True):
 
 def mis_mascotas(u: Usuario):
     """Mascotas de la cuenta que no están en memoria (calendario, avisos de perdidos, selector)."""
-    return [x for x in u.perfiles if x.presente]
+    return [x for x in u.mis_perfiles if x.presente]
 
 
 def ids_en_memoria(db: Session) -> set:
@@ -555,7 +559,7 @@ def ordenar_inicio(db: Session, u: Usuario, p: Perfil, seguidos: set, desde: dat
     (o a las que ya les dio me gusta) bajan mucho: así primero salen las nuevas. `desde` es la hora de la primera
     página: las siguientes páginas usan el mismo orden y no repiten."""
     memoria = ids_en_memoria(db)
-    mios = {x.id for x in u.perfiles}
+    mios = {x.id for x in u.mis_perfiles}
     oficiales = ids_oficiales(db)
     q = (db.query(Publicacion.id, Publicacion.perfil_id, Publicacion.creado, Perfil.tipo, Perfil.distrito,
                   Perfil.especie)
@@ -624,7 +628,7 @@ def inicio(request: Request, pagina: int = 1, t: Optional[int] = None):
 
     seguidos = ids_seguidos(db, u.id)  # el inicio es de la cuenta: no cambia al cambiar de mascota
     memoria = ids_en_memoria(db)
-    autores = (seguidos | {x.id for x in u.perfiles} | ids_oficiales(db)) - memoria  # historias
+    autores = (seguidos | {x.id for x in u.mis_perfiles} | ids_oficiales(db)) - memoria  # historias
     # Las páginas siguientes usan la hora de la primera (t) para no repetir ni saltarse publicaciones
     pagina = max(1, min(pagina or 1, CANDIDATOS_INICIO // POR_PAGINA_INICIO))
     ahora = datetime.now()
@@ -674,7 +678,7 @@ def proximos_eventos(db: Session, u: Usuario, hoy: date, dias: int = 30, limite:
         for m in mascotas + amigos:
             cumple, faltan = proximo_cumpleanos(m.fecha_nacimiento, hoy)
             if cumple and faltan <= dias:
-                propio = m.usuario_id == u.id
+                propio = u.es_dueno(m)
                 items.append({"fecha": cumple, "hora": None, "mascota": m, "tipo": "cumpleanos", "dias": faltan,
                               "titulo": f"Cumpleaños de {m.nombre}" + ("" if propio else " (amigo)")})
     items.sort(key=lambda x: (x["fecha"], x["hora"] or ""))
@@ -682,7 +686,7 @@ def proximos_eventos(db: Session, u: Usuario, hoy: date, dias: int = 30, limite:
 
 
 def sugerir_perfiles(db: Session, u: Usuario, p: Perfil, seguidos: set, limite: int):
-    mios = {x.id for x in u.perfiles}
+    mios = {x.id for x in u.mis_perfiles}
     candidatos = (db.query(Perfil).filter(~Perfil.id.in_(seguidos | mios), Perfil.en_memoria.is_(False))
                   .order_by(Perfil.id.desc()).limit(300).all())
 
@@ -1108,10 +1112,12 @@ def token_vigente(db: Session, token: str) -> Optional[TokenRecuperacion]:
 
 
 def sin_cache(respuesta, sin_referer: bool = False):
-    """Páginas con datos de acceso: que el navegador no las guarde ni filtre el token en el Referer."""
+    """Páginas con datos de acceso: que el navegador no las guarde ni filtre el token en el Referer.
+    «same-origin» y no «no-referrer»: con no-referrer los formularios de la página mandan «Origin: null» y la
+    protección de origen (seguridad.es_origen_ajeno) los rechaza; same-origin no manda nada a otros sitios."""
     respuesta.headers["Cache-Control"] = "no-store"
     if sin_referer:
-        respuesta.headers["Referrer-Policy"] = "no-referrer"
+        respuesta.headers["Referrer-Policy"] = "same-origin"
     return respuesta
 
 
@@ -1284,6 +1290,8 @@ async def eliminar_cuenta(request: Request):
         seguridad.registrar("eliminar_cuenta_fallido", request, usuario=u.id)
         return con_error("La contraseña no es correcta.")
     uid, email, nombre = u.id, u.email, u.nombre
+    familia.transferir_al_borrar(db, u)  # las mascotas con otros dueños pasan al más antiguo, no se borran
+    db.refresh(u)
     for pf in list(u.perfiles):  # sus fotos, publicaciones, historias, catálogo, adopciones y anuncios
         borrar_perfil(db, u, pf)
     for (foto,) in db.query(ReportePerdido.foto).filter(ReportePerdido.usuario_id == uid):
@@ -1349,7 +1357,7 @@ def eliminar_publicacion(request: Request, pid: int):
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
     post = db.get(Publicacion, pid)
-    if not post or post.perfil_id not in {x.id for x in u.perfiles}:
+    if not post or post.perfil_id not in {x.id for x in u.mis_perfiles}:
         raise HTTPException(404)
     borrar_archivo(post.imagen)
     db.delete(post)
@@ -1410,7 +1418,7 @@ def eliminar_comentario(request: Request, cid: int):
     c = db.get(Comentario, cid)
     if not c:
         raise HTTPException(404)
-    mios = {x.id for x in u.perfiles}
+    mios = {x.id for x in u.mis_perfiles}
     post = db.get(Publicacion, c.publicacion_id)
     if c.perfil_id not in mios and (not post or post.perfil_id not in mios):
         raise HTTPException(403)
@@ -1513,7 +1521,7 @@ def historias_para(db: Session, u: Usuario, p: Perfil, autores: set) -> list:
              .order_by(Historia.creado, Historia.id).all())
     if not lista:
         return []
-    mias = {x.id for x in u.perfiles}
+    mias = {x.id for x in u.mis_perfiles}
     vistas = {}  # vistas de la cuenta (con cualquiera de sus mascotas): historia_id -> le dio corazón
     for hid, me_gusta in db.query(VistaHistoria.historia_id, VistaHistoria.me_gusta).filter(
             VistaHistoria.perfil_id.in_(mias), VistaHistoria.historia_id.in_([h.id for h in lista])):
@@ -1556,7 +1564,7 @@ def datos_historias(grupos: list) -> list:
 
 def borrar_historia(db: Session, u: Usuario, hid: int) -> bool:
     h = db.get(Historia, hid)
-    if not h or h.perfil_id not in {x.id for x in u.perfiles}:
+    if not h or h.perfil_id not in {x.id for x in u.mis_perfiles}:
         return False
     borrar_archivo(h.imagen)
     db.delete(h)
@@ -1574,7 +1582,7 @@ def historia_vigente(db: Session, hid: int) -> Historia:
 def vista_de(db: Session, h: Historia, u: Usuario, p: Perfil) -> VistaHistoria:
     """La vista de la cuenta (una sola aunque tenga varias mascotas); si no hay, se crea con la mascota activa."""
     v = db.query(VistaHistoria).filter(VistaHistoria.historia_id == h.id,
-                                       VistaHistoria.perfil_id.in_([x.id for x in u.perfiles])).first()
+                                       VistaHistoria.perfil_id.in_([x.id for x in u.mis_perfiles])).first()
     if not v:
         v = VistaHistoria(historia_id=h.id, perfil_id=p.id, me_gusta=False)
         db.add(v)
@@ -1605,7 +1613,7 @@ def ver_historia(request: Request, hid: int):
     db = obtener_db(request)
     u, p = requiere_api(request, db)
     h = historia_vigente(db, hid)
-    if h.autor.usuario_id != u.id:  # las vistas propias no cuentan
+    if not u.es_dueno(h.autor):  # las vistas propias no cuentan
         vista_de(db, h, u, p)
         try:
             db.commit()
@@ -1619,7 +1627,7 @@ def corazon_historia(request: Request, hid: int):
     db = obtener_db(request)
     u, p = requiere_api(request, db)
     h = historia_vigente(db, hid)
-    if h.autor.usuario_id == u.id:
+    if u.es_dueno(h.autor):
         raise HTTPException(400, "Es tu propia historia.")
     v = vista_de(db, h, u, p)
     v.me_gusta = not v.me_gusta
@@ -1646,7 +1654,7 @@ def consulta_fotos(db: Session, perfil_id: int):
 
 def perfil_visible(db: Session, handle: str, u: Optional[Usuario]) -> Perfil:
     perfil = db.query(Perfil).filter(Perfil.handle == handle).first()
-    if not perfil or (perfil.en_memoria and not (u and perfil.usuario_id == u.id)):
+    if not perfil or (perfil.en_memoria and not (u and u.es_dueno(perfil))):
         raise HTTPException(404)  # una mascota en memoria solo la ve su dueño
     return perfil
 
@@ -1686,7 +1694,7 @@ def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
                    if perfil.es_mascota else None)
     lo_sigo = bool(u and db.query(Seguimiento.id).filter(
         Seguimiento.usuario_id == u.id, Seguimiento.perfil_id == perfil.id).first())
-    es_mio = bool(u and perfil.usuario_id == u.id)
+    es_mio = bool(u and u.es_dueno(perfil))
     cumple, faltan = proximo_cumpleanos(perfil.fecha_nacimiento) if perfil.es_mascota else (None, None)
     compatible = bool(p and not es_mio and es_compatible(p, perfil))
     interes_enviado = bool(compatible and db.query(InteresPareja.id).filter(
@@ -1709,6 +1717,9 @@ def ver_perfil(request: Request, handle: str, antes: Optional[int] = None):
                          .order_by(ReportePerdido.id.desc()).first())
     fotos_q = consulta_fotos(db, perfil.id)
     return render(request, db, "perfil.html", u, p, pf=perfil, posts=posts, seguidores=seguidores,
+                  administra=bool(u and perfil.usuario_id == u.id),
+                  n_duenos=db.query(func.count(DuenoMascota.id)).filter(DuenoMascota.perfil_id == perfil.id).scalar()
+                  if es_mio else 0,
                   resenas=resenas.datos_perfil(db, perfil, u), recibe_citas=bool(citas.recibe_citas(db, perfil)),
                   fotos=fotos_q.limit(9).all(), n_fotos=fotos_q.count(),
                   siguiendo_n=siguiendo_n, lo_sigo=lo_sigo, es_mio=es_mio, cumple=cumple, faltan=faltan,
@@ -1730,7 +1741,7 @@ def activar_perfil(request: Request, pid: int):
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     perfil = db.get(Perfil, pid)
-    if not perfil or perfil.usuario_id != u.id:
+    if not perfil or not u.es_dueno(perfil):
         raise HTTPException(404)
     if perfil.es_entidad:  # los negocios se usan en Pawibook Negocios
         request.session["negocio_id"] = perfil.id
@@ -1826,11 +1837,12 @@ def editar_perfil_form(request: Request, pid: int):
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     pf = db.get(Perfil, pid)
-    if not pf or pf.usuario_id != u.id:
+    if not pf or not u.es_dueno(pf):
         raise HTTPException(404)
     if pf.es_entidad:
         return RedirectResponse(portales.enlace_ir(request, "negocios", f"/perfil/{pf.id}/editar"), 303)
-    return render(request, db, "perfil_form.html", u, perfil_activo(u, db), datos=perfil_a_datos(pf), nuevo=False)
+    return render(request, db, "perfil_form.html", u, perfil_activo(u, db), datos=perfil_a_datos(pf), nuevo=False,
+                  puede_eliminar=pf.usuario_id == u.id)
 
 
 @app.post("/perfil/{pid}/editar")
@@ -1838,7 +1850,7 @@ async def editar_perfil(request: Request, pid: int):
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     pf = db.get(Perfil, pid)
-    if not pf or pf.usuario_id != u.id or not pf.es_mascota:
+    if not pf or not u.es_dueno(pf) or not pf.es_mascota:
         raise HTTPException(404)
     form = await request.form()
     buscaba = bool(pf.busca_pareja)
@@ -1927,7 +1939,7 @@ async def cambiar_imagen_perfil(request: Request, pid: int):
     db = obtener_db(request)
     u = requiere_usuario(request, db)
     pf = db.get(Perfil, pid)
-    if not pf or pf.usuario_id != u.id:
+    if not pf or not u.es_dueno(pf):
         raise HTTPException(404)
     form = await request.form()
     campo = form.get("campo")
@@ -1996,7 +2008,7 @@ async def eliminar_perfil(request: Request, pid: int):
 # se conservan sus fotos y publicaciones, y deja de salir en inicios, búsquedas, mapa y pareja, sin recordatorios.
 
 def mascota_propia(u: Usuario, pid: int) -> Perfil:
-    pf = next((x for x in u.perfiles if x.id == pid and x.es_mascota), None)
+    pf = next((x for x in u.perfiles if x.id == pid and x.es_mascota), None)  # solo quien la creó
     if not pf:
         raise HTTPException(404)
     return pf
@@ -2026,7 +2038,7 @@ async def memoria_guardar(request: Request, pid: int):
     pf.mensaje_memoria = " ".join(mensaje.split())[:300] or None if isinstance(mensaje, str) else None
     pf.busca_pareja = False
     if u.perfil_activo_id == pf.id:
-        otra = next((x for x in u.perfiles if x.presente and x.id != pf.id), None)
+        otra = next((x for x in u.mis_perfiles if x.presente and x.id != pf.id), None)
         u.perfil_activo_id = otra.id if otra else None
     db.commit()
     flash(request, f"🌈 {pf.nombre} está ahora en tu espacio Personal. Solo tú puedes ver su perfil y sus recuerdos. "
@@ -2053,7 +2065,7 @@ def personal(request: Request):
     """Espacio Personal: las mascotas en memoria de la cuenta, solo para su dueño."""
     db = obtener_db(request)
     u = requiere_usuario(request, db)
-    recuerdos = [x for x in u.perfiles if x.es_mascota and x.en_memoria]
+    recuerdos = [x for x in u.mis_perfiles if x.es_mascota and x.en_memoria]
     fotos = {}
     if recuerdos:
         for post in (db.query(Publicacion).filter(Publicacion.perfil_id.in_([x.id for x in recuerdos]),
@@ -2072,7 +2084,7 @@ def seguir(request: Request, pid: int):
     db = obtener_db(request)
     u, p = requiere_api(request, db)
     destino = db.get(Perfil, pid)
-    if not destino or destino.usuario_id == u.id or destino.en_memoria:
+    if not destino or u.es_dueno(destino) or destino.en_memoria:
         raise HTTPException(400, "No puedes seguir este perfil.")
     s = db.query(Seguimiento).filter(Seguimiento.usuario_id == u.id, Seguimiento.perfil_id == pid).first()
     if s:
@@ -2100,7 +2112,7 @@ def amigos(request: Request, tab: str = "amigos"):
                 .filter(Seguimiento.usuario_id == u.id).order_by(Perfil.nombre).all())
     ids_sigo = {x.id for x in seguidos}
     # Familias (cuentas) que siguen a alguna de mis mascotas, con sus mascotas para seguirlas de vuelta
-    mias = {x.id: x for x in u.perfiles if x.es_mascota}
+    mias = {x.id: x for x in u.mis_perfiles if x.es_mascota}
     familias = {}
     for s in (db.query(Seguimiento).options(selectinload(Seguimiento.usuario).selectinload(Usuario.perfiles))
               .filter(Seguimiento.perfil_id.in_(list(mias) or [0])).order_by(Seguimiento.creado.desc())):
@@ -2323,7 +2335,7 @@ def consulta_adopciones(db: Session):
 
 def mascota_para_avisos(u: Usuario) -> Optional[int]:
     """Perfil (mascota) donde dejar las notificaciones de una cuenta, o None si no tiene mascotas."""
-    mascotas = [x for x in u.perfiles if x.presente]
+    mascotas = [x for x in u.mis_perfiles if x.presente]
     elegida = next((x for x in mascotas if x.id == u.perfil_activo_id), None) or (mascotas[0] if mascotas else None)
     return elegida.id if elegida else None
 
@@ -2502,7 +2514,7 @@ def calendario(request: Request, mes: str = "", mascota: str = ""):
             for c in cumpleaneros:
                 if c.fecha_nacimiento and cumple_en_fecha(c.fecha_nacimiento, dia) and dia >= c.fecha_nacimiento:
                     anios = dia.year - c.fecha_nacimiento.year
-                    propio = c.usuario_id == u.id
+                    propio = u.es_dueno(c)
                     por_dia.setdefault(dia, []).insert(0, {
                         "evento": None, "tipo": "cumpleanos", "mascota": c, "hora": None,
                         "titulo": f"{c.nombre} cumple {anios}" if propio else f"Cumple {c.nombre} (amigo)"})
@@ -2521,7 +2533,7 @@ def calendario(request: Request, mes: str = "", mascota: str = ""):
 
     proximos = proximos_eventos(db, u, hoy, dias=60, limite=8)
     if mascota:
-        proximos = [x for x in proximos if x["mascota"].id == mascota or x["mascota"].usuario_id != u.id]
+        proximos = [x for x in proximos if x["mascota"].id == mascota or not u.es_dueno(x["mascota"])]
     return render(request, db, "calendario.html", u, p, semanas=semanas, primero=primero, anterior=anterior,
                   siguiente=siguiente, mascotas=mascotas, filtro_mascota=mascota, proximos=proximos)
 
@@ -2532,7 +2544,7 @@ async def guardar_evento(request: Request):
     u, p = requiere_perfil(request, db)
     form = await request.form()
     mascota = db.get(Perfil, a_int(form.get("mascota_id")))
-    if not mascota or mascota.usuario_id != u.id or not mascota.es_mascota:
+    if not mascota or not u.es_dueno(mascota) or not mascota.es_mascota:
         flash(request, "Elige una de tus mascotas.", "error")
         return RedirectResponse("/calendario", 303)
     fecha = a_fecha(form.get("fecha"))
@@ -2543,7 +2555,7 @@ async def guardar_evento(request: Request):
     eid = a_int(form.get("evento_id"))
     if eid:
         ev = db.get(Evento, eid)
-        if not ev or ev.perfil_id not in {x.id for x in u.perfiles}:
+        if not ev or ev.perfil_id not in {x.id for x in u.mis_perfiles}:
             raise HTTPException(404)
     else:
         ev = Evento()
@@ -2572,7 +2584,7 @@ def eliminar_evento(request: Request, eid: int):
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
     ev = db.get(Evento, eid)
-    if not ev or ev.perfil_id not in {x.id for x in u.perfiles}:
+    if not ev or ev.perfil_id not in {x.id for x in u.mis_perfiles}:
         raise HTTPException(404)
     mes = f"{ev.fecha:%Y-%m}"
     db.delete(ev)
@@ -2586,7 +2598,7 @@ def evento_ics(request: Request, eid: int):
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
     ev = db.get(Evento, eid)
-    if not ev or ev.perfil_id not in {x.id for x in u.perfiles}:
+    if not ev or ev.perfil_id not in {x.id for x in u.mis_perfiles}:
         raise HTTPException(404)
 
     def esc(t):
@@ -2654,7 +2666,7 @@ def api_mapa(request: Request):
                            "web": url_segura(l.web) or "", "osm": bool(l.osm_id),
                            "lat": l.lat, "lng": l.lng, "url": None, "emoji": emoji})
     seguidos = ids_seguidos(db, u.id)
-    mios = {x.id for x in u.perfiles}
+    mios = {x.id for x in u.mis_perfiles}
     mascotas = db.query(Perfil).filter(Perfil.tipo == "mascota", Perfil.lat.isnot(None), Perfil.lng.isnot(None),
                                        Perfil.mostrar_en_mapa.is_(True), Perfil.en_memoria.is_(False)).all()
     for m in mascotas:
@@ -2907,7 +2919,7 @@ async def aplicar_formulario_aviso(db: Session, r: ReportePerdido, form, u: Usua
     mascota = None
     if r.tipo == "perdido":
         m = db.get(Perfil, a_int(form.get("mascota_id")) or 0)
-        if m and m.usuario_id == u.id and m.es_mascota:
+        if m and u.es_dueno(m) and m.es_mascota:
             mascota = m
     r.mascota_id = mascota.id if mascota else None
     r.nombre = (form.get("nombre") or "").strip()[:120] or (mascota.nombre if mascota else "")
@@ -3298,7 +3310,7 @@ def admin_lugar_eliminar(request: Request, lid: int):
 def notificaciones(request: Request):
     db = obtener_db(request)
     u, p = requiere_perfil(request, db)
-    ids = [x.id for x in u.perfiles if x.es_mascota]  # las de los negocios están en su panel de Negocios
+    ids = [x.id for x in u.mis_perfiles if x.es_mascota]  # las de los negocios están en su panel de Negocios
     lista = (db.query(Notificacion).options(selectinload(Notificacion.actor), selectinload(Notificacion.perfil))
              .filter(Notificacion.perfil_id.in_(ids)).order_by(Notificacion.id.desc()).limit(100).all())
     nuevas = {n.id for n in lista if not n.leida}
@@ -3370,6 +3382,7 @@ negocios.instalar(app, sys.modules[__name__])
 citas.instalar(app, sys.modules[__name__])
 resenas.instalar(app, sys.modules[__name__])
 metricas.instalar(app, sys.modules[__name__])  # panel /superadmin
+familia.instalar(app, sys.modules[__name__])  # mascotas con varios dueños
 
 
 def iniciar_ngrok(puerto: int, variable: str = "NGROK_DOMAIN") -> Optional[str]:

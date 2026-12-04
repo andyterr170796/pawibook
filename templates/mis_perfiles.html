@@ -4,7 +4,7 @@
 {% block shell_clase %}sin-derecha{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
-  <div><h1>Mis mascotas</h1><p>Toca «Usar» para cambiar con qué mascota publicas, sigues y comentas.</p></div>
+  <div><h1>Mis mascotas</h1><p>Toca «Usar» para cambiar con qué mascota publicas, sigues y comentas. En «Familia» invitas a otros dueños y tienen su chat y sus notas.</p></div>
   <a class="btn btn-primario" href="/perfil/nuevo?tipo=mascota">{{ icono('mas', 18) }} Nueva mascota</a>
 </div>
 {% set todas = mis_perfiles + mis_recuerdos %}
@@ -22,7 +22,7 @@
         <td>
           <a class="tm-mascota" href="{{ '/personal#recuerdo-' ~ pf.id if pf.en_memoria else '/p/' ~ pf.handle }}">
             {{ avatar(pf, 44) }}
-            <span><b>{{ pf.nombre }}</b><small>@{{ pf.handle }}{% if pf.familia %} · Familia {{ pf.familia }}{% endif %}</small></span>
+            <span><b>{{ pf.nombre }}</b><small>@{{ pf.handle }}{% if pf.familia %} · Familia {{ pf.familia }}{% endif %}{% if pf.usuario_id != usuario.id %} · compartida contigo{% endif %}</small></span>
           </a>
         </td>
         <td class="tm-dato">{{ especie[1] }} {{ especie[0] }}{% if pf.raza %} · {{ pf.raza }}{% endif %}</td>
@@ -37,6 +37,8 @@
             {% if not actual %}<form method="post" action="/perfil/activar/{{ pf.id }}"><button class="btn btn-primario btn-chico">{{ icono('cambiar', 14) }} Usar</button></form>{% endif %}
             <a class="btn btn-secundario btn-chico" href="/p/{{ pf.handle }}">Ver perfil</a>
             <a class="btn btn-fantasma btn-chico" href="/perfil/{{ pf.id }}/editar">{{ icono('editar', 14) }} Editar</a>
+            {% set sin_leer_aqui = familia_sin_leer.get(pf.id, 0) %}
+            <a class="btn btn-fantasma btn-chico" href="/p/{{ pf.handle }}/familia" title="Dueños, chat y notas">{{ icono('usuarios', 14) }} Familia{% if sin_leer_aqui %}<span class="pill">{{ sin_leer_aqui }}</span>{% endif %}</a>
             {% endif %}
           </div>
         </td>

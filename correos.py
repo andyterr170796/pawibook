@@ -365,6 +365,24 @@ def correo_respuesta_adopcion(nombre: str, mascota: str, refugio: str, aceptada:
                               preencabezado=f"{refugio} respondió tu solicitud."), texto
 
 
+def correo_invitacion_familia(quien: str, mascota: str, enlace: str, dias: int, url_base: str) -> tuple:
+    """Invitación para sumarse como otro dueño de una mascota (familia.py)."""
+    asunto = f"🐾 {quien} te invita a ser parte de la familia de {mascota} en Pawibook"
+    cuerpo = (
+        _p(f"Hola, <b>{html.escape(quien)}</b> te invita a compartir el perfil de <b>{html.escape(mascota)}</b> en "
+           "Pawibook.")
+        + _p("Podrán publicar como su mascota, llevar juntos su calendario de vacunas y citas, y tener un chat y notas "
+             "solo para ustedes.")
+        + _boton("Ver la invitación", enlace)
+        + _nota(f"El enlace vence en {dias} días y sirve una sola vez. Si aún no tienes cuenta, créala con este "
+                "mismo correo y vuelve a abrir el enlace.")
+        + _p("Si no conoces a quien te invita, ignora este correo.", f"font-size:13px;color:{TEXTO_2}")
+    )
+    texto = (f"{quien} te invita a compartir el perfil de {mascota} en Pawibook.\n\nVer la invitación: {enlace}\n\n"
+             f"El enlace vence en {dias} días. Si no conoces a quien te invita, ignora este correo.")
+    return asunto, _plantilla("Te invitan a una familia", cuerpo, url_base, preencabezado=asunto), texto
+
+
 def correo_cita_nueva(negocio: str, quien: str, servicio: str, fecha: str, hora: str, enlace: str) -> tuple:
     """Al negocio: una familia pidió una cita (enlace = sus citas en Pawibook Negocios)."""
     asunto = f"📅 Nueva cita por confirmar: {servicio}, {fecha} a las {hora}"

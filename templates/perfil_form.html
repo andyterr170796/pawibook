@@ -190,7 +190,7 @@
   </div>
 </form>
 
-{% if not nuevo and not datos.oficial %}
+{% if not nuevo and not datos.oficial and (puede_eliminar is not defined or puede_eliminar) %}
 <section class="card card-pad zona-peligro mt">
   <h3 style="color:var(--rojo)">Eliminar perfil</h3>
   <p class="suave">Se borrarán sus publicaciones, comentarios, eventos y seguidores. Esta acción no se puede deshacer.</p>

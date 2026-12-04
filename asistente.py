@@ -312,7 +312,7 @@ def _contexto_usuario(usuario_id: int, perfil_activo_id) -> str:
         if not usuario:
             return ""
         lineas.append(f"Usuario: {usuario.nombre.split()[0] if usuario.nombre else ''}")
-        mascotas = [p for p in usuario.perfiles if p.presente]  # las que están en memoria no se agendan
+        mascotas = [p for p in usuario.mis_perfiles if p.presente]  # las que están en memoria no se agendan
         entidades = [p for p in usuario.perfiles if p.tipo == "entidad"]
         activo = db.get(Perfil, perfil_activo_id) if perfil_activo_id else None
         if activo and activo.usuario_id == usuario_id:

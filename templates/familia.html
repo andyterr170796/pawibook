@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block titulo %}Familia de {{ pf.nombre }}{% endblock %}
+{% block shell_clase %}sin-derecha{% endblock %}
+
+{% block contenido %}
+<div class="encabezado-pagina">
+  <div class="fila" style="gap:14px;align-items:center">
+    <a href="/p/{{ pf.handle }}" aria-label="Ver perfil de {{ pf.nombre }}">{{ avatar(pf, 56) }}</a>
+    <div>
+      <h1>La familia de {{ pf.nombre }}</h1>
+      <p>Solo sus dueños ven esta página: quiénes la cuidan, su chat y sus notas.</p>
+    </div>
+  </div>
+  <a class="btn btn-fantasma" href="/p/{{ pf.handle }}">{{ icono('izq', 18) }} Ver su perfil</a>
+</div>
+
+<div class="familia-columnas">
+  <div class="pila">
+    <section class="card card-pad" id="duenos">
+      <div class="card-titulo"><h3>{{ icono('usuarios', 18) }} Dueños</h3></div>
+      <ul class="familia-duenos">
+        {% for x, admin in integrantes %}
+        <li>
+          <span class="avatar avatar-emoji" style="width:38px;height:38px;font-size:18px;background:linear-gradient(135deg,#EEF3E2,#CFDDB4)" aria-hidden="true">{{ x.nombre[:1]|upper }}</span>
+          <span class="familia-nombre"><b>{{ x.nombre }}{% if x.id == usuario.id %} <span class="tenue">(tú)</span>{% endif %}</b><small>{{ 'Administra: invita, quita y puede eliminar el perfil' if admin else 'Dueño: usa, edita y lleva su calendario' }}</small></span>
+          {% if administra and not admin %}
+          <form method="post" action="/p/{{ pf.handle }}/familia/quitar/{{ x.id }}" data-confirmar="¿Quitar a {{ x.nombre.split()[0] }} como dueño de {{ pf.nombre }}?">
+            <button class="btn btn-fantasma btn-chico" type="submit">Quitar</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% if not administra %}
+      <form method="post" action="/p/{{ pf.handle }}/familia/salir" data-confirmar="¿Salir de la familia de {{ pf.nombre }}? Dejarás de ver su chat y sus notas.">
+        <button class="btn btn-fantasma btn-chico" type="submit">{{ icono('salir', 16) }} Salir de su familia</button>
+      </form>
+      {% endif %}
+    </section>
+
+    {% if administra %}
+    <section class="card card-pad" id="invitar">
+      <div class="card-titulo"><h3>{{ icono('mas', 18) }} Invitar a otro dueño</h3></div>
+      <p class="tenue" style="margin-top:0">Cada uno con su propia cuenta de Pawibook. Podrá usar a {{ pf.nombre }}, editar su perfil y llevar su calendario; solo tú puedes invitar, quitar o eliminar el perfil. Hasta {{ max_duenos }} dueños más.</p>
+      {% if enlace_nuevo %}
+      <div class="alerta alerta-ok enlace-familia">
+        <span>Comparte este enlace (vence en {{ dias_invitacion }} días y sirve una sola vez):</span>
+        <input class="input" type="text" readonly value="{{ enlace_nuevo.url }}" aria-label="Enlace de invitación" data-sin-emojis onclick="this.select()">
+        <div class="fila envolver" style="gap:8px">
+          <button type="button" class="btn btn-secundario btn-chico" data-copiar="{{ enlace_nuevo.url }}">Copiar</button>
+          <a class="btn btn-verde btn-chico" href="https://wa.me/?text={{ ('Te invito a ser parte de la familia de ' ~ pf.nombre ~ ' en Pawibook 🐾 ' ~ enlace_nuevo.url)|urlencode }}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+        </div>
+      </div>
+      {% endif %}
+      <form method="post" action="/p/{{ pf.handle }}/familia/enlace" class="mb">
+        <button class="btn btn-primario" type="submit">{{ icono('externo', 16) }} Crear enlace de invitación</button>
+      </form>
+      <form method="post" action="/p/{{ pf.handle }}/familia/correo" class="fila envolver" style="gap:8px">
+        <label class="sr" for="correo-invitar">Correo de la otra persona</label>
+        <input class="input" id="correo-invitar" type="email" name="email" required maxlength="200" placeholder="O invítalo por correo" style="flex:1;min-width:200px">
+        <button class="btn btn-secundario" type="submit">Enviar invitación</button>
+      </form>
+      {% if pendientes %}
+      <h4 class="dia-titulo">Invitaciones sin usar</h4>
+      <ul class="familia-pendientes">
+        {% for inv in pendientes %}
+        <li><span>{{ inv.email or 'Enlace para compartir' }} <small class="tenue">· vence el {{ fecha_corta(inv.expira.date()) }}</small></span>
+          <form method="post" action="/p/{{ pf.handle }}/familia/invitacion/{{ inv.id }}/anular"><button class="btn btn-fantasma btn-chico" type="submit">Anular</button></form></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="card card-pad" id="notas">
+      <div class="card-titulo"><h3>📝 Notas de {{ pf.nombre }}</h3></div>
+      <form method="post" action="/p/{{ pf.handle }}/familia/nota" class="nota-form">
+        <label class="sr" for="nota-texto">Nueva nota</label>
+        <textarea class="input" id="nota-texto" name="texto" rows="2" maxlength="1000" required placeholder="Alergias, medicinas, horarios de paseo, el teléfono de su veterinario…"></textarea>
+        <div class="fila-entre envolver" style="margin-top:6px">
+          <label class="check" style="margin:0"><input type="checkbox" name="fijada" value="1"> <span>Fijarla arriba</span></label>
+          <button class="btn btn-primario btn-chico" type="submit">Guardar nota</button>
+        </div>
+      </form>
+      {% if notas %}
+      <ul class="notas-lista">
+        {% for n in notas %}
+        <li class="nota {% if n.fijada %}fijada{% endif %}">
+          <p>{% if n.fijada %}📌 {% endif %}{{ n.texto }}</p>
+          <div class="fila-entre envolver nota-pie">
+            <small class="tenue">{{ n.usuario.nombre.split()[0] if n.usuario else '' }} · {{ n.creado|hace }}</small>
+            <span class="fila" style="gap:4px">
+              <form method="post" action="/p/{{ pf.handle }}/familia/nota/{{ n.id }}/fijar"><button class="btn btn-fantasma btn-chico" type="submit">{{ 'Desfijar' if n.fijada else 'Fijar' }}</button></form>
+              {% if n.usuario_id == usuario.id or administra %}
+              <form method="post" action="/p/{{ pf.handle }}/familia/nota/{{ n.id }}/eliminar" data-confirmar="¿Borrar esta nota?"><button class="btn-icono" type="submit" aria-label="Borrar nota" title="Borrar nota">{{ icono('basura', 16) }}</button></form>
+              {% endif %}
+            </span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="tenue" style="margin-bottom:0">Aún no hay notas.</p>{% endif %}
+    </section>
+  </div>
+
+  <section class="card chat-familia" id="chat" data-chat="{{ pf.id }}">
+    <div class="card-titulo chat-cabecera"><h3>💬 Chat de la familia</h3>{% if integrantes|length < 2 %}<span class="tenue">Invita a alguien para conversar</span>{% endif %}</div>
+    <div class="chat-mensajes" aria-live="polite">
+      {% for x in mensajes %}
+      <div class="msg-familia {% if x.mio %}mio{% endif %}" data-id="{{ x.id }}"><b>{{ 'Tú' if x.mio else x.autor }}</b><span>{{ x.texto }}</span><small>{{ x.cuando }}</small></div>
+      {% else %}
+      <p class="tenue chat-vacio">Aquí pueden coordinarse: quién lo saca a pasear, qué le dio el veterinario, cuándo toca su pastilla.</p>
+      {% endfor %}
+    </div>
+    <form method="post" action="/p/{{ pf.handle }}/familia/mensaje" class="chat-form">
+      <label class="sr" for="chat-texto">Mensaje</label>
+      <textarea id="chat-texto" name="texto" rows="1" maxlength="1000" required placeholder="Escribe a la familia…"></textarea>
+      <button class="btn btn-primario" type="submit" aria-label="Enviar">{{ icono('enviar', 20) }}</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  (function () {
+    // Los mensajes nuevos se pintan con textContent (nunca como HTML)
+    const caja = document.querySelector(".chat-familia");
+    if (!caja) return;
+    const lista = caja.querySelector(".chat-mensajes");
+    let ultimo = Math.max(0, ...Array.from(lista.querySelectorAll("[data-id]")).map((d) => +d.dataset.id));
+    const bajar = () => { lista.scrollTop = lista.scrollHeight; };
+    bajar();
+    function agregar(x) {
+      if (lista.querySelector(`[data-id="${x.id}"]`)) return;
+      const vacio = lista.querySelector(".chat-vacio"); if (vacio) vacio.remove();
+      const div = document.createElement("div");
+      div.className = "msg-familia" + (x.mio ? " mio" : "");
+      div.dataset.id = x.id;
+      const b = document.createElement("b"); b.textContent = x.mio ? "Tú" : x.autor;
+      const s = document.createElement("span"); s.textContent = x.texto;
+      const t = document.createElement("small"); t.textContent = x.cuando;
+      div.append(b, s, t);
+      lista.appendChild(div);
+      ultimo = Math.max(ultimo, x.id);
+      bajar();
+    }
+    // Enviar sin recargar la página
+    const form = caja.querySelector(".chat-form"), area = form.querySelector("textarea");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const texto = area.value.trim();
+      if (!texto) return;
+      const boton = form.querySelector("button[type=submit]");
+      boton.disabled = true;
+      try {
+        const r = await fetch(form.action, { method: "POST", headers: { "Accept": "application/json" }, body: new FormData(form) });
+        if (!r.ok) throw new Error();
+        const j = await r.json();
+        if (j.mensaje) agregar(j.mensaje);
+        area.value = "";
+      } catch (_) {
+        window.pawToast && window.pawToast("No se pudo enviar. Inténtalo de nuevo.", "error");
+      } finally { boton.disabled = false; area.focus(); }
+    });
+    area.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+    // Mensajes nuevos cada 8 segundos mientras la página está a la vista
+    setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const r = await fetch(`/api/familia/${caja.dataset.chat}/mensajes?despues=${ultimo}`);
+        if (r.ok) (await r.json()).mensajes.forEach(agregar);
+      } catch (_) { /* sin conexión: se intenta en la próxima vuelta */ }
+    }, 8000);
+    // Copiar el enlace de invitación
+    document.querySelectorAll("[data-copiar]").forEach((b) => b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = "¡Copiado!"; } catch (_) { /* el campo se puede seleccionar a mano */ }
+    }));
+  })();
+</script>
+{% endblock %}

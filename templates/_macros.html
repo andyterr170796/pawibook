@@ -58,13 +58,13 @@ Cuenta oficial
   <div class="sub">{{ subtitulo(pf, con_familia=False) }} {% if not con_marcas %}{{ verificado(pf, 14) }}{% endif %}</div>
   {% if con_marcas %}<div class="marcas-negocio"><span class="chip-mapa en-pawibook">🐾 En Pawibook</span>{% if pf.verificada %}<span class="chip-mapa verificado">✓ Verificado</span>{% endif %}{% if citas %}<span class="chip-mapa con-citas">📅 Citas en línea</span>{% endif %}</div>{% endif %}
   {% if calif %}{{ calificacion(calif) }}{% endif %}
-  {% if usuario and pf.usuario_id == usuario.id %}<span class="chip chip-verde">{{ 'Tu negocio' if pf.es_entidad else 'Tu mascota' }}</span>{% endif %}
+  {% if usuario and pf.id in ids_mios %}<span class="chip chip-verde">{{ 'Tu negocio' if pf.es_entidad else 'Tu mascota' }}</span>{% endif %}
   {% if pf.es_mascota and pf.lista_tags %}
   <div class="chips">{% for t in pf.lista_tags[:3] %}<span class="chip chip-verde">#{{ t }}</span>{% endfor %}</div>
   {% elif pf.es_entidad and pf.horario %}
   <div class="tenue">{{ pf.horario }}</div>
   {% endif %}
-  {% if perfil and pf.usuario_id != usuario.id %}{{ boton_seguir(pf, siguiendo, True) }}{% endif %}
+  {% if perfil and pf.id not in ids_mios %}{{ boton_seguir(pf, siguiendo, True) }}{% endif %}
 </div>
 {%- endmacro %}
 
@@ -72,7 +72,7 @@ Cuenta oficial
 <div class="perfil-fila">
   <a href="/p/{{ pf.handle }}" aria-label="Ver perfil de {{ pf.nombre }}">{{ avatar(pf, 42) }}</a>
   <div class="info"><a href="/p/{{ pf.handle }}">{{ pf.nombre }} {{ verificado(pf, 14) }}</a><span>{{ subtitulo(pf) }}</span></div>
-  {% if perfil and pf.usuario_id != usuario.id %}{{ boton_seguir(pf, siguiendo, True) }}{% endif %}
+  {% if perfil and pf.id not in ids_mios %}{{ boton_seguir(pf, siguiendo, True) }}{% endif %}
 </div>
 {%- endmacro %}
 
@@ -82,7 +82,7 @@ Cuenta oficial
   <div class="evento-fecha"><b>{{ it.fecha.day }}</b><small>{{ MESES[it.fecha.month - 1][:3] }}</small></div>
   <div class="info">
     <strong>{{ info[1] }} {{ it.titulo }}</strong>
-    <span>{% if it.mascota.usuario_id == usuario.id %}{{ it.mascota.nombre }} · {% endif %}{{ dias_texto(it.dias)|capitalize }}{% if it.hora %} · {{ it.hora }}{% endif %}</span>
+    <span>{% if it.mascota.id in ids_mios %}{{ it.mascota.nombre }} · {% endif %}{{ dias_texto(it.dias)|capitalize }}{% if it.hora %} · {{ it.hora }}{% endif %}</span>
   </div>
 </div>
 {%- endmacro %}
@@ -167,7 +167,7 @@ Cuenta oficial
       <a class="pub-autor" href="/p/{{ post.autor.handle }}">{{ post.autor.nombre }}</a> {{ verificado(post.autor, 15) }}
       <div class="pub-meta">{{ subtitulo(post.autor) }} · <time datetime="{{ post.creado.isoformat() }}" title="{{ post.creado.strftime('%d/%m/%Y %H:%M') }}">{{ post.creado|hace }}</time></div>
     </div>
-    {% if usuario and post.autor.usuario_id == usuario.id %}
+    {% if usuario and post.autor.id in ids_mios %}
     <form method="post" action="/publicacion/{{ post.id }}/eliminar" data-confirmar="¿Eliminar esta publicación?">
       <button class="btn-icono" title="Eliminar publicación" aria-label="Eliminar publicación">{{ icono('basura', 18) }}</button>
     </form>
@@ -197,7 +197,7 @@ Cuenta oficial
         <div class="comentario-pie">
           <span class="tenue">{{ c.creado|hace }}</span>
           {{ corazon_comentario(c) }}
-          {% if usuario and (c.autor.usuario_id == usuario.id or post.autor.usuario_id == usuario.id) %}<button type="button" class="borrar" data-borrar-comentario="{{ c.id }}">Eliminar</button>{% endif %}
+          {% if usuario and (c.autor.id in ids_mios or post.autor.id in ids_mios) %}<button type="button" class="borrar" data-borrar-comentario="{{ c.id }}">Eliminar</button>{% endif %}
         </div>
       </div>
     </div>

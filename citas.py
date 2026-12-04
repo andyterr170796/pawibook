@@ -241,7 +241,7 @@ async def pedir(request: Request, handle: str):
         return error("Elige el día y la hora.")
     mascota = None
     if datos["mascota"]:
-        mascota = next((x for x in u.perfiles if x.presente and str(x.id) == datos["mascota"]), None)
+        mascota = next((x for x in u.mis_perfiles if x.presente and str(x.id) == datos["mascota"]), None)
     if len(re.sub(r"\D", "", datos["telefono"])) < 6:
         return error(f"Deja un teléfono o WhatsApp para que {negocio.nombre} pueda contactarte.")
     activas = db.query(func.count(Cita.id)).filter(Cita.negocio_id == negocio.id, Cita.usuario_id == u.id,
