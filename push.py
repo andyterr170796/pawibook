@@ -17,6 +17,7 @@ Claves en .env / Azure: PAWIBOOK_VAPID_PUBLICA y PAWIBOOK_VAPID_PRIVADA (secreta
 """
 import json
 import os
+import re
 import threading
 import time
 from datetime import datetime
@@ -122,6 +123,7 @@ async def suscribir(request: Request):
         raise HTTPException(400, "Suscripción inválida.")
     portal = "negocios" if m.portales.en_negocios(request) else "personas"
     s = db.query(SuscripcionPush).filter(SuscripcionPush.endpoint == endpoint).first()
+    nueva = s is None or s.usuario_id != u.id or s.portal != portal
     if s is None:
         cuantas = db.query(SuscripcionPush).filter(SuscripcionPush.usuario_id == u.id,
                                                    SuscripcionPush.portal == portal).order_by(SuscripcionPush.id).all()
@@ -132,7 +134,39 @@ async def suscribir(request: Request):
     s.usuario_id, s.portal, s.p256dh, s.auth = u.id, portal, p256dh, auth
     db.commit()
     request.session["push_id"] = s.id  # al cerrar sesión se borra (otra persona puede usar el mismo navegador)
-    seguridad.registrar("push_activado", request, usuario=u.id, portal=portal)
+    if nueva:  # cada página vuelve a mandar la suscripción ya activa: solo se anota la primera vez
+        seguridad.registrar("push_activado", request, usuario=u.id, portal=portal,
+                            equipo=_equipo(request.headers.get("user-agent", "")))
+    return {"ok": True}
+
+
+def _equipo(ua: str) -> str:
+    import metricas
+    return f"{metricas.dispositivo_de(ua)}/{metricas.sistema_de(ua)}/{metricas.navegador_de(ua)}"
+
+
+def _limpio(valor, largo: int) -> str:
+    """Texto del navegador para el registro: una sola línea, sin símbolos raros."""
+    return re.sub(r"[^\w .,:;()'/-]", "", str(valor or ""))[:largo]
+
+
+@router.post("/api/push/error")
+async def error_navegador(request: Request):
+    """El navegador cuenta por qué no pudo activar las notificaciones (etapa y tipo de error, nada personal): así
+    se ve en el registro qué celulares o navegadores fallan y en qué paso."""
+    db = m.obtener_db(request)
+    u = m.usuario_sesion(request, db)
+    if not u:
+        raise HTTPException(401)
+    seguridad.limitar(request, "push_error", f"u{u.id}", 20, 3600)
+    try:
+        datos = await request.json()
+        datos = datos if isinstance(datos, dict) else {}
+    except ValueError:
+        datos = {}
+    seguridad.registrar("push_fallo", request, usuario=u.id, etapa=_limpio(datos.get("etapa"), 20),
+                        error=_limpio(datos.get("error"), 40), mensaje=_limpio(datos.get("mensaje"), 120),
+                        equipo=_equipo(request.headers.get("user-agent", "")))
     return {"ok": True}
 
 

@@ -152,6 +152,17 @@
     const s = atob((b64 + "=".repeat((4 - b64.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/"));
     return Uint8Array.from(s, (c) => c.charCodeAt(0));
   };
+  const esAndroid = /Android/.test(navigator.userAgent);
+  let avisoPush = null;  // por qué no se pudo activar la última vez (se muestra en la tarjeta)
+  const AYUDA_BLOQUEO = esAndroid
+    ? "Están bloqueadas para Pawibook. En Chrome: toca el ícono a la izquierda de la dirección (o ⋮ → Configuración → Configuración de sitios) → Notificaciones → Permitir. Si instalaste la app: mantén presionado su ícono → Información de la app → Notificaciones. Revisa también en los Ajustes del celular que Chrome tenga las notificaciones activadas."
+    : "Están bloqueadas para Pawibook: toca el candado junto a la dirección → Notificaciones → Permitir, y vuelve a intentarlo.";
+  // Para saber por qué falla en algunos equipos: solo la etapa y el tipo de error (nada personal)
+  const informarPush = (etapa, err) => fetch("/api/push/error", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ etapa, error: String((err && err.name) || err || ""), mensaje: String((err && err.message) || "") }),
+  }).catch(() => {});
+  const conLimite = (promesa, ms) => Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error("tiempo agotado")), ms))]);
   async function pintarPush() {
     const cajas = $$("[data-push-caja]");
     if (!cajas.length) return;
@@ -159,19 +170,20 @@
     if (!puede) {
       texto = esIOS && !instalada
         ? "En iPhone: toca Compartir → «Agregar a inicio», abre Pawibook desde ese ícono y actívalas ahí."
-        : "Este navegador no permite notificaciones. Prueba con Chrome, Edge o Firefox.";
+        : "Este navegador no permite notificaciones (pasa en los navegadores de Facebook, Instagram y otras apps). Abre pawibook.com en Chrome, Edge o Firefox.";
     } else if (Notification.permission === "denied") {
-      puede = false;
-      texto = "Las bloqueaste en este navegador: actívalas en el candado junto a la dirección y vuelve a intentarlo.";
+      texto = AYUDA_BLOQUEO;  // el botón sigue: después de permitirlas se puede volver a tocar sin recargar
     } else if (registroSW) {
       activa = !!(await registroSW.pushManager.getSubscription()) && Notification.permission === "granted";
       if (activa) texto = "Activadas en este navegador. Te avisaremos aunque Pawibook esté cerrado.";
     }
+    if (avisoPush && !activa) texto = avisoPush;
     cajas.forEach((c) => {
       c.hidden = false;
       const estado = $("[data-push-estado]", c);
       if (estado.dataset.inicial === undefined) estado.dataset.inicial = estado.textContent;
       estado.textContent = texto || estado.dataset.inicial;
+      estado.classList.toggle("texto-error", !!avisoPush && !activa);
       $('[data-push="activar"]', c).hidden = !puede || activa;
       $('[data-push="desactivar"]', c).hidden = !activa;
       c.classList.toggle("activa", activa);
@@ -183,27 +195,56 @@
       const sub = await r.pushManager.getSubscription();  // si ya estaba activa, el servidor la mantiene al día
       if (sub && Notification.permission === "granted") api("/api/push/suscribir", sub.toJSON()).catch(() => {});
       pintarPush();
-    }).catch(() => pintarPush());
+    }).catch((err) => { informarPush("registrar", err); pintarPush(); });
   } else {
     pintarPush();
+  }
+  async function activarPush() {
+    avisoPush = null;
+    // El permiso se pide primero, mientras dura el toque (si se espera antes, el navegador puede negarlo solo)
+    const permiso = await Notification.requestPermission();
+    if (permiso !== "granted") {
+      avisoPush = permiso === "denied" ? AYUDA_BLOQUEO
+        : "No se activaron: cuando el navegador pregunte, toca «Permitir». Si no apareció la pregunta, busca una campanita tachada junto a la dirección y tócala.";
+      informarPush("permiso", permiso);
+      return;
+    }
+    let sub;
+    try {
+      const reg = registroSW || await conLimite(navigator.serviceWorker.ready, 10000);
+      sub = await conLimite(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesClave(clavePush) }), 20000);
+    } catch (err) {
+      avisoPush = "Este navegador no pudo conectarse a su servicio de notificaciones (" + ((err && err.name) || "error") + "). "
+        + (navigator.brave ? "En Brave: Configuración → Privacidad y seguridad → activa «Usar los servicios de Google para mensajería push»."
+          : "Actualiza Chrome e inténtalo de nuevo. En celulares sin servicios de Google (algunos Huawei) no están disponibles.");
+      informarPush("suscribir", err);
+      return;
+    }
+    try {
+      await api("/api/push/suscribir", sub.toJSON());
+    } catch (err) {
+      avisoPush = "No se pudo guardar en Pawibook: " + err.message;
+      informarPush("guardar", err);
+      return;
+    }
+    toast("¡Listo! Te avisaremos aunque Pawibook esté cerrado.");
   }
   document.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-push]");
     if (!b) return;
     b.disabled = true;
     try {
-      const reg = registroSW || await navigator.serviceWorker.ready;
       if (b.dataset.push === "activar") {
-        if (await Notification.requestPermission() !== "granted") return;
-        const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: bytesClave(clavePush) });
-        await api("/api/push/suscribir", sub.toJSON());
-        toast("¡Listo! Te avisaremos aunque Pawibook esté cerrado.");
+        await activarPush();
+        if (avisoPush) toast("No se pudieron activar: mira el mensaje en la tarjeta.", "error");
       } else {
+        const reg = registroSW || await conLimite(navigator.serviceWorker.ready, 10000);
         const sub = await reg.pushManager.getSubscription();
         if (sub) { await api("/api/push/desuscribir", { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); }
         toast("Listo: este navegador ya no recibirá avisos.");
       }
-    } catch (_) {
+    } catch (err) {
+      informarPush(b.dataset.push, err);
       toast("No se pudo cambiar. Inténtalo de nuevo.", "error");
     } finally {
       b.disabled = false;

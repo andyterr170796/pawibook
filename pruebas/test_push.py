@@ -160,6 +160,30 @@ class PruebasPush(unittest.TestCase):
         ana.post("/api/push/desuscribir", json={"endpoint": suscripcion(2)["endpoint"]})
         self.assertEqual(self.suscripciones(), {(2, "personas", "1")})
 
+    def test_el_navegador_avisa_por_que_no_pudo_y_se_anota_una_vez(self):
+        anotados = []
+        with patch.object(push.seguridad, "registrar", side_effect=lambda ev, *a, **k: anotados.append((ev, k))):
+            anonimo = TestClient(main.app)
+            self.addCleanup(anonimo.close)
+            self.assertEqual(anonimo.post("/api/push/error", json={"etapa": "permiso"}).status_code, 401)
+            ana = TestClient(main.app, headers={"user-agent": "Mozilla/5.0 (Linux; Android 14; SM-A546E) "
+                                                "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"})
+            self.addCleanup(ana.close)
+            ana.post("/login", data={"email": "ana@gmail.com", "password": CLAVE})
+            r = ana.post("/api/push/error", json={"etapa": "suscribir", "error": "AbortError",
+                                                  "mensaje": "Registration failed\nfalso=1 <script>"})
+            self.assertEqual(r.json(), {"ok": True})
+            self.assertEqual(ana.post("/api/push/error", content=b"no es json",
+                                      headers={"content-type": "application/json"}).status_code, 200)
+            for _ in range(3):  # cada página vuelve a mandar la suscripción activa
+                self.activar(ana, 1)
+        fallos = [k for ev, k in anotados if ev == "push_fallo"]
+        self.assertEqual(fallos[0]["etapa"], "suscribir")
+        self.assertEqual(fallos[0]["error"], "AbortError")
+        self.assertEqual(fallos[0]["mensaje"], "Registration failedfalso1 script", "una sola línea, sin símbolos")
+        self.assertEqual(fallos[0]["equipo"], "movil/Android/Chrome")
+        self.assertEqual(len([ev for ev, _ in anotados if ev == "push_activado"]), 1)
+
     def test_cada_portal_tiene_su_suscripcion_y_hay_un_maximo(self):
         self.activar(self.entrar("dani@gmail.com", NEGOCIOS), 1)
         self.activar(self.entrar("dani@gmail.com"), 2)
