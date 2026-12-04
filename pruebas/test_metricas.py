@@ -79,6 +79,10 @@ class PruebasMetricas(unittest.TestCase):
         self.assertEqual(TestClient(main.app).get("/superadmin", follow_redirects=False).status_code, 404)
         with patch.dict(os.environ, {"PAWIBOOK_SUPERADMIN": ""}):
             self.assertEqual(dueno.get("/superadmin").status_code, 404, "sin la variable no entra nadie")
+        with patch.dict(os.environ, {"PAWIBOOK_SUPERADMIN": f"otra@gmail.com, {DUENO} ,carla@gmail.com"}):
+            self.assertEqual(dueno.get("/superadmin").status_code, 200, "varias cuentas, separadas por comas")
+            self.assertEqual(self.entrar("carla@gmail.com").get("/superadmin").status_code, 200)
+            self.assertEqual(self.entrar("admin@gmail.com").get("/superadmin").status_code, 404)
         with SessionLocal() as db:  # una cuenta sin el correo confirmado no tiene sesión
             db.query(Usuario).filter(Usuario.id == 1).update({"correo_verificado": False})
             db.commit()

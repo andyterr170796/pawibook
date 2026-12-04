@@ -34,7 +34,7 @@
 <div class="encabezado-pagina">
   <div>
     <h1>Métricas de Pawibook</h1>
-    <p>Solo tú ves esta página. Desde el {{ v.desde.day }} de {{ MESES[v.desde.month - 1] }} ({{ dias }} días), sin contar bots.</p>
+    <p>Solo las cuentas autorizadas ven esta página. Desde el {{ v.desde.day }} de {{ MESES[v.desde.month - 1] }} ({{ dias }} días), sin contar bots.</p>
   </div>
   <nav class="fila envolver" style="gap:6px" aria-label="Período">
     {% for p in periodos %}<a class="chip {% if p == dias %}chip-verde{% else %}chip-gris{% endif %}" href="/superadmin?dias={{ p }}" {% if p == dias %}aria-current="page"{% endif %}>{{ p }} días</a>{% endfor %}

@@ -9,8 +9,8 @@ Visitas propias, sin servicios externos ni cookies:
 - Los contadores se juntan en memoria y se guardan cada INTERVALO segundos (y al apagar el servidor), con
   «INSERT ... ON CONFLICT» para sumar sin leer antes.
 
-Panel: solo la cuenta cuyo correo es PAWIBOOK_SUPERADMIN (.env / Azure; nunca escrito en el código: el repo es
-público). Para cualquier otra persona, incluso administradores, /superadmin no existe (404).
+Panel: solo las cuentas cuyos correos están en PAWIBOOK_SUPERADMIN, separados por comas (.env / Azure; nunca
+escritos en el código: el repo es público). Para cualquier otra persona, incluso administradores, /superadmin no existe (404).
 """
 import hashlib
 import hmac
@@ -102,10 +102,14 @@ def instalar(app, modulo_principal):
 
 # =================================================================== quién es el superadmin
 
+def correos_superadmin() -> set:
+    """Correos de PAWIBOOK_SUPERADMIN, separados por comas («a@x.com, b@y.com»)."""
+    return {c.strip().lower() for c in os.getenv("PAWIBOOK_SUPERADMIN", "").split(",") if "@" in c}
+
+
 def es_superadmin(u: Optional[Usuario]) -> bool:
-    """Solo la cuenta con el correo de PAWIBOOK_SUPERADMIN (confirmado). Sin la variable, nadie."""
-    dueno = os.getenv("PAWIBOOK_SUPERADMIN", "").strip().lower()
-    return bool(dueno and u and u.correo_verificado and (u.email or "").strip().lower() == dueno)
+    """Solo las cuentas cuyo correo (confirmado) está en PAWIBOOK_SUPERADMIN. Sin la variable, nadie."""
+    return bool(u and u.correo_verificado and (u.email or "").strip().lower() in correos_superadmin())
 
 
 # =================================================================== clasificar la visita
