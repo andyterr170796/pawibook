@@ -195,9 +195,11 @@
       const sub = await r.pushManager.getSubscription();  // si ya estaba activa, el servidor la mantiene al día
       if (sub && Notification.permission === "granted") api("/api/push/suscribir", sub.toJSON()).catch(() => {});
       pintarPush();
+      preguntarPush(!!sub && Notification.permission === "granted");
     }).catch((err) => { informarPush("registrar", err); pintarPush(); });
   } else {
     pintarPush();
+    preguntarPush(false);
   }
   async function activarPush() {
     avisoPush = null;
@@ -251,6 +253,52 @@
       pintarPush();
     }
   });
+  // ------------------------------------------------------------ preguntar una vez (por cuenta y equipo)
+  // Al entrar sale «¿Te avisamos al instante?». Se guarda en el navegador, por cuenta: «aceptado» o «nunca» = no sale
+  // más; «Ahora no» = vuelve a preguntar al iniciar sesión otra vez (o a los 7 días).
+  function preguntarPush(yaActivas) {
+    const dlg = $("#pregunta-push");
+    const [cuenta, entrada = ""] = (document.body.dataset.sesion || "").split(".");
+    if (!dlg || !cuenta || !dlg.showModal) return;
+    const clave = "pawibook_push_pregunta_" + cuenta;
+    const leer = () => { try { return localStorage.getItem(clave) || ""; } catch (_) { return "nunca"; } };
+    const guardar = (v) => { try { localStorage.setItem(clave, v); } catch (_) {} };
+    const luego = () => guardar("luego:" + Date.now() + ":" + entrada);
+    if (yaActivas) { guardar("aceptado"); return; }
+    const v = leer();
+    if (v === "nunca" || v === "aceptado") return;
+    if (v.startsWith("luego:")) {
+      const [, cuando, quien] = v.split(":");
+      if (quien === entrada && Date.now() - Number(cuando) < 7 * 864e5) return;
+    }
+    // Ni en formularios de entrada ni encima del recorrido guiado de Negocios
+    if (/^(\/business)?\/(perfil\/nuevo|cuenta|familia\/unirse|admin|superadmin|verificar|restablecer)/.test(location.pathname)
+        || $('link[href*="driver"]')) return;
+    const iosSinApp = esIOS && !soportaPush;
+    if (!iosSinApp && (!soportaPush || !clavePush || Notification.permission === "denied")) return;
+    $(".pregunta-push-ios", dlg).hidden = !iosSinApp;
+    $('[data-push-pregunta="activar"]', dlg).hidden = iosSinApp;
+    $('[data-push-pregunta="luego"]', dlg).textContent = iosSinApp ? "Entendido" : "Ahora no";
+    dlg.addEventListener("cancel", luego);  // Escape = «Ahora no»
+    dlg.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-push-pregunta]");
+      if (!b) return;
+      if (b.dataset.pushPregunta === "nunca") { guardar("nunca"); dlg.close(); return; }
+      if (b.dataset.pushPregunta === "luego") { if (leer() !== "nunca") luego(); dlg.close(); return; }
+      b.disabled = true;
+      try { await activarPush(); } finally { b.disabled = false; pintarPush(); }
+      if (!avisoPush) { guardar("aceptado"); dlg.close(); return; }
+      // No se pudo: se explica ahí mismo. Si lo negó en el navegador no se insiste (queda la tarjeta en Notificaciones)
+      if (Notification.permission === "denied") guardar("nunca"); else luego();
+      const error = $(".pregunta-push-error", dlg);
+      error.textContent = avisoPush;
+      error.hidden = false;
+      b.hidden = true;
+      $('[data-push-pregunta="luego"]', dlg).textContent = "Cerrar";
+    });
+    setTimeout(() => { if (!document.querySelector("dialog[open]")) dlg.showModal(); }, 1200);
+  }
+
   // Al cerrar sesión, este navegador deja de estar suscrito (el servidor borra su suscripción con la sesión)
   document.addEventListener("submit", (e) => {
     const f = e.target;

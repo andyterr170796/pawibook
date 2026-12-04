@@ -1,0 +1,23 @@
+{# Ventana que pregunta una vez por cuenta y equipo si quiere activar las notificaciones push (pawibook.js:
+   «preguntar una vez»). La elección se guarda en el navegador: aceptar o «No volver a mostrar» = no sale más ahí. #}
+{% if push_publica %}
+<dialog class="modal pregunta-push" id="pregunta-push" aria-labelledby="titulo-pregunta-push">
+  <div class="pregunta-push-cuerpo">
+    <span class="pregunta-push-icono" aria-hidden="true">🔔</span>
+    <h2 id="titulo-pregunta-push">¿Te avisamos al instante?</h2>
+    {% if negocios_push %}
+    <p>Activa las notificaciones y entérate de las <b>citas nuevas</b>, <b>calificaciones</b>, comentarios y <b>solicitudes de adopción</b> aunque no tengas el panel abierto.</p>
+    {% else %}
+    <p>Activa las notificaciones y te avisamos cuando alguien comente o le dé me gusta a tu mascota, te escriban en el chat de su familia, se acerque una <b>vacuna de tu calendario</b> o haya una <b>mascota perdida cerca</b>.</p>
+    {% endif %}
+    <p class="tenue">Llegan aunque Pawibook esté cerrado, como en WhatsApp. Puedes desactivarlas cuando quieras en Notificaciones.</p>
+    <p class="pregunta-push-ios" hidden><b>En iPhone:</b> toca Compartir → «Agregar a inicio», abre Pawibook desde ese ícono y actívalas ahí.</p>
+    <p class="pregunta-push-error texto-error" role="alert" hidden></p>
+  </div>
+  <div class="pregunta-push-pie">
+    <button type="button" class="btn btn-primario" data-push-pregunta="activar">Activar notificaciones</button>
+    <button type="button" class="btn btn-secundario" data-push-pregunta="luego">Ahora no</button>
+    <button type="button" class="btn btn-fantasma btn-chico" data-push-pregunta="nunca">No volver a mostrar</button>
+  </div>
+</dialog>
+{% endif %}

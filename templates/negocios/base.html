@@ -29,10 +29,10 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=41">
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=42">
   {% block head %}{% endblock %}
 </head>
-<body class="portal-negocios"{% if usuario %} data-sesion{% endif %}>
+<body class="portal-negocios"{% if usuario %} data-sesion="{{ usuario.id }}.{{ request.session.get('entrada', '') }}"{% endif %}>
 {% import "_macros.html" as m with context %}
 {% macro nav_n(ruta_portal, ico, texto, contador=0, clave='') -%}
 {% set activa = ruta == ('/business' ~ ruta_portal) or (ruta_portal == '/' and ruta == '/business/') %}
@@ -164,9 +164,10 @@
 </div>
 {% endif %}
 
+{% with negocios_push = true %}{% include "_push_pregunta.html" %}{% endwith %}
 {% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=19"></script>
+<script src="/static/js/pawibook.js?v=20"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

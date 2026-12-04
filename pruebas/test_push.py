@@ -135,6 +135,26 @@ class PruebasPush(unittest.TestCase):
         dani = self.entrar("dani@gmail.com", NEGOCIOS)
         self.assertIn("data-push-caja", dani.get("/", follow_redirects=True).text, "panel de Negocios")
 
+    def test_la_ventana_para_preguntar_sale_en_los_dos_portales(self):
+        import re
+        ana = self.entrar("ana@gmail.com")
+        pagina = ana.get("/").text
+        self.assertIn('id="pregunta-push"', pagina)
+        self.assertIn("vacuna de tu calendario", pagina)
+        self.assertIn("No volver a mostrar", pagina)
+        primera = re.search(r'data-sesion="(\d+)\.([0-9a-f]{8})"', pagina)
+        self.assertEqual(primera.group(1), "1", "la elección se guarda por cuenta (y por equipo, en el navegador)")
+        otra = re.search(r'data-sesion="1\.([0-9a-f]{8})"', self.entrar("ana@gmail.com").get("/").text)
+        self.assertNotEqual(primera.group(2), otra.group(1), "cada inicio de sesión tiene su marca («Ahora no»)")
+        dani = self.entrar("dani@gmail.com", NEGOCIOS).get("/", follow_redirects=True).text
+        self.assertIn('id="pregunta-push"', dani)
+        self.assertIn("citas nuevas", dani, "texto de Negocios")
+        anonimo = TestClient(main.app)
+        self.addCleanup(anonimo.close)
+        self.assertNotIn("pregunta-push", anonimo.get("/trivia").text)
+        with patch.dict(os.environ, {"PAWIBOOK_VAPID_PUBLICA": ""}):
+            self.assertNotIn('id="pregunta-push"', ana.get("/").text, "sin claves no se pregunta")
+
     # ------------------------------------------------------------ activar y desactivar
     def test_activar_pide_sesion_y_una_suscripcion_valida(self):
         anonimo = TestClient(main.app)

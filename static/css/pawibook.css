@@ -1796,6 +1796,17 @@ a.calificacion:hover b { color: var(--azul); }
 .aviso-push[hidden], .aviso-push [hidden] { display: none !important; }
 .aviso-push.activa { border-color: var(--verde-100); }
 .aviso-push .texto-error { color: var(--texto-error); }
+/* ventana «¿Te avisamos al instante?» (una vez por cuenta y equipo) */
+dialog.modal.pregunta-push { width: min(440px, calc(100vw - 32px)); background: var(--superficie); text-align: center; }
+.pregunta-push [hidden] { display: none !important; }
+.pregunta-push-cuerpo { padding: 26px 26px 6px; }
+.pregunta-push-icono { display: block; font-size: 46px; line-height: 1; margin-bottom: 10px; }
+.pregunta-push h2 { margin-bottom: 10px; }
+.pregunta-push p { margin: 0 0 10px; }
+.pregunta-push-ios { background: var(--azul-50); border-radius: 12px; padding: 10px 12px; }
+.pregunta-push-error { font-weight: 700; }
+.pregunta-push-pie { display: flex; flex-direction: column; gap: 8px; padding: 8px 26px 22px; }
+.pregunta-push-pie .btn { width: 100%; justify-content: center; }
 .aviso-push-icono { font-size: 1.8rem; line-height: 1; }
 .aviso-push-texto { flex: 1 1 260px; min-width: 0; }
 .aviso-push-texto p { margin: 2px 0 0; font-size: .88rem; }

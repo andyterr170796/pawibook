@@ -254,6 +254,7 @@ def iniciar_sesion(request: Request, u: Usuario):
     request.session.clear()
     request.session["uid"] = u.id
     request.session["ver"] = u.version_sesion or 0
+    request.session["entrada"] = secrets.token_hex(4)  # la ventana de las notificaciones vuelve a preguntar al entrar
 
 
 def usuario_sesion(request: Request, db: Session) -> Optional[Usuario]:
