@@ -8,7 +8,7 @@ import os
 from datetime import date, datetime
 
 from sqlalchemy import (
-    Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text,
+    BigInteger, Boolean, Column, Date, DateTime, Float, ForeignKey, Integer, String, Text,
     UniqueConstraint, create_engine, event, text,
 )
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
@@ -673,6 +673,17 @@ class VisitanteDiario(Base):
     dispositivo = Column(String(10), nullable=False)
     sistema = Column(String(20), nullable=False)
     navegador = Column(String(30), nullable=False)
+
+
+class UsoPawiDiario(Base):
+    """Consultas y costo de Pawi por día y dispositivo, sin identificar a la persona."""
+    __tablename__ = "metricas_pawi"
+
+    fecha = Column(Date, primary_key=True)
+    dispositivo = Column(String(10), primary_key=True)
+    consultas = Column(Integer, nullable=False)
+    costo_nanousd = Column(BigInteger, nullable=False)
+    llamadas_sin_costo = Column(Integer, nullable=False)
 
 
 def crear_tablas():

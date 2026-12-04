@@ -30,6 +30,29 @@
 <p class="tenue sa-tope">Máximo: {{ tope }} {{ etiqueta }} en un día</p>
 {%- endmacro %}
 
+{% macro usd(n) %}US$ {{ ('%.6f'|format(n / 1000000000)).replace('.', ',') }}{% endmacro %}
+
+{% macro columnas_pawi(serie, dispositivos, indice, tope) %}
+{% set cada = 1 if serie|length <= 7 else (5 if serie|length <= 30 else 15) %}
+<div class="sa-pawi-scroll">
+  <div class="sa-pawi-serie" style="--n:{{ serie|length }}">
+    <div class="sa-grafico" aria-hidden="true">
+      {% for dia in serie %}
+      <div class="sa-pawi-col" title="{{ dia.fecha.strftime('%d/%m/%Y') }}{% for clave, etiqueta in dispositivos.items() %} · {{ etiqueta }} {{ usd(dia.valores[clave][indice]) if indice else dia.valores[clave][indice] }}{% endfor %}">
+        {% for clave in dispositivos %}
+        {% set valor = dia.valores[clave][indice] %}
+        {% if valor and tope %}<span class="sa-pawi-{{ clave }}" style="height:{{ 100 * valor / tope }}%"></span>{% endif %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="sa-eje" aria-hidden="true">
+      {% for dia in serie %}<span>{% if loop.last or (loop.index0 % cada == 0 and loop.revindex0 >= cada) %}{{ dia.fecha.day }}/{{ dia.fecha.month }}{% endif %}</span>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
 {% block contenido %}
 <div class="encabezado-pagina">
   <div>
@@ -53,6 +76,43 @@
 {% if not v.hay_datos %}
 <div class="alerta alerta-info">Las visitas se empezaron a contar con esta versión: en unas horas verás los primeros datos.</div>
 {% endif %}
+
+<section class="card card-pad mb" aria-labelledby="sa-pawi-titulo">
+  <div class="card-titulo"><h2 id="sa-pawi-titulo">Chatbot Pawi</h2></div>
+  {% if pawi.consultas %}
+  <ul class="sa-pawi-leyenda">
+    {% for clave, etiqueta in pawi.dispositivos.items() %}
+    <li><i class="sa-pawi-{{ clave }}" aria-hidden="true"></i>{{ etiqueta }}</li>
+    {% endfor %}
+  </ul>
+  <h3>Consultas por día <small class="tenue">· {{ pawi.consultas }} en el período</small></h3>
+  {{ columnas_pawi(pawi.serie, pawi.dispositivos, 0, pawi.tope_consultas) }}
+  <p class="tenue sa-tope">Máximo diario: {{ pawi.tope_consultas }}</p>
+  <h3 class="mt">Costo estimado por día <small class="tenue">· {{ usd(pawi.costo) }} en el período</small></h3>
+  {{ columnas_pawi(pawi.serie, pawi.dispositivos, 1, pawi.tope_costo) }}
+  <p class="tenue sa-tope">Máximo diario: {{ usd(pawi.tope_costo) }}</p>
+  {% if pawi.sin_costo %}<p class="tenue sa-nota">Hay {{ pawi.sin_costo }} llamadas a OpenAI cuyo costo no se pudo estimar.</p>{% endif %}
+  <details class="mt">
+    <summary>Ver detalle diario por dispositivo</summary>
+    <div class="sa-tabla-caja">
+      <table class="sa-tabla">
+        <thead><tr><th scope="col">Fecha</th>{% for etiqueta in pawi.dispositivos.values() %}<th scope="col" class="num">{{ etiqueta }}</th>{% endfor %}<th scope="col" class="num">Total</th></tr></thead>
+        <tbody>
+          {% for dia in pawi.serie|reverse %}
+          <tr><th scope="row">{{ dia.fecha.strftime('%d/%m/%Y') }}</th>
+            {% for consultas, costo in dia.valores.values() %}<td class="num">{{ consultas }}<small>{{ usd(costo) }}</small></td>{% endfor %}
+            <td class="num"><b>{{ dia.consultas }}</b><small>{{ usd(dia.costo) }}</small></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {% else %}
+  <p class="tenue">Aún no hay consultas registradas en este período.</p>
+  {% endif %}
+  <p class="tenue sa-nota">El registro empezó con esta versión. El costo se estima en USD con los tokens reportados por OpenAI, incluido el filtro de temas y las llamadas adicionales de cada consulta.</p>
+</section>
 
 <section class="card card-pad mb">
   <div class="card-titulo"><h3>{{ icono('barras', 18) }} Páginas vistas por día</h3></div>

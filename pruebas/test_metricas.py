@@ -88,6 +88,20 @@ class PruebasMetricas(unittest.TestCase):
             db.commit()
         self.assertEqual(dueno.get("/superadmin", follow_redirects=False).status_code, 404)
 
+    def test_panel_pawi_agrupa_por_dispositivo_y_respeta_el_periodo(self):
+        hoy = date.today()
+        metricas.registrar_consulta_pawi(hoy, "pc", [100_000, 300_000])
+        metricas.registrar_consulta_pawi(hoy, "movil", [100_000, None])
+        metricas.registrar_consulta_pawi(hoy - timedelta(days=8), "tablet", [800_000])
+        dueno = self.entrar(DUENO)
+        for dias, costo in ((7, "0,000500"), (30, "0,001300")):
+            r = dueno.get(f"/superadmin?dias={dias}")
+            self.assertEqual(r.status_code, 200)
+            self.assertIn("Consultas por día", r.text)
+            self.assertIn(f"US$ {costo} en el período", r.text)
+            self.assertIn("Ver detalle diario por dispositivo", r.text)
+            self.assertIn("cuyo costo no se pudo estimar", r.text)
+
     def test_cuenta_visitas_por_ruta_y_dispositivo(self):
         celular, iphone, pc, bot = (TestClient(main.app, headers={"user-agent": ua}) for ua in (CELULAR, IPHONE, PC, BOT))
         for c in (celular, iphone, pc, bot):

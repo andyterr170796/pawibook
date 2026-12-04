@@ -33,7 +33,7 @@ import seguridad
 from models import (
     AgendaCitas, Cita, Comentario, CuentaSocial, Historia, MascotaAdopcion, MeGusta, Perfil, Publicacion,
     ReportePerdido, Resena, SessionLocal, Seguimiento, SolicitudAdopcion, Usuario, VisitaDiaria, VisitanteDiario,
-    engine,
+    UsoPawiDiario, engine,
 )
 
 router = APIRouter()
@@ -65,6 +65,8 @@ SISTEMAS = (
     ("Linux", re.compile(r"Linux")),
 )
 DISPOSITIVOS = {"movil": "Celular", "pc": "Computadora", "tablet": "Tablet", "bot": "Bots y vistas previas"}
+DISPOSITIVOS_PAWI = {k: DISPOSITIVOS[k] for k in ("movil", "pc", "tablet")}
+DISPOSITIVOS_PAWI["otro"] = "Sin identificar"
 NOMBRES_RUTAS = {
     "/": "Inicio", "/p/{handle}": "Perfil", "/p/{handle}/fotos": "Fotos de un perfil", "/buscar": "Buscar",
     "/mapa": "Mapa", "/amigos": "Amigos", "/calendario": "Calendario", "/citas": "Mis citas",
@@ -260,6 +262,42 @@ def reiniciar():
 
 # =================================================================== el panel
 
+def registrar_consulta_pawi(fecha: date, dispositivo: str, costos: list):
+    if dispositivo not in DISPOSITIVOS_PAWI:
+        dispositivo = "otro"
+    insertar = postgresql.insert if engine.dialect.name == "postgresql" else sqlite.insert
+    tabla = UsoPawiDiario.__table__
+    orden = insertar(tabla).values(
+        fecha=fecha, dispositivo=dispositivo, consultas=1,
+        costo_nanousd=sum(c for c in costos if c is not None),
+        llamadas_sin_costo=costos.count(None),
+    )
+    orden = orden.on_conflict_do_update(index_elements=["fecha", "dispositivo"], set_={
+        campo: tabla.c[campo] + orden.excluded[campo]
+        for campo in ("consultas", "costo_nanousd", "llamadas_sin_costo")
+    })
+    with SessionLocal.begin() as db:
+        db.execute(orden)
+
+
+def datos_pawi(db, dias: int) -> dict:
+    hoy = date.today()
+    desde = hoy - timedelta(days=dias - 1)
+    filas = db.query(UsoPawiDiario).filter(UsoPawiDiario.fecha.between(desde, hoy)).all()
+    por_dia = {(f.fecha, f.dispositivo): (f.consultas, f.costo_nanousd) for f in filas}
+    serie = []
+    for i in range(dias):
+        fecha = desde + timedelta(days=i)
+        valores = {d: por_dia.get((fecha, d), (0, 0)) for d in DISPOSITIVOS_PAWI}
+        serie.append({"fecha": fecha, "valores": valores, "consultas": sum(v[0] for v in valores.values()),
+                      "costo": sum(v[1] for v in valores.values())})
+    return {
+        "serie": serie, "dispositivos": DISPOSITIVOS_PAWI,
+        "consultas": sum(s["consultas"] for s in serie), "costo": sum(s["costo"] for s in serie),
+        "tope_consultas": max(s["consultas"] for s in serie), "tope_costo": max(s["costo"] for s in serie),
+        "sin_costo": sum(f.llamadas_sin_costo for f in filas),
+    }
+
 def _barras(conteo: dict, total: int = None, etiquetas: dict = None) -> list:
     """[(etiqueta, valor, %)] de mayor a menor."""
     total = total if total is not None else sum(conteo.values())
@@ -390,5 +428,5 @@ def panel(request: Request, dias: int = 30):
     guardar()  # lo del último minuto también
     seguridad.registrar("superadmin_panel", request, usuario=u.id)
     return m.sin_cache(m.render(request, db, "superadmin.html", u, m.perfil_activo(u, db), periodos=PERIODOS,
-                                v=datos_visitas(db, dias), c=datos_comunidad(db, dias), dias=dias,
+                                v=datos_visitas(db, dias), c=datos_comunidad(db, dias), pawi=datos_pawi(db, dias), dias=dias,
                                 retencion=RETENCION_DIAS))

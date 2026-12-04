@@ -9,12 +9,14 @@ antes de dar la respuesta final, y el frontend recibe una línea JSON por evento
 """
 import json
 import os
+import re
 from datetime import date, timedelta
 
 from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 import catalogos as cat
+import metricas
 from models import Evento, Lugar, MascotaAdopcion, Perfil, Producto, ReportePerdido, SessionLocal, Usuario
 from utilidades import (
     DIAS, MESES, a_fecha, a_int, edad_texto, fecha_larga, meses_texto, normalizar, precio_texto,
@@ -59,6 +61,26 @@ def modelo():
 def modelo_filtro():
     """Modelo del filtro de temas (puede ser uno más barato con PAWIBOOK_MODELO_FILTRO)."""
     return os.getenv("PAWIBOOK_MODELO_FILTRO", "").strip() or modelo()
+
+
+def costo_respuesta(respuesta, modelo_solicitado: str):
+    """Costo estimado en milmillonésimas de USD, con las tarifas estándar de GPT-6 Luna."""
+    modelo_usado = getattr(respuesta, "model", None) or modelo_solicitado
+    uso = getattr(respuesta, "usage", None)
+    if uso is None or not re.fullmatch(r"gpt-6-luna(?:-\d{4}-\d{2}-\d{2})?", modelo_usado):
+        return None
+    if getattr(respuesta, "service_tier", None) not in (None, "default", "auto"):
+        return None
+    detalle = getattr(uso, "input_tokens_details", None)
+    cache = getattr(detalle, "cached_tokens", 0) or 0
+    escrituras = getattr(detalle, "cache_write_tokens", 0) or 0
+    escrituras_12h = getattr(getattr(detalle, "cache_write_tokens_details", None), "ttl_12h_tokens", 0) or 0
+    entrada = uso.input_tokens - cache - escrituras
+    # https://developers.openai.com/api/docs/models/gpt-6-luna
+    costo_entrada = 100 * entrada + 10 * cache + 125 * (escrituras - escrituras_12h) + 250 * escrituras_12h
+    if uso.input_tokens > 272_000:
+        return 2 * costo_entrada + 750 * uso.output_tokens
+    return costo_entrada + 500 * uso.output_tokens
 
 
 def disponible() -> bool:
@@ -290,7 +312,7 @@ def _agendar(args: dict, usuario_id: int) -> dict:
 
 # ------------------------------------------------------------------ filtro de temas
 
-def tema_permitido(cli, mensaje: str, historial: list) -> bool:
+def tema_permitido(cli, mensaje: str, historial: list, costos: list) -> bool:
     """True si el mensaje es de mascotas o de Pawibook. Si el filtro falla, deja pasar: queda la regla 0
     del prompt principal como segunda barrera."""
     anterior = next((m.get("content") for m in reversed(historial or [])
@@ -298,8 +320,11 @@ def tema_permitido(cli, mensaje: str, historial: list) -> bool:
     evaluar = (f"Respuesta anterior del asistente (contexto): «{anterior[:600]}»\n\n" if anterior else "") + \
               f"ÚLTIMO mensaje del usuario: «{mensaje[:2000]}»"
     try:
-        r = cli.responses.create(model=modelo_filtro(), instructions=INSTRUCCIONES_FILTRO, input=evaluar,
+        filtro = modelo_filtro()
+        costos.append(None)
+        r = cli.responses.create(model=filtro, instructions=INSTRUCCIONES_FILTRO, input=evaluar,
                                  text={"format": ESQUEMA_FILTRO})
+        costos[-1] = costo_respuesta(r, filtro)
         return bool(json.loads(r.output_text).get("permitido", True))
     except Exception as e:
         print(f"[Pawi] Filtro de temas no disponible: {type(e).__name__}")
@@ -475,7 +500,20 @@ def prompt_sistema(usuario_id: int, perfil_activo_id) -> str:
 
 # ------------------------------------------------------------------ streaming
 
-def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_activo_id):
+def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_activo_id, dispositivo=None):
+    costos = []
+    fecha = date.today()
+    try:
+        yield from _generar_respuesta(mensaje, historial, usuario_id, perfil_activo_id, costos)
+    finally:
+        if dispositivo is not None:
+            try:
+                metricas.registrar_consulta_pawi(fecha, dispositivo, costos)
+            except Exception as e:
+                print(f"[Pawi] No se pudo guardar la métrica de uso: {type(e).__name__}")
+
+
+def _generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_activo_id, costos: list):
     def evento(**datos):
         return json.dumps(datos, ensure_ascii=False) + "\n"
 
@@ -497,7 +535,7 @@ def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_act
     try:
         hubo_texto = False
         yield evento(tipo="estado", texto="Pensando…")
-        if not tema_permitido(cli, mensaje, historial):
+        if not tema_permitido(cli, mensaje, historial, costos):
             yield evento(tipo="texto", delta=RESPUESTA_FUERA_DE_TEMA)
             yield evento(tipo="fin")
             return
@@ -505,6 +543,7 @@ def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_act
             kwargs = {"model": modelo(), "input": entrada}
             if vuelta < MAX_VUELTAS:
                 kwargs["tools"] = HERRAMIENTAS
+            costos.append(None)
             with cli.responses.stream(**kwargs) as stream:
                 for ev in stream:
                     if ev.type == "response.output_text.delta":
@@ -515,6 +554,7 @@ def generar_respuesta(mensaje: str, historial: list, usuario_id: int, perfil_act
                         yield evento(tipo="estado", texto="Agendando en tu calendario…" if nombre == "agendar_evento"
                                      else "Buscando en Pawibook…")
                 respuesta = stream.get_final_response()
+                costos[-1] = costo_respuesta(respuesta, kwargs["model"])
 
             llamadas = [o for o in respuesta.output if o.type == "function_call"]
             if not llamadas:

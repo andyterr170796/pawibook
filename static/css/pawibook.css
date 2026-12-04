@@ -1633,6 +1633,19 @@ a.calificacion:hover b { color: var(--azul); }
 .sa-eje { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; margin-top: 4px; }
 .sa-eje span { font-size: .7rem; color: var(--texto-3); white-space: nowrap; overflow: visible; }
 .sa-tope { font-size: .78rem; margin: 6px 0 0; }
+.sa-pawi-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 0; margin: 0 0 16px; }
+.sa-pawi-leyenda li { display: flex; align-items: center; gap: 6px; font-size: .84rem; }
+.sa-pawi-leyenda i { width: 12px; height: 12px; border-radius: 3px; }
+.sa-pawi-movil { background: #168471; }
+.sa-pawi-pc { background: #4176ce; }
+.sa-pawi-tablet { background: #9a61cb; }
+.sa-pawi-otro { background: #738190; }
+.sa-pawi-scroll { overflow-x: auto; padding-bottom: 3px; }
+.sa-pawi-serie { min-width: calc(var(--n) * 12px); }
+.sa-pawi-col { height: 100%; display: flex; flex-direction: column-reverse; }
+.sa-pawi-col span { display: block; flex-shrink: 0; }
+.sa-pawi-serie .sa-eje { padding-right: 3px; }
+.sa-pawi-serie .sa-eje span:last-child { justify-self: end; }
 .sa-columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .sa-columnas.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sa-columnas h3 { font-size: 1rem; margin-bottom: 10px; }

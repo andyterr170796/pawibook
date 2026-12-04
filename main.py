@@ -3331,7 +3331,7 @@ async def api_asistente(request: Request):
     u = usuario_sesion(request, db)
     if not u:
         raise HTTPException(401, "Inicia sesión para hablar con Pawi.")
-    # Cada mensaje cuesta una llamada a OpenAI: tope por minuto y por día para cada cuenta.
+    # Cada mensaje puede generar varias llamadas a OpenAI.
     seguridad.limitar(request, "pawi", f"u:{u.id}", LIMITE_PAWI_POR_MINUTO, 60,
                       "Pawi necesita un respiro. Espera un minuto antes de enviar otro mensaje.")
     seguridad.limitar(request, "pawi-dia", f"u:{u.id}", LIMITE_PAWI_POR_DIA, 86400,
@@ -3349,7 +3349,8 @@ async def api_asistente(request: Request):
     historial = body.get("historial") if isinstance(body.get("historial"), list) else []
     historial = [m for m in historial if isinstance(m, dict)]
     return StreamingResponse(
-        asistente.generar_respuesta(mensaje, historial, u.id, u.perfil_activo_id),
+        asistente.generar_respuesta(mensaje, historial, u.id, u.perfil_activo_id,
+                                   metricas.dispositivo_de(request.headers.get("user-agent", ""))),
         media_type="application/x-ndjson",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
