@@ -31,6 +31,13 @@ Cuenta oficial
 </button>
 {%- endmacro %}
 
+{# Descripción de un lugar del mapa que termina en «: https://…» (restaurantes pet friendly según medios):
+   el enlace sale corto, como «ver la fuente» #}
+{% macro texto_con_fuente(texto) -%}
+{% set partes = (texto or '').split(': http', 1) %}
+{% if partes|length == 2 %}{{ partes[0] }} (<a href="http{{ partes[1] }}" target="_blank" rel="noopener nofollow">ver la fuente</a>){% else %}{{ texto|enlazar }}{% endif %}
+{%- endmacro %}
+
 {# Estrellas de 0 a 5 (con fracciones): se pintan con un degradado sobre «★★★★★» #}
 {% macro estrellas(valor, clase='') -%}
 <span class="estrellas {{ clase }}" style="--valor:{{ valor or 0 }}" role="img" aria-label="{{ valor or 0 }} de 5 estrellas"></span>

@@ -195,6 +195,18 @@ class PruebasResenas(unittest.TestCase):
         js = (RAIZ / "static" / "js" / "pawibook.js").read_text(encoding="utf-8")
         self.assertIn('input[type=password]:not([data-sin-ojo])', js, "ojo en todos los campos de contraseña")
 
+    def test_modo_oscuro_en_los_dos_portales(self):
+        for c, ruta in ((self.entrar("carla@gmail.com"), "/buscar"), (self.entrar("ana@gmail.com"), "/business/")):
+            pagina = c.get(ruta).text
+            cabeza = pagina[:pagina.index("</head>")]
+            self.assertIn('localStorage.getItem("pawibook_tema")', cabeza, "el tema se aplica antes de pintar")
+            self.assertLess(cabeza.index("pawibook_tema"), cabeza.index("pawibook.css"))
+            for tema in ("claro", "oscuro", "auto"):
+                self.assertIn(f'data-tema-elegir="{tema}"', pagina, ruta)
+        css = (RAIZ / "static" / "css" / "pawibook.css").read_text(encoding="utf-8")
+        self.assertIn(":root[data-oscuro] {", css)
+        self.assertNotIn("background: #fff; border-radius: var(--radio)", css, "el menú usa la superficie del tema")
+
     def test_emprendimiento_sin_ruc(self):
         carla = self.entrar("carla@gmail.com")
         r = carla.post("/business/perfil/nuevo", data={"nombre": "Collares de Carla", "categoria": "emprendimiento"},

@@ -61,7 +61,7 @@
     {% if x.amenidades %}
     <div class="chips">{% for a in x.amenidades %}{% set info = cat.AMENIDADES_PET_FRIENDLY[a] %}<span class="chip chip-rosa">{{ info[1] }} {{ info[0] }}</span>{% endfor %}</div>
     {% endif %}
-    {% if x.descripcion %}<p class="suave" style="margin:0">{{ x.descripcion|truncate(160) }}</p>{% endif %}
+    {% if x.descripcion %}<p class="suave" style="margin:0;overflow-wrap:anywhere">{% if x.perfil %}{{ x.descripcion|truncate(160) }}{% else %}{{ m.texto_con_fuente(x.descripcion) }}{% endif %}</p>{% endif %}
     <ul class="dato-lista">
       {% if x.direccion %}<li>{{ icono('pin', 16) }}<div>{{ x.direccion }}</div></li>{% endif %}
       {% if x.horario %}<li>{{ icono('reloj', 16) }}<div>{{ x.horario }}</div></li>{% endif %}

@@ -1,9 +1,14 @@
-"""Locales reales para mascotas en Lima y Callao, tomados de OpenStreetMap, que salen en el mapa sin perfil.
+"""Locales reales para mascotas de todo el Perú, tomados de OpenStreetMap, que salen en el mapa sin perfil.
 
 - `python lugares_osm.py` descarga de OpenStreetMap (Overpass) veterinarias, pet shops, peluquerías caninas,
-  refugios, hospedajes, parques para perros y restaurantes o cafés que aceptan perros; calcula el distrito de
-  cada uno con los límites de distrito de OpenStreetMap y guarda osm/lugares_lima.json (va en el repositorio,
-  así producción no depende de Overpass, que suele estar saturado). Para refrescar: correrlo y publicar.
+  refugios, hospedajes, parques para perros y restaurantes o cafés que aceptan perros, de todo el país. En Lima y
+  Callao el distrito sale de los límites de distrito de OpenStreetMap; en el resto, de la ciudad conocida más
+  cercana (catalogos.CIUDADES_PERU) más el distrito de la dirección si lo trae («Cayma, Arequipa»). Guarda
+  osm/lugares_peru.json (va en el repositorio, así producción no depende de Overpass, que suele estar saturado).
+  Para refrescar: correrlo y publicar.
+- osm/restaurantes_pet_friendly.json: restaurantes y cafés que aceptan mascotas según medios y guías públicas
+  (OpenStreetMap casi no los marca en el Perú), con su ubicación tomada de OpenStreetMap. Se cargan junto con los
+  demás; cada uno dice su fuente.
 - Al arrancar, main.inicializar() llama a `cargar()`: agrega o actualiza esos lugares en la tabla `lugares`
   (por `osm_id`), quita los que ya no están en el archivo y omite los que ya tienen perfil en Pawibook (mismo
   nombre a menos de 300 m). Los que el admin oculta (`Lugar.oculto`) siguen ocultos.
@@ -20,10 +25,13 @@ import urllib.request
 from datetime import date
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-ARCHIVO = os.path.join(BASE_DIR, "osm", "lugares_lima.json")
+ARCHIVO = os.path.join(BASE_DIR, "osm", "lugares_peru.json")
+ARCHIVO_RESTAURANTES = os.path.join(BASE_DIR, "osm", "restaurantes_pet_friendly.json")
 ATRIBUCION = "© colaboradores de OpenStreetMap (ODbL)"
 
-ZONA = "-12.53,-77.20,-11.70,-76.75"  # sur, oeste, norte, este: Lima Metropolitana y Callao
+ZONA = "-12.53,-77.20,-11.70,-76.75"  # sur, oeste, norte, este: Lima Metropolitana y Callao (distritos exactos)
+PAIS = 'area["ISO3166-1"="PE"][admin_level=2]->.pe;'  # todo el Perú
+RADIO_CIUDAD_KM = 40  # fuera de Lima: la ciudad conocida más cercana, si está a menos de esto
 SERVIDORES = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
               "https://overpass.kumi.systems/api/interpreter"]
 
@@ -93,12 +101,38 @@ def _web(url: str) -> str:
     return url if re.match(r"^https?://[\w.-]+\.[a-z]{2,}([/?#][^\s<>\"']*)?$", url, re.I) else ""
 
 
+def completar_sin_ciudad(lugares: list) -> int:
+    """A los que quedaron sin ciudad (lejos de las ciudades conocidas y sin dirección) les pone su distrito y
+    provincia de OpenStreetMap («Pacasmayo, La Libertad»), preguntando en qué área está cada punto (is_in)."""
+    faltan = [d for d in lugares if not d["distrito"]]
+    if not faltan:
+        return 0
+    bloques = "".join(f'is_in({d["lat"]},{d["lng"]})->.a;area.a["admin_level"~"^(4|6|8)$"];out tags;'
+                      f'make fin n="{i}";out;\n' for i, d in enumerate(faltan))
+    elementos = _overpass(f"[out:json][timeout:180];\n{bloques}")["elements"]
+    grupo, puestos = {}, 0
+    for e in elementos:
+        if e.get("type") == "fin":
+            i = int(e["tags"]["n"])
+            nombre = lambda nivel: (grupo.get(nivel) or "").replace("Provincia de ", "").replace("Departamento de ", "")  # noqa: E731
+            partes = [p for p in (nombre("8"), nombre("6") if nombre("6") != nombre("8") else "", nombre("4")) if p]
+            if partes:
+                faltan[i]["distrito"] = ", ".join(partes[:2])[:LARGOS["distrito"]]
+                puestos += 1
+            grupo = {}
+        elif e.get("type") == "area":
+            grupo[e.get("tags", {}).get("admin_level", "")] = e.get("tags", {}).get("name", "")
+    return puestos
+
+
 def descargar():
     from utilidades import distancia_km, normalizar
     print("Descargando locales para mascotas de OpenStreetMap…")
-    filtros = "".join(f'  nwr["{k}"="{v}"]({ZONA});\n' for k, v in ETIQUETAS)
-    filtros += f'  nwr["amenity"~"^(restaurant|cafe)$"]["dog"~"^(yes|leashed|outside)$"]({ZONA});\n'
-    lugares = _overpass(f"[out:json][timeout:180];\n(\n{filtros});\nout center tags;")["elements"]
+    import catalogos as cat
+    filtros = "".join(f'  nwr["{k}"="{v}"](area.pe);\n' for k, v in ETIQUETAS)
+    filtros += '  nwr["amenity"~"^(restaurant|cafe)$"]["dog"~"^(yes|leashed|outside)$"](area.pe);\n'
+    lugares = _overpass(f"[out:json][timeout:240];\n{PAIS}\n(\n{filtros});\nout center tags;")["elements"]
+    s, o, n, e_ = (float(x) for x in ZONA.split(","))
     print(f"  {len(lugares)} encontrados. Descargando los límites de los distritos…")
     distritos = []
     for rel in _overpass(f'[out:json][timeout:180];\nrelation["boundary"="administrative"]["admin_level"="8"]'
@@ -108,12 +142,19 @@ def descargar():
             nombre = rel["tags"]["name"]
             distritos.append((DISTRITO_OSM.get(nombre, nombre), rel["bounds"], afuera, huecos))
 
-    def distrito_de(lat, lng):
-        for nombre, b, afuera, huecos in distritos:
-            if (b["minlat"] <= lat <= b["maxlat"] and b["minlon"] <= lng <= b["maxlon"]
-                    and _dentro(lng, lat, afuera) and not _dentro(lng, lat, huecos)):
-                return nombre
-        return ""
+    def distrito_de(lat, lng, tags):
+        if s <= lat <= n and o <= lng <= e_:  # Lima y Callao: límites exactos
+            for nombre, b, afuera, huecos in distritos:
+                if (b["minlat"] <= lat <= b["maxlat"] and b["minlon"] <= lng <= b["maxlon"]
+                        and _dentro(lng, lat, afuera) and not _dentro(lng, lat, huecos)):
+                    return nombre
+        # Resto del país: la ciudad conocida más cercana (y el distrito de la dirección, si lo trae)
+        cerca = min(((distancia_km(lat, lng, c[0], c[1]), nombre) for nombre, c in cat.CIUDADES_PERU.items()))
+        ciudad = cerca[1] if cerca[0] <= RADIO_CIUDAD_KM else (tags.get("addr:city") or "").strip()
+        parte = (tags.get("addr:district") or tags.get("addr:suburb") or "").strip()
+        if parte and ciudad and normalizar(parte) != normalizar(ciudad):
+            return f"{parte}, {ciudad}"
+        return ciudad or parte
 
     resultado = []
     for e in lugares:
@@ -128,7 +169,7 @@ def descargar():
         calle = " ".join(x for x in (t.get("addr:street"), t.get("addr:housenumber")) if x)
         telefono = (t.get("phone") or t.get("contact:phone") or "").split(";")[0].strip()
         d = {"osm_id": f"{e['type']}/{e['id']}", "nombre": nombre, "tipo": tipo, "direccion": calle,
-             "distrito": distrito_de(lat, lng), "telefono": telefono,
+             "distrito": distrito_de(lat, lng, t), "telefono": telefono,
              "web": _web(t.get("website") or t.get("contact:website") or ""),
              "horario": _horario(t.get("opening_hours") or ""), "lat": round(lat, 6), "lng": round(lng, 6)}
         resultado.append({k: (v[:LARGOS[k]] if k in LARGOS else v) for k, v in d.items()})
@@ -140,11 +181,13 @@ def descargar():
         if not any(normalizar(d["nombre"]) == normalizar(u["nombre"])
                    and distancia_km(d["lat"], d["lng"], u["lat"], u["lng"]) < 0.05 for u in unicos):
             unicos.append(d)
+    print(f"  Ubicando {sum(1 for d in unicos if not d['distrito'])} lugares lejos de las ciudades conocidas…")
+    completar_sin_ciudad(unicos)
     unicos.sort(key=lambda d: (d["tipo"], normalizar(d["nombre"])))
     os.makedirs(os.path.dirname(ARCHIVO), exist_ok=True)
     with open(ARCHIVO, "w", encoding="utf-8", newline="\n") as f:
         json.dump({"fuente": ATRIBUCION, "licencia": "https://www.openstreetmap.org/copyright",
-                   "zona": "Lima Metropolitana y Callao", "generado": date.today().isoformat(),
+                   "zona": "Perú", "generado": date.today().isoformat(),
                    "lugares": unicos}, f, ensure_ascii=False, indent=1)
     conteo = {}
     for d in unicos:
@@ -164,6 +207,10 @@ def cargar(db) -> dict:
         return {}
     with open(ARCHIVO, encoding="utf-8") as f:
         datos = json.load(f).get("lugares", [])
+    if os.path.exists(ARCHIVO_RESTAURANTES):  # restaurantes pet friendly según medios (ver arriba)
+        with open(ARCHIVO_RESTAURANTES, encoding="utf-8") as f:
+            ya = {d["osm_id"] for d in datos}
+            datos = datos + [d for d in json.load(f).get("lugares", []) if d["osm_id"] not in ya]
     con_perfil = [(normalizar(e.nombre), e.lat, e.lng) for e in db.query(Perfil).filter(
         Perfil.tipo == "entidad", Perfil.lat.isnot(None), Perfil.lng.isnot(None))]
     actuales = {l.osm_id: l for l in db.query(Lugar).filter(Lugar.osm_id.isnot(None))}
@@ -175,7 +222,7 @@ def cargar(db) -> dict:
             continue  # ya está en Pawibook con su perfil (y su información al día)
         vigentes.add(d["osm_id"])
         campos = {k: (d.get(k) or None) for k in ("nombre", "tipo", "direccion", "distrito", "telefono", "web",
-                                                  "horario")}
+                                                  "horario", "descripcion")}
         campos.update({k: (v[:LARGOS[k]] if v and k in LARGOS else v) for k, v in campos.items()})
         campos.update(lat=d["lat"], lng=d["lng"])
         lugar = actuales.get(d["osm_id"])

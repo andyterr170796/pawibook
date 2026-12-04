@@ -5,6 +5,31 @@
   const $ = (sel, raiz) => (raiz || document).querySelector(sel);
   const $$ = (sel, raiz) => Array.from((raiz || document).querySelectorAll(sel));
 
+  // ------------------------------------------------------------ modo oscuro
+  // El script del <head> ya puso data-tema y data-oscuro (sin parpadeo). Aquí: el selector del menú, la barra del
+  // navegador en el celular (theme-color) y el cambio del sistema cuando se eligió «Auto».
+  const raizHtml = document.documentElement;
+  const sistemaOscuro = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  const metaColor = $('meta[name="theme-color"]');
+  const colorClaro = metaColor ? metaColor.content : "";
+  function aplicarTema(tema) {
+    raizHtml.setAttribute("data-tema", tema);
+    const oscuro = tema === "oscuro" || (tema === "auto" && !!sistemaOscuro && sistemaOscuro.matches);
+    raizHtml.toggleAttribute("data-oscuro", oscuro);
+    if (metaColor) metaColor.content = oscuro ? "#0E1522" : colorClaro;
+    $$("[data-tema-elegir]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.temaElegir === tema ? "true" : "false"));
+  }
+  aplicarTema(raizHtml.getAttribute("data-tema") || "claro");
+  if (sistemaOscuro && sistemaOscuro.addEventListener) {
+    sistemaOscuro.addEventListener("change", () => { if (raizHtml.getAttribute("data-tema") === "auto") aplicarTema("auto"); });
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-tema-elegir]");
+    if (!b) return;
+    try { localStorage.setItem("pawibook_tema", b.dataset.temaElegir); } catch (_) { /* solo por esta visita */ }
+    aplicarTema(b.dataset.temaElegir);
+  });
+
   // ------------------------------------------------------------ ver la contraseña (ojo)
   // Todo campo de contraseña lleva un ojo para verla mientras se escribe (salvo data-sin-ojo). Al enviar el
   // formulario vuelve a ocultarse, para que el navegador no la guarde como texto.

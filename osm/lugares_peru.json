@@ -1,9 +1,45 @@
 {
  "fuente": "© colaboradores de OpenStreetMap (ODbL)",
  "licencia": "https://www.openstreetmap.org/copyright",
- "zona": "Lima Metropolitana y Callao",
- "generado": "2026-12-01",
+ "zona": "Perú",
+ "generado": "2026-12-03",
  "lugares": [
+  {
+   "osm_id": "node/11799819233",
+   "nombre": "America Spa",
+   "tipo": "grooming",
+   "direccion": "Avenida Independencia 1800",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.409371,
+   "lng": -71.53389
+  },
+  {
+   "osm_id": "node/12072995487",
+   "nombre": "Central Pet",
+   "tipo": "grooming",
+   "direccion": "",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.131314,
+   "lng": -79.040586
+  },
+  {
+   "osm_id": "node/12070635438",
+   "nombre": "Dr. Bigotes Spa",
+   "tipo": "grooming",
+   "direccion": "",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.166621,
+   "lng": -79.010218
+  },
   {
    "osm_id": "node/8243459991",
    "nombre": "Munay Spa & Pet Shop",
@@ -65,6 +101,18 @@
    "lng": -77.035189
   },
   {
+   "osm_id": "node/13229665159",
+   "nombre": "Huellitas de Amor",
+   "tipo": "parque_canino",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.04866,
+   "lng": -77.809952
+  },
+  {
    "osm_id": "way/1383902093",
    "nombre": "La Zona Guau",
    "tipo": "parque_canino",
@@ -101,6 +149,30 @@
    "lng": -77.040191
   },
   {
+   "osm_id": "node/12371037615",
+   "nombre": "Parque Santa Teresita",
+   "tipo": "parque_canino",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.047501,
+   "lng": -77.802472
+  },
+  {
+   "osm_id": "way/550974101",
+   "nombre": "Parque Vicus",
+   "tipo": "parque_canino",
+   "direccion": "",
+   "distrito": "Piura",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -5.17372,
+   "lng": -80.631708
+  },
+  {
    "osm_id": "way/471300985",
    "nombre": "Play Land Can",
    "tipo": "parque_canino",
@@ -125,6 +197,426 @@
    "lng": -77.056494
   },
   {
+   "osm_id": "node/9335293110",
+   "nombre": "Casa de gato",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.076502,
+   "lng": -78.572199
+  },
+  {
+   "osm_id": "way/1481239277",
+   "nombre": "Corral",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Ticllos, Bolognesi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.193651,
+   "lng": -77.20785
+  },
+  {
+   "osm_id": "way/1481245242",
+   "nombre": "Corral",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Chiquián, Bolognesi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.162089,
+   "lng": -77.255916
+  },
+  {
+   "osm_id": "way/1482896116",
+   "nombre": "Corral",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Conchucos, Pallasca",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.241914,
+   "lng": -77.758203
+  },
+  {
+   "osm_id": "way/610454074",
+   "nombre": "Establo para alpacas",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Acobambilla, Huancavelica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.725652,
+   "lng": -75.506203
+  },
+  {
+   "osm_id": "way/1422988973",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.436803,
+   "lng": -71.183083
+  },
+  {
+   "osm_id": "way/1423014669",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.448711,
+   "lng": -71.183117
+  },
+  {
+   "osm_id": "way/1423014678",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.432665,
+   "lng": -71.176551
+  },
+  {
+   "osm_id": "way/1423049151",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Camanti, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.419781,
+   "lng": -71.147966
+  },
+  {
+   "osm_id": "way/1423049157",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.436066,
+   "lng": -71.15197
+  },
+  {
+   "osm_id": "way/1423140415",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.436085,
+   "lng": -71.155803
+  },
+  {
+   "osm_id": "way/1423142046",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Ccarhuayo, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.498447,
+   "lng": -71.270432
+  },
+  {
+   "osm_id": "way/1423317389",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.470367,
+   "lng": -71.171841
+  },
+  {
+   "osm_id": "way/1423319328",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.464289,
+   "lng": -71.16516
+  },
+  {
+   "osm_id": "way/1423327396",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Marcapata, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.575446,
+   "lng": -71.140142
+  },
+  {
+   "osm_id": "way/1423327399",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Marcapata, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.576197,
+   "lng": -71.137197
+  },
+  {
+   "osm_id": "way/1423327733",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Marcapata, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.578035,
+   "lng": -71.133395
+  },
+  {
+   "osm_id": "way/1423327735",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Marcapata, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.578432,
+   "lng": -71.133683
+  },
+  {
+   "osm_id": "way/1423329994",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Marcapata, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.578105,
+   "lng": -71.132786
+  },
+  {
+   "osm_id": "way/1423445856",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.051637,
+   "lng": -70.956099
+  },
+  {
+   "osm_id": "way/1423445869",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.04864,
+   "lng": -70.958305
+  },
+  {
+   "osm_id": "way/1423451704",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.082956,
+   "lng": -70.900467
+  },
+  {
+   "osm_id": "way/1423451722",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.065144,
+   "lng": -70.942265
+  },
+  {
+   "osm_id": "way/1423451736",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.083481,
+   "lng": -70.937718
+  },
+  {
+   "osm_id": "way/1423451739",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.083161,
+   "lng": -70.935138
+  },
+  {
+   "osm_id": "way/1423451758",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.092604,
+   "lng": -70.932742
+  },
+  {
+   "osm_id": "way/1423451763",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.092506,
+   "lng": -70.931492
+  },
+  {
+   "osm_id": "way/1423460254",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.067054,
+   "lng": -70.981003
+  },
+  {
+   "osm_id": "way/1423494098",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Checacupe, Canchis",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.111117,
+   "lng": -70.990818
+  },
+  {
+   "osm_id": "way/1424072671",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Camanti, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.417989,
+   "lng": -71.13737
+  },
+  {
+   "osm_id": "way/1424277439",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Colquepata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.412592,
+   "lng": -71.541312
+  },
+  {
+   "osm_id": "way/1425247764",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.455266,
+   "lng": -71.176862
+  },
+  {
+   "osm_id": "way/1425249815",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Kosñipata, Paucartambo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.439016,
+   "lng": -71.15673
+  },
+  {
+   "osm_id": "way/1432154106",
+   "nombre": "kancha",
+   "tipo": "refugio",
+   "direccion": "",
+   "distrito": "Camanti, Quispicanchi",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.411352,
+   "lng": -71.148466
+  },
+  {
+   "osm_id": "node/4327038593",
+   "nombre": "Sanctuario de Animales de Ccochahuasi",
+   "tipo": "refugio",
+   "direccion": "Carretera Cusco- Pisac",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "https://www.santuariocochahuasi.com/",
+   "horario": "",
+   "lat": -13.467026,
+   "lng": -71.897244
+  },
+  {
    "osm_id": "node/8723089803",
    "nombre": "Acuario",
    "tipo": "tienda",
@@ -137,6 +629,18 @@
    "lng": -77.050119
   },
   {
+   "osm_id": "node/9395610199",
+   "nombre": "Acuarios",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.522448,
+   "lng": -71.977159
+  },
+  {
    "osm_id": "node/8568483691",
    "nombre": "Adij",
    "tipo": "tienda",
@@ -147,6 +651,18 @@
    "horario": "",
    "lat": -11.985838,
    "lng": -77.013866
+  },
+  {
+   "osm_id": "node/3717525226",
+   "nombre": "Agrocrop",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.164184,
+   "lng": -74.2199
   },
   {
    "osm_id": "way/438021112",
@@ -185,6 +701,30 @@
    "lng": -76.876543
   },
   {
+   "osm_id": "node/5067585059",
+   "nombre": "Animal Nutrition",
+   "tipo": "tienda",
+   "direccion": "Avenida Mansiche",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.102604,
+   "lng": -79.039329
+  },
+  {
+   "osm_id": "node/5067068828",
+   "nombre": "Antojitos Selváticos",
+   "tipo": "tienda",
+   "direccion": "Avenida Mansiche",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.101782,
+   "lng": -79.043509
+  },
+  {
    "osm_id": "node/4357801739",
    "nombre": "Canevaro",
    "tipo": "tienda",
@@ -207,6 +747,18 @@
    "horario": "",
    "lat": -12.079514,
    "lng": -76.991109
+  },
+  {
+   "osm_id": "node/5089760772",
+   "nombre": "CatDog",
+   "tipo": "tienda",
+   "direccion": "Avenida Mansiche",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.101389,
+   "lng": -79.045286
   },
   {
    "osm_id": "node/4351724516",
@@ -245,16 +797,40 @@
    "lng": -77.137667
   },
   {
-   "osm_id": "node/14155805512",
-   "nombre": "Cota Pet Store",
+   "osm_id": "node/7194344393",
+   "nombre": "Colors Fish",
    "tipo": "tienda",
    "direccion": "",
-   "distrito": "Magdalena del Mar",
-   "telefono": "+51 950 381 386",
+   "distrito": "Ica",
+   "telefono": "",
    "web": "",
    "horario": "",
-   "lat": -12.089109,
-   "lng": -77.071909
+   "lat": -14.085013,
+   "lng": -75.723631
+  },
+  {
+   "osm_id": "node/5043782753",
+   "nombre": "Cotas Exotic",
+   "tipo": "tienda",
+   "direccion": "Jirón Loreto",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.070528,
+   "lng": -75.209784
+  },
+  {
+   "osm_id": "node/5054959390",
+   "nombre": "D'Patas",
+   "tipo": "tienda",
+   "direccion": "Jose C Mariátegui",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.126532,
+   "lng": -78.519351
   },
   {
    "osm_id": "node/8723089800",
@@ -305,6 +881,54 @@
    "lng": -76.996926
   },
   {
+   "osm_id": "node/8316732974",
+   "nombre": "Dog Time Spa & Boutique",
+   "tipo": "tienda",
+   "direccion": "Prolongación Miraflores 2407",
+   "distrito": "Trujillo",
+   "telefono": "+51924993960",
+   "web": "",
+   "horario": "Lu-Do 09:00-20:00",
+   "lat": -8.084852,
+   "lng": -79.014405
+  },
+  {
+   "osm_id": "node/5043484014",
+   "nombre": "Dogo",
+   "tipo": "tienda",
+   "direccion": "Mariscal Castilla",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.042482,
+   "lng": -75.226362
+  },
+  {
+   "osm_id": "node/5782759219",
+   "nombre": "El Aca De Noé",
+   "tipo": "tienda",
+   "direccion": "Jirón José de la Mar",
+   "distrito": "Huaraz",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.527328,
+   "lng": -77.528222
+  },
+  {
+   "osm_id": "node/5088997437",
+   "nombre": "El Amigo Fiel",
+   "tipo": "tienda",
+   "direccion": "Avenida José María Eguren",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.112923,
+   "lng": -79.017751
+  },
+  {
    "osm_id": "way/437329189",
    "nombre": "El Comedero",
    "tipo": "tienda",
@@ -315,6 +939,42 @@
    "horario": "",
    "lat": -12.255002,
    "lng": -76.889537
+  },
+  {
+   "osm_id": "node/5072434193",
+   "nombre": "El Duke de Can",
+   "tipo": "tienda",
+   "direccion": "Avenida Fátima",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.129495,
+   "lng": -79.037492
+  },
+  {
+   "osm_id": "node/9910672478",
+   "nombre": "El Mundo Pet",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.422527,
+   "lng": -71.849067
+  },
+  {
+   "osm_id": "node/3779658951",
+   "nombre": "El Pacifico",
+   "tipo": "tienda",
+   "direccion": "Avenida Ramon Castilla",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.16405,
+   "lng": -74.221422
   },
   {
    "osm_id": "node/3293750422",
@@ -341,6 +1001,30 @@
    "lng": -77.06914
   },
   {
+   "osm_id": "node/11991812448",
+   "nombre": "Guardería canina Pet Camp",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -17.982376,
+   "lng": -70.199699
+  },
+  {
+   "osm_id": "node/5035629649",
+   "nombre": "Happy Pets",
+   "tipo": "tienda",
+   "direccion": "Jirón Tres Mascaras",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.158666,
+   "lng": -74.223461
+  },
+  {
    "osm_id": "node/4353197816",
    "nombre": "Jeto Pet's",
    "tipo": "tienda",
@@ -365,6 +1049,30 @@
    "lng": -77.03298
   },
   {
+   "osm_id": "node/12837306394",
+   "nombre": "Karyto",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.048401,
+   "lng": -77.808796
+  },
+  {
+   "osm_id": "node/5082930443",
+   "nombre": "Katu",
+   "tipo": "tienda",
+   "direccion": "Jirón Coronel Bolognesi",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.112257,
+   "lng": -79.031
+  },
+  {
    "osm_id": "node/5056717788",
    "nombre": "Kotas Vet Pet Shop",
    "tipo": "tienda",
@@ -375,6 +1083,30 @@
    "horario": "",
    "lat": -11.962955,
    "lng": -77.093625
+  },
+  {
+   "osm_id": "node/3953992401",
+   "nombre": "La Casa del Ganadero",
+   "tipo": "tienda",
+   "direccion": "Calle Ramón Castilla",
+   "distrito": "Chachapoyas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.300619,
+   "lng": -77.972176
+  },
+  {
+   "osm_id": "node/5041974007",
+   "nombre": "La Unica",
+   "tipo": "tienda",
+   "direccion": "Avenida Ferrocarril",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.054317,
+   "lng": -75.21343
   },
   {
    "osm_id": "way/439945778",
@@ -449,6 +1181,42 @@
    "lng": -76.934713
   },
   {
+   "osm_id": "node/5098619848",
+   "nombre": "Master Groom",
+   "tipo": "tienda",
+   "direccion": "Jirón San Roman",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.109772,
+   "lng": -77.610616
+  },
+  {
+   "osm_id": "node/5039439071",
+   "nombre": "Medina",
+   "tipo": "tienda",
+   "direccion": "Avenida Agustin Gamarra",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.149448,
+   "lng": -74.228585
+  },
+  {
+   "osm_id": "node/5067069865",
+   "nombre": "Mi Mascota II",
+   "tipo": "tienda",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.072122,
+   "lng": -78.589213
+  },
+  {
    "osm_id": "node/13588590864",
    "nombre": "Miau 100% Gatos",
    "tipo": "tienda",
@@ -485,6 +1253,18 @@
    "lng": -77.075435
   },
   {
+   "osm_id": "node/12972213594",
+   "nombre": "Mundo Patas",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.051286,
+   "lng": -77.809885
+  },
+  {
    "osm_id": "node/5008490509",
    "nombre": "Mundo Pets",
    "tipo": "tienda",
@@ -507,6 +1287,30 @@
    "horario": "",
    "lat": -12.146951,
    "lng": -77.013021
+  },
+  {
+   "osm_id": "node/5071893947",
+   "nombre": "My Dog Beautiful",
+   "tipo": "tienda",
+   "direccion": "Prolongacion Los Heroes",
+   "distrito": "Huaral, Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.491694,
+   "lng": -77.209188
+  },
+  {
+   "osm_id": "node/6431709868",
+   "nombre": "Natural Barf Cix",
+   "tipo": "tienda",
+   "direccion": "Vicente Ruso 1065",
+   "distrito": "Chiclayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.776871,
+   "lng": -79.857264
   },
   {
    "osm_id": "way/445513707",
@@ -533,6 +1337,18 @@
    "lng": -76.95273
   },
   {
+   "osm_id": "node/5043628259",
+   "nombre": "Patitas",
+   "tipo": "tienda",
+   "direccion": "Mariscal Castilla",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.045058,
+   "lng": -75.225132
+  },
+  {
    "osm_id": "node/12590175369",
    "nombre": "Patitas",
    "tipo": "tienda",
@@ -545,6 +1361,18 @@
    "lng": -77.070244
   },
   {
+   "osm_id": "node/13196460559",
+   "nombre": "Patitas",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.039575,
+   "lng": -77.819065
+  },
+  {
    "osm_id": "node/5064668844",
    "nombre": "Patitas y Colitas",
    "tipo": "tienda",
@@ -555,6 +1383,18 @@
    "horario": "",
    "lat": -11.845751,
    "lng": -77.14746
+  },
+  {
+   "osm_id": "way/521643963",
+   "nombre": "Pet Care",
+   "tipo": "tienda",
+   "direccion": "Avenida Prolongación César Vallejo",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.132553,
+   "lng": -79.034756
   },
   {
    "osm_id": "node/4343432088",
@@ -663,6 +1503,18 @@
    "horario": "",
    "lat": -12.16686,
    "lng": -76.990383
+  },
+  {
+   "osm_id": "node/5990734650",
+   "nombre": "Pet Shop El Acuario",
+   "tipo": "tienda",
+   "direccion": "Jirón Huallayco 1232",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.926321,
+   "lng": -76.240795
   },
   {
    "osm_id": "node/4363437721",
@@ -785,6 +1637,18 @@
    "lng": -76.989045
   },
   {
+   "osm_id": "node/12918374037",
+   "nombre": "Petconza tienda productos Mascotas",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.45281,
+   "lng": -71.528646
+  },
+  {
    "osm_id": "node/5009708222",
    "nombre": "Peterinaria",
    "tipo": "tienda",
@@ -833,6 +1697,18 @@
    "lng": -77.021649
   },
   {
+   "osm_id": "node/5035218207",
+   "nombre": "Posta Vet Guau Guau",
+   "tipo": "tienda",
+   "direccion": "Avenida Pachacutec",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.04913,
+   "lng": -75.704372
+  },
+  {
    "osm_id": "node/4484584490",
    "nombre": "Productos para mascotas y acuarios",
    "tipo": "tienda",
@@ -843,6 +1719,18 @@
    "horario": "",
    "lat": -12.050976,
    "lng": -77.030405
+  },
+  {
+   "osm_id": "node/5067591827",
+   "nombre": "Proplan",
+   "tipo": "tienda",
+   "direccion": "Avenida Mansiche",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.102185,
+   "lng": -79.040368
   },
   {
    "osm_id": "node/4368695918",
@@ -869,6 +1757,42 @@
    "lng": -76.974159
   },
   {
+   "osm_id": "node/5041591889",
+   "nombre": "Puricentro D&R",
+   "tipo": "tienda",
+   "direccion": "Huancavelica",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.052523,
+   "lng": -75.226284
+  },
+  {
+   "osm_id": "way/516696426",
+   "nombre": "Purina",
+   "tipo": "tienda",
+   "direccion": "Mariscal Castilla",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.04674,
+   "lng": -75.224107
+  },
+  {
+   "osm_id": "node/5028729659",
+   "nombre": "Purina Gripa",
+   "tipo": "tienda",
+   "direccion": "Calle Santos Nagaro",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.415544,
+   "lng": -76.138581
+  },
+  {
    "osm_id": "node/4354481285",
    "nombre": "Reino Animal",
    "tipo": "tienda",
@@ -881,6 +1805,42 @@
    "lng": -76.927835
   },
   {
+   "osm_id": "node/3779658949",
+   "nombre": "Retama",
+   "tipo": "tienda",
+   "direccion": "Avenida Ramon Castilla",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.164042,
+   "lng": -74.221485
+  },
+  {
+   "osm_id": "node/5041999271",
+   "nombre": "Sabuesos",
+   "tipo": "tienda",
+   "direccion": "Jirón Ayacucho",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.064611,
+   "lng": -75.208498
+  },
+  {
+   "osm_id": "node/5053986654",
+   "nombre": "Señor de Quinuapata",
+   "tipo": "tienda",
+   "direccion": "Avenida Ramon Castilla",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.164054,
+   "lng": -74.221381
+  },
+  {
    "osm_id": "way/436258804",
    "nombre": "Spatitas",
    "tipo": "tienda",
@@ -891,6 +1851,18 @@
    "horario": "",
    "lat": -12.070708,
    "lng": -77.055303
+  },
+  {
+   "osm_id": "node/8309382671",
+   "nombre": "SuperPet",
+   "tipo": "tienda",
+   "direccion": "Avenida Andrés Avelino Cáceres",
+   "distrito": "Castilla, Piura",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -5.182796,
+   "lng": -80.62127
   },
   {
    "osm_id": "node/13408906360",
@@ -917,18 +1889,6 @@
    "lng": -77.021185
   },
   {
-   "osm_id": "node/14084445132",
-   "nombre": "Superpet",
-   "tipo": "tienda",
-   "direccion": "",
-   "distrito": "La Molina",
-   "telefono": "",
-   "web": "",
-   "horario": "",
-   "lat": -12.092631,
-   "lng": -76.951032
-  },
-  {
    "osm_id": "node/4356027509",
    "nombre": "Tai Pets",
    "tipo": "tienda",
@@ -939,6 +1899,18 @@
    "horario": "",
    "lat": -12.03476,
    "lng": -76.935874
+  },
+  {
+   "osm_id": "node/5082593455",
+   "nombre": "Trujillo Pets",
+   "tipo": "tienda",
+   "direccion": "Calle Los Angeles",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.130727,
+   "lng": -79.03757
   },
   {
    "osm_id": "node/4788489321",
@@ -953,6 +1925,30 @@
    "lng": -77.033907
   },
   {
+   "osm_id": "node/4194419356",
+   "nombre": "Veterinaria Razas",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Puerto Maldonado",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.580609,
+   "lng": -69.202801
+  },
+  {
+   "osm_id": "way/521256652",
+   "nombre": "Veterinario & Spa Canino",
+   "tipo": "tienda",
+   "direccion": "Avenida Santa",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.09769,
+   "lng": -79.016506
+  },
+  {
    "osm_id": "node/5323168121",
    "nombre": "Villa Retriever",
    "tipo": "tienda",
@@ -963,6 +1959,42 @@
    "horario": "",
    "lat": -11.938662,
    "lng": -77.057393
+  },
+  {
+   "osm_id": "node/9758367927",
+   "nombre": "Wish Huánuco",
+   "tipo": "tienda",
+   "direccion": "",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.91998,
+   "lng": -76.236733
+  },
+  {
+   "osm_id": "node/5633696406",
+   "nombre": "4 Patas",
+   "tipo": "veterinaria",
+   "direccion": "Elías Aguirre 510",
+   "distrito": "Arequipa",
+   "telefono": "+51 54 455850",
+   "web": "http://www.cv4patas.com/",
+   "horario": "",
+   "lat": -16.400035,
+   "lng": -71.51865
+  },
+  {
+   "osm_id": "node/5043628263",
+   "nombre": "A Unica",
+   "tipo": "veterinaria",
+   "direccion": "Mariscal Castilla",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.04512,
+   "lng": -75.22507
   },
   {
    "osm_id": "way/437887150",
@@ -1001,6 +2033,138 @@
    "lng": -77.004728
   },
   {
+   "osm_id": "node/5207604221",
+   "nombre": "Agro veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Calle Salaverry 110",
+   "distrito": "Chosica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.932757,
+   "lng": -76.692328
+  },
+  {
+   "osm_id": "node/4297300586",
+   "nombre": "Agro Veterinaria El Altiplano",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Putina, San Antonio de Putina",
+   "telefono": "+51367267",
+   "web": "",
+   "horario": "",
+   "lat": -14.914105,
+   "lng": -69.86283
+  },
+  {
+   "osm_id": "node/5196582534",
+   "nombre": "Agro Veterinaria Nuñez",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huacrachuco, Marañón",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.605855,
+   "lng": -77.148099
+  },
+  {
+   "osm_id": "node/5175728531",
+   "nombre": "Agro. El olivar",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.015051,
+   "lng": -77.602896
+  },
+  {
+   "osm_id": "node/5037030616",
+   "nombre": "Agroceterinaria Huaytara",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huaytará, Huancavelica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.604097,
+   "lng": -75.349568
+  },
+  {
+   "osm_id": "node/5029021101",
+   "nombre": "Agrovet Center Del Sur",
+   "tipo": "veterinaria",
+   "direccion": "Calle Mariscal Castilla",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.418624,
+   "lng": -76.136031
+  },
+  {
+   "osm_id": "node/5221747826",
+   "nombre": "Agrovet Tahua",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huaraz",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.4538,
+   "lng": -77.175929
+  },
+  {
+   "osm_id": "node/7064546773",
+   "nombre": "Agrovetarina Altiplano",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Paucartambo, Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.317197,
+   "lng": -71.596548
+  },
+  {
+   "osm_id": "node/5049630192",
+   "nombre": "Agroveterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida 9 de Diciembre",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.086358,
+   "lng": -75.207977
+  },
+  {
+   "osm_id": "node/5081843472",
+   "nombre": "Agroveterinaria Angelita",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José María Eguren",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.109522,
+   "lng": -79.020554
+  },
+  {
+   "osm_id": "node/5035123925",
+   "nombre": "Agroveterinaria Huascaran",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Ferrocarril",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.072704,
+   "lng": -75.204575
+  },
+  {
    "osm_id": "node/4351357573",
    "nombre": "Agroveterinary Pucallpa",
    "tipo": "veterinaria",
@@ -1023,6 +2187,18 @@
    "horario": "",
    "lat": -12.068951,
    "lng": -77.061568
+  },
+  {
+   "osm_id": "node/12219889867",
+   "nombre": "Álex",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -17.98233,
+   "lng": -70.236318
   },
   {
    "osm_id": "node/4475910190",
@@ -1073,16 +2249,16 @@
    "lng": -77.043485
   },
   {
-   "osm_id": "node/14097424407",
-   "nombre": "AM Clínica Veterinaria",
+   "osm_id": "way/373844684",
+   "nombre": "Amazon Luren",
    "tipo": "veterinaria",
    "direccion": "",
-   "distrito": "Magdalena del Mar",
+   "distrito": "Ayacucho",
    "telefono": "",
    "web": "",
    "horario": "",
-   "lat": -12.092692,
-   "lng": -77.07151
+   "lat": -13.147907,
+   "lng": -74.228597
   },
   {
    "osm_id": "node/10102530600",
@@ -1095,6 +2271,42 @@
    "horario": "",
    "lat": -11.976408,
    "lng": -77.00186
+  },
+  {
+   "osm_id": "node/5090131192",
+   "nombre": "Ángeles Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Metropolitana 1",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.09131,
+   "lng": -79.043667
+  },
+  {
+   "osm_id": "node/5083895232",
+   "nombre": "Anima Scotas",
+   "tipo": "veterinaria",
+   "direccion": "Avenida César Vallejo",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.110205,
+   "lng": -79.017695
+  },
+  {
+   "osm_id": "node/9957534057",
+   "nombre": "Animal Center",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.016064,
+   "lng": -70.252856
   },
   {
    "osm_id": "node/4355050579",
@@ -1145,6 +2357,18 @@
    "lng": -76.938342
   },
   {
+   "osm_id": "way/521343183",
+   "nombre": "Animal Pets",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Tupac Amaru 192",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.107508,
+   "lng": -77.602816
+  },
+  {
    "osm_id": "way/436466998",
    "nombre": "Animal Place Veterinaria",
    "tipo": "veterinaria",
@@ -1157,6 +2381,30 @@
    "lng": -77.035689
   },
   {
+   "osm_id": "node/8751522401",
+   "nombre": "Animal Planet",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Abtao",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.933392,
+   "lng": -76.244447
+  },
+  {
+   "osm_id": "node/10738267406",
+   "nombre": "Animal Planet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.038001,
+   "lng": -70.251269
+  },
+  {
    "osm_id": "node/12599657585",
    "nombre": "Animal Prints",
    "tipo": "veterinaria",
@@ -1167,6 +2415,18 @@
    "horario": "",
    "lat": -12.097492,
    "lng": -77.07117
+  },
+  {
+   "osm_id": "node/9957534058",
+   "nombre": "Animal Spa",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.015963,
+   "lng": -70.25272
   },
   {
    "osm_id": "node/5065162788",
@@ -1217,6 +2477,18 @@
    "lng": -77.059308
   },
   {
+   "osm_id": "node/5083915317",
+   "nombre": "Animascotas",
+   "tipo": "veterinaria",
+   "direccion": "Calle Feijo de Sousa",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.110791,
+   "lng": -79.018234
+  },
+  {
    "osm_id": "way/439941577",
    "nombre": "Animascotas",
    "tipo": "veterinaria",
@@ -1239,6 +2511,18 @@
    "horario": "",
    "lat": -11.926771,
    "lng": -77.052562
+  },
+  {
+   "osm_id": "node/5045210623",
+   "nombre": "AQPET SHOP",
+   "tipo": "veterinaria",
+   "direccion": "Praga 102-A",
+   "distrito": "Arequipa",
+   "telefono": "+51 955664262",
+   "web": "",
+   "horario": "24 horas",
+   "lat": -16.408042,
+   "lng": -71.509274
   },
   {
    "osm_id": "node/13431081058",
@@ -1277,6 +2561,54 @@
    "lng": -77.085337
   },
   {
+   "osm_id": "node/5194406927",
+   "nombre": "Bey and Dog",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.424727,
+   "lng": -71.505919
+  },
+  {
+   "osm_id": "node/5084063840",
+   "nombre": "Bichitos",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Juan Pablo II",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.125405,
+   "lng": -79.045245
+  },
+  {
+   "osm_id": "node/7798511226",
+   "nombre": "Bio Pet's",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.381979,
+   "lng": -71.546729
+  },
+  {
+   "osm_id": "node/9787346704",
+   "nombre": "Boby",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.931822,
+   "lng": -76.239043
+  },
+  {
    "osm_id": "node/4715660989",
    "nombre": "Bon Ami",
    "tipo": "veterinaria",
@@ -1289,6 +2621,78 @@
    "lng": -77.032727
   },
   {
+   "osm_id": "node/7202740784",
+   "nombre": "Bravos",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.079526,
+   "lng": -75.725047
+  },
+  {
+   "osm_id": "node/5086511749",
+   "nombre": "Bull Pet's Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Luis Gonzáles",
+   "distrito": "Chiclayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.766924,
+   "lng": -79.841845
+  },
+  {
+   "osm_id": "node/5048929655",
+   "nombre": "Cachorros Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Ferrocarril",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.048092,
+   "lng": -75.216076
+  },
+  {
+   "osm_id": "node/5175729022",
+   "nombre": "Camay",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.910057,
+   "lng": -77.627448
+  },
+  {
+   "osm_id": "node/5084727977",
+   "nombre": "Canes",
+   "tipo": "veterinaria",
+   "direccion": "B",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.129905,
+   "lng": -79.030356
+  },
+  {
+   "osm_id": "way/519707051",
+   "nombre": "Canilandia",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.071888,
+   "lng": -78.589207
+  },
+  {
    "osm_id": "node/3840334357",
    "nombre": "Canis",
    "tipo": "veterinaria",
@@ -1299,6 +2703,18 @@
    "horario": "",
    "lat": -12.040442,
    "lng": -77.094133
+  },
+  {
+   "osm_id": "way/520115911",
+   "nombre": "Carden-Can",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Balboa",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.114828,
+   "lng": -79.018435
   },
   {
    "osm_id": "node/5207342793",
@@ -1361,6 +2777,30 @@
    "lng": -77.098772
   },
   {
+   "osm_id": "node/4692754290",
+   "nombre": "Centro de eventos Casablanca",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Infancia 544",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "Feriados 13:00-12:00",
+   "lat": -13.52861,
+   "lng": -71.96858
+  },
+  {
+   "osm_id": "node/5041973938",
+   "nombre": "Centro de Radiologia Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Ferrocarril",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.06374,
+   "lng": -75.207765
+  },
+  {
    "osm_id": "node/4374733850",
    "nombre": "Centro Médico Veterinario",
    "tipo": "veterinaria",
@@ -1371,6 +2811,54 @@
    "horario": "",
    "lat": -12.046228,
    "lng": -76.977757
+  },
+  {
+   "osm_id": "node/5064433897",
+   "nombre": "Centro Veterinario",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Jorge Basadre Grohmann",
+   "distrito": "Chiclayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.770844,
+   "lng": -79.831867
+  },
+  {
+   "osm_id": "way/521326332",
+   "nombre": "Centro Veterinario La Esperanza",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José Gabriel Condorcanqui",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.082089,
+   "lng": -79.04466
+  },
+  {
+   "osm_id": "node/11035033009",
+   "nombre": "Centro Veterinario Municipal",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "Lu-Sá 10:00-18:00",
+   "lat": -13.534685,
+   "lng": -71.902762
+  },
+  {
+   "osm_id": "node/5089427614",
+   "nombre": "Centro Veterinario Olano",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Tupac Amaru",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.096671,
+   "lng": -79.062573
   },
   {
    "osm_id": "node/7993524807",
@@ -1385,6 +2873,18 @@
    "lng": -76.952828
   },
   {
+   "osm_id": "node/9957534059",
+   "nombre": "City Can",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.015872,
+   "lng": -70.252598
+  },
+  {
    "osm_id": "node/5862394638",
    "nombre": "Clini Pets",
    "tipo": "veterinaria",
@@ -1397,6 +2897,18 @@
    "lng": -77.061825
   },
   {
+   "osm_id": "node/4388501573",
+   "nombre": "Clínica",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Lambayeque 148",
+   "distrito": "Juliaca",
+   "telefono": "+51948992015",
+   "web": "",
+   "horario": "",
+   "lat": -15.490863,
+   "lng": -70.133787
+  },
+  {
    "osm_id": "node/4363670631",
    "nombre": "Clinica de Mascotas",
    "tipo": "veterinaria",
@@ -1407,6 +2919,30 @@
    "horario": "",
    "lat": -12.014915,
    "lng": -77.099543
+  },
+  {
+   "osm_id": "node/2836584254",
+   "nombre": "Clínica Dra Alfaro",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Pucallpa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.382402,
+   "lng": -74.536363
+  },
+  {
+   "osm_id": "way/517793888",
+   "nombre": "Clínica Garro",
+   "tipo": "veterinaria",
+   "direccion": "Antigua Panamerica Norte",
+   "distrito": "Barranca, Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.754802,
+   "lng": -77.757617
   },
   {
    "osm_id": "node/4356685672",
@@ -1445,6 +2981,102 @@
    "lng": -76.948879
   },
   {
+   "osm_id": "node/5027039387",
+   "nombre": "Clinica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Víctor Andrés Belaunde",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.400792,
+   "lng": -76.128556
+  },
+  {
+   "osm_id": "node/5027503267",
+   "nombre": "Clínica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Calle Arequipa",
+   "distrito": "Pisco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.71134,
+   "lng": -76.204797
+  },
+  {
+   "osm_id": "node/5035023681",
+   "nombre": "Clinica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Pachacutec",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.049879,
+   "lng": -75.70292
+  },
+  {
+   "osm_id": "node/5051672734",
+   "nombre": "Clinica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Mariscal Caceres",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.920342,
+   "lng": -75.316012
+  },
+  {
+   "osm_id": "node/5070261058",
+   "nombre": "Clinica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Calle Negrón Ugarte",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.097291,
+   "lng": -79.025509
+  },
+  {
+   "osm_id": "node/5070424906",
+   "nombre": "Clinica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida América Norte",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.098339,
+   "lng": -79.030643
+  },
+  {
+   "osm_id": "node/5084689700",
+   "nombre": "Clínica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida America Sur",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.122824,
+   "lng": -79.03916
+  },
+  {
+   "osm_id": "node/5099191777",
+   "nombre": "Clínica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Bolivar",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.11481,
+   "lng": -79.028921
+  },
+  {
    "osm_id": "way/436900986",
    "nombre": "Clinica Veterinaria",
    "tipo": "veterinaria",
@@ -1455,6 +3087,18 @@
    "horario": "",
    "lat": -12.059274,
    "lng": -77.132661
+  },
+  {
+   "osm_id": "way/519449053",
+   "nombre": "Clinica Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Juan Pablo II",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.118062,
+   "lng": -79.038865
   },
   {
    "osm_id": "node/4346155172",
@@ -1517,6 +3161,30 @@
    "lng": -77.079981
   },
   {
+   "osm_id": "node/5090086108",
+   "nombre": "Clinica Veterinaria & Spa para Mascotas",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Metropolitana II",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.098808,
+   "lng": -79.04866
+  },
+  {
+   "osm_id": "node/5035720076",
+   "nombre": "Clinica Veterinaria Animalvet",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Bellido",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.158991,
+   "lng": -74.223647
+  },
+  {
    "osm_id": "node/6630375577",
    "nombre": "Clínica Veterinaria Bienestar Animal",
    "tipo": "veterinaria",
@@ -1529,6 +3197,30 @@
    "lng": -76.961005
   },
   {
+   "osm_id": "node/5035062868",
+   "nombre": "Clinica Veterinaria Central",
+   "tipo": "veterinaria",
+   "direccion": "Calle Real",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.076108,
+   "lng": -75.205769
+  },
+  {
+   "osm_id": "node/2823847972",
+   "nombre": "Clínica Veterinaria Doggy",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "Lu-Sá 09:00-21:00",
+   "lat": -13.527529,
+   "lng": -71.948504
+  },
+  {
    "osm_id": "node/4343119852",
    "nombre": "Clinica Veterinaria Dogtoras",
    "tipo": "veterinaria",
@@ -1539,6 +3231,18 @@
    "horario": "",
    "lat": -12.087721,
    "lng": -77.073585
+  },
+  {
+   "osm_id": "node/7499065118",
+   "nombre": "Clínica Veterinaria Dr Percy Cersso",
+   "tipo": "veterinaria",
+   "direccion": "Comercio 672",
+   "distrito": "Mollendo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -17.02283,
+   "lng": -72.015273
   },
   {
    "osm_id": "node/4358189181",
@@ -1577,6 +3281,18 @@
    "lng": -76.97465
   },
   {
+   "osm_id": "node/11415598349",
+   "nombre": "Clínica Veterinaria K9",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Colectora",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "Lu-Sá 08:00-18:00",
+   "lat": -9.919146,
+   "lng": -76.230075
+  },
+  {
    "osm_id": "node/4337327228",
    "nombre": "Clinica Veterinaría Letrel",
    "tipo": "veterinaria",
@@ -1587,6 +3303,42 @@
    "horario": "",
    "lat": -11.897979,
    "lng": -77.037848
+  },
+  {
+   "osm_id": "node/4990984221",
+   "nombre": "Clinica Veterinaria Los Peques",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.520798,
+   "lng": -71.970573
+  },
+  {
+   "osm_id": "way/397310851",
+   "nombre": "Clínica Veterinaria MaskVet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Piura",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -5.185007,
+   "lng": -80.633232
+  },
+  {
+   "osm_id": "node/4931035021",
+   "nombre": "Clínica Veterinaria Moyobamba",
+   "tipo": "veterinaria",
+   "direccion": "20 de Abril 520",
+   "distrito": "Moyobamba",
+   "telefono": "+51 920088917",
+   "web": "",
+   "horario": "Lu-Do 09:00-19:00",
+   "lat": -6.032614,
+   "lng": -76.968844
   },
   {
    "osm_id": "way/810788464",
@@ -1645,8 +3397,20 @@
    "telefono": "",
    "web": "",
    "horario": "",
-   "lat": -12.120186,
-   "lng": -76.997485
+   "lat": -12.120162,
+   "lng": -76.997476
+  },
+  {
+   "osm_id": "node/11597320556",
+   "nombre": "Clínica Veterinaria Safari Blue",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Pucallpa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.38152,
+   "lng": -74.556722
   },
   {
    "osm_id": "node/4915723021",
@@ -1659,6 +3423,30 @@
    "horario": "",
    "lat": -12.117783,
    "lng": -77.035945
+  },
+  {
+   "osm_id": "node/3084916588",
+   "nombre": "Clinica Veterinaria San Martin de Porres",
+   "tipo": "veterinaria",
+   "direccion": "Jr. Quinua 180",
+   "distrito": "Ayacucho",
+   "telefono": "+51 66 819172",
+   "web": "",
+   "horario": "",
+   "lat": -13.154541,
+   "lng": -74.226809
+  },
+  {
+   "osm_id": "way/523861133",
+   "nombre": "Clinica Veterinaria San Sebastian",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Martin",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.105135,
+   "lng": -77.607399
   },
   {
    "osm_id": "node/4335631769",
@@ -1685,6 +3473,18 @@
    "lng": -77.003381
   },
   {
+   "osm_id": "node/10086186875",
+   "nombre": "Clínica Veterinaria Valle Sagrado",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "+51925694757",
+   "web": "",
+   "horario": "",
+   "lat": -13.307674,
+   "lng": -72.114966
+  },
+  {
    "osm_id": "way/570057040",
    "nombre": "Clínica Veterinaria Waloc",
    "tipo": "veterinaria",
@@ -1695,6 +3495,18 @@
    "horario": "",
    "lat": -12.109377,
    "lng": -77.029946
+  },
+  {
+   "osm_id": "node/5082304337",
+   "nombre": "Clinican",
+   "tipo": "veterinaria",
+   "direccion": "Los Algarrobos",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.132315,
+   "lng": -79.039534
   },
   {
    "osm_id": "node/12477024941",
@@ -1709,6 +3521,18 @@
    "lng": -77.124645
   },
   {
+   "osm_id": "node/5041757073",
+   "nombre": "Clinicas Veterinarías G&A",
+   "tipo": "veterinaria",
+   "direccion": "Daniel Alcides Carrion",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.071807,
+   "lng": -75.218202
+  },
+  {
    "osm_id": "way/436465803",
    "nombre": "Clinico Veterinario",
    "tipo": "veterinaria",
@@ -1719,6 +3543,54 @@
    "horario": "",
    "lat": -12.090601,
    "lng": -77.032041
+  },
+  {
+   "osm_id": "node/5082324794",
+   "nombre": "Clinivet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Tupac Amaru",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.107281,
+   "lng": -77.596921
+  },
+  {
+   "osm_id": "node/5022832966",
+   "nombre": "Comercial el Carmen",
+   "tipo": "veterinaria",
+   "direccion": "Calle Mariscal Benavides",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.417492,
+   "lng": -76.134639
+  },
+  {
+   "osm_id": "node/8751522404",
+   "nombre": "Como Perro y Gato",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.928463,
+   "lng": -76.242275
+  },
+  {
+   "osm_id": "node/9655281078",
+   "nombre": "Como Perro y Gato",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.940388,
+   "lng": -76.24446
   },
   {
    "osm_id": "node/4331454881",
@@ -1757,6 +3629,18 @@
    "lng": -76.948717
   },
   {
+   "osm_id": "node/4884402727",
+   "nombre": "Consultorio Veterinario FIFO",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.076534,
+   "lng": -75.205263
+  },
+  {
    "osm_id": "way/435536251",
    "nombre": "Consultorio Veterinario Rodriguez",
    "tipo": "veterinaria",
@@ -1767,18 +3651,6 @@
    "horario": "",
    "lat": -12.219852,
    "lng": -76.92535
-  },
-  {
-   "osm_id": "node/14080590798",
-   "nombre": "consultorio veterinario rojas",
-   "tipo": "veterinaria",
-   "direccion": "",
-   "distrito": "Santiago de Surco",
-   "telefono": "",
-   "web": "",
-   "horario": "",
-   "lat": -12.166122,
-   "lng": -76.996456
   },
   {
    "osm_id": "node/12852238203",
@@ -1817,6 +3689,18 @@
    "lng": -77.007969
   },
   {
+   "osm_id": "node/4783453072",
+   "nombre": "CV Milan",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "+51 54 479747",
+   "web": "",
+   "horario": "",
+   "lat": -16.413281,
+   "lng": -71.538495
+  },
+  {
    "osm_id": "node/4365511077",
    "nombre": "D'fashion Animal",
    "tipo": "veterinaria",
@@ -1827,6 +3711,18 @@
    "horario": "",
    "lat": -11.935622,
    "lng": -77.077973
+  },
+  {
+   "osm_id": "node/10032105717",
+   "nombre": "D'Pecos",
+   "tipo": "veterinaria",
+   "direccion": "Habilitación Urbana Municipal 650",
+   "distrito": "Pucallpa",
+   "telefono": "+51 961953755",
+   "web": "",
+   "horario": "",
+   "lat": -8.400192,
+   "lng": -74.580665
   },
   {
    "osm_id": "way/436581963",
@@ -1841,6 +3737,42 @@
    "lng": -77.009075
   },
   {
+   "osm_id": "node/4427892904",
+   "nombre": "Davetsur",
+   "tipo": "veterinaria",
+   "direccion": "Calle Nueva",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.403951,
+   "lng": -71.532669
+  },
+  {
+   "osm_id": "node/4724932204",
+   "nombre": "De 4 Patas",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Caracas",
+   "distrito": "Arequipa",
+   "telefono": "+51 1 664688",
+   "web": "",
+   "horario": "Lu-Vi 08:00-17:00",
+   "lat": -16.443138,
+   "lng": -71.520338
+  },
+  {
+   "osm_id": "node/12365869245",
+   "nombre": "De Pelos",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.050841,
+   "lng": -77.809749
+  },
+  {
    "osm_id": "way/437828422",
    "nombre": "Demetrio's",
    "tipo": "veterinaria",
@@ -1851,6 +3783,18 @@
    "horario": "",
    "lat": -12.223758,
    "lng": -76.903751
+  },
+  {
+   "osm_id": "node/5073596424",
+   "nombre": "Deniel",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Salvador Lara",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.095408,
+   "lng": -79.02228
   },
   {
    "osm_id": "way/436455350",
@@ -1877,6 +3821,54 @@
    "lng": -77.07008
   },
   {
+   "osm_id": "way/1133929319",
+   "nombre": "DOG´LE",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Hoyos Rubio 1166",
+   "distrito": "Cajamarca",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -7.148608,
+   "lng": -78.504679
+  },
+  {
+   "osm_id": "way/521621326",
+   "nombre": "Dog Tor",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Huamán",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.136385,
+   "lng": -79.041279
+  },
+  {
+   "osm_id": "node/12904006558",
+   "nombre": "Dogtor Walter",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.530634,
+   "lng": -71.959069
+  },
+  {
+   "osm_id": "node/8751522400",
+   "nombre": "Don Perro",
+   "tipo": "veterinaria",
+   "direccion": "Jirón 2 de Mayo",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.934151,
+   "lng": -76.243432
+  },
+  {
    "osm_id": "node/7697751434",
    "nombre": "Don Rufo",
    "tipo": "veterinaria",
@@ -1887,18 +3879,6 @@
    "horario": "",
    "lat": -11.948318,
    "lng": -76.981734
-  },
-  {
-   "osm_id": "node/14272268239",
-   "nombre": "Dr Guau Veterinaria Especializada",
-   "tipo": "veterinaria",
-   "direccion": "Av. el Muro Oeste 639",
-   "distrito": "San Juan de Lurigancho",
-   "telefono": "",
-   "web": "",
-   "horario": "Lu-Do 08:00-22:00",
-   "lat": -11.943188,
-   "lng": -76.991383
   },
   {
    "osm_id": "node/4351303055",
@@ -1913,6 +3893,18 @@
    "lng": -76.934036
   },
   {
+   "osm_id": "node/4726751797",
+   "nombre": "Dr. Patitas",
+   "tipo": "veterinaria",
+   "direccion": "Calle Almagro 408",
+   "distrito": "Cusco",
+   "telefono": "+51 84 606829",
+   "web": "",
+   "horario": "",
+   "lat": -13.532575,
+   "lng": -71.938187
+  },
+  {
    "osm_id": "node/4331455507",
    "nombre": "Dr. Tarazona",
    "tipo": "veterinaria",
@@ -1923,6 +3915,18 @@
    "horario": "",
    "lat": -11.863086,
    "lng": -77.07697
+  },
+  {
+   "osm_id": "node/8685168281",
+   "nombre": "Dr. Valdivia",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cajamarca",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -7.150507,
+   "lng": -78.512569
   },
   {
    "osm_id": "node/4337242181",
@@ -1973,6 +3977,66 @@
    "lng": -77.047572
   },
   {
+   "osm_id": "node/4388501572",
+   "nombre": "El Altiplano",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Juliaca",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -15.490689,
+   "lng": -70.133265
+  },
+  {
+   "osm_id": "node/13835578558",
+   "nombre": "El Arca de Noe - Especialidades Veterinarias S.J.L.",
+   "tipo": "veterinaria",
+   "direccion": "Avenida El Muro Oeste 639",
+   "distrito": "San Juan de Lurigancho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.943156,
+   "lng": -76.991351
+  },
+  {
+   "osm_id": "node/5086609099",
+   "nombre": "El Buen Pastor",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Jose Faustino Sanchez Carrion",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.08126,
+   "lng": -79.000444
+  },
+  {
+   "osm_id": "way/519755854",
+   "nombre": "El Duke de Can",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Manuel Vera Enriquez",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.10259,
+   "lng": -79.033308
+  },
+  {
+   "osm_id": "way/520132048",
+   "nombre": "El Granjerito",
+   "tipo": "veterinaria",
+   "direccion": "Cahuas 752",
+   "distrito": "Huaral, Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.493111,
+   "lng": -77.203937
+  },
+  {
    "osm_id": "node/4336162822",
    "nombre": "El Huron Azul",
    "tipo": "veterinaria",
@@ -2007,6 +4071,18 @@
    "horario": "",
    "lat": -12.332043,
    "lng": -76.824989
+  },
+  {
+   "osm_id": "node/5054073868",
+   "nombre": "El Palacio de las Mascotas",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José Gálvez",
+   "distrito": "Barranca, Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.756689,
+   "lng": -77.756417
   },
   {
    "osm_id": "node/5010414174",
@@ -2057,6 +4133,30 @@
    "lng": -77.019679
   },
   {
+   "osm_id": "node/5083895239",
+   "nombre": "Emergencias Veterinarias",
+   "tipo": "veterinaria",
+   "direccion": "Avenida César Vallejo",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.110259,
+   "lng": -79.01775
+  },
+  {
+   "osm_id": "node/5083917230",
+   "nombre": "Emergencias Veterinarias",
+   "tipo": "veterinaria",
+   "direccion": "Avenida César Vallejo",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.111001,
+   "lng": -79.018443
+  },
+  {
    "osm_id": "way/512633613",
    "nombre": "Entre Patas",
    "tipo": "veterinaria",
@@ -2069,6 +4169,18 @@
    "lng": -76.975114
   },
   {
+   "osm_id": "node/5023399359",
+   "nombre": "Entre Patas",
+   "tipo": "veterinaria",
+   "direccion": "Pedemonte",
+   "distrito": "Pisco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.715669,
+   "lng": -76.204936
+  },
+  {
    "osm_id": "way/436295985",
    "nombre": "Estación Central Veterinaria",
    "tipo": "veterinaria",
@@ -2079,6 +4191,54 @@
    "horario": "",
    "lat": -12.080427,
    "lng": -77.048913
+  },
+  {
+   "osm_id": "node/11145323012",
+   "nombre": "Estética Canina",
+   "tipo": "veterinaria",
+   "direccion": "Calle General Varela 393",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.00776,
+   "lng": -70.245618
+  },
+  {
+   "osm_id": "node/5084836768",
+   "nombre": "Family Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Jose Faustino Sanchez Carrion",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.079508,
+   "lng": -79.000094
+  },
+  {
+   "osm_id": "node/7684256924",
+   "nombre": "Farmascotas",
+   "tipo": "veterinaria",
+   "direccion": "Prolongación Marchand 105",
+   "distrito": "Mala",
+   "telefono": "+5113279601",
+   "web": "https://farmascotaspe.com",
+   "horario": "Lu-Do 08:00-20:00",
+   "lat": -12.655083,
+   "lng": -76.635833
+  },
+  {
+   "osm_id": "node/12660057801",
+   "nombre": "Gaia Veterinario",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Moyobamba",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.038193,
+   "lng": -76.969803
   },
   {
    "osm_id": "node/8681055028",
@@ -2105,6 +4265,18 @@
    "lng": -77.023432
   },
   {
+   "osm_id": "node/5049071664",
+   "nombre": "Global Vet",
+   "tipo": "veterinaria",
+   "direccion": "Simon Bolivar",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.458638,
+   "lng": -76.161875
+  },
+  {
    "osm_id": "node/5012731419",
    "nombre": "González",
    "tipo": "veterinaria",
@@ -2117,6 +4289,30 @@
    "lng": -76.935112
   },
   {
+   "osm_id": "node/5175729023",
+   "nombre": "Granados",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.942348,
+   "lng": -77.641685
+  },
+  {
+   "osm_id": "node/5072442478",
+   "nombre": "Grandez",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Fátima",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.130503,
+   "lng": -79.03481
+  },
+  {
    "osm_id": "way/434789861",
    "nombre": "Groomers",
    "tipo": "veterinaria",
@@ -2127,6 +4323,18 @@
    "horario": "",
    "lat": -12.126264,
    "lng": -77.019561
+  },
+  {
+   "osm_id": "node/5052163552",
+   "nombre": "Gropec Ayacucho",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Ramon Castilla",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.164197,
+   "lng": -74.221559
   },
   {
    "osm_id": "node/4341614019",
@@ -2165,6 +4373,18 @@
    "lng": -77.041181
   },
   {
+   "osm_id": "node/5099427202",
+   "nombre": "Happy Dog",
+   "tipo": "veterinaria",
+   "direccion": "Avenida España",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.115525,
+   "lng": -79.031597
+  },
+  {
    "osm_id": "node/5012731373",
    "nombre": "Happy Pet",
    "tipo": "veterinaria",
@@ -2175,6 +4395,18 @@
    "horario": "",
    "lat": -12.211267,
    "lng": -76.934826
+  },
+  {
+   "osm_id": "node/5891469065",
+   "nombre": "Happy Pets",
+   "tipo": "veterinaria",
+   "direccion": "Los Piros Ñ31",
+   "distrito": "Arequipa",
+   "telefono": "+51 54 430982",
+   "web": "",
+   "horario": "Lu-Vi 09:00-19:00 · Sá 09:00-17:00 · Do 10:00-14:00",
+   "lat": -16.422424,
+   "lng": -71.527935
   },
   {
    "osm_id": "node/4337208667",
@@ -2199,6 +4431,18 @@
    "horario": "Lu-Do 09:00-20:00",
    "lat": -12.105369,
    "lng": -77.001355
+  },
+  {
+   "osm_id": "node/5089550817",
+   "nombre": "Home Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José Gabriel Condorcanqui",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.073324,
+   "lng": -79.049121
   },
   {
    "osm_id": "node/4343039616",
@@ -2261,6 +4505,30 @@
    "lng": -76.943754
   },
   {
+   "osm_id": "node/9451183364",
+   "nombre": "House Vet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "+51958276878",
+   "web": "",
+   "horario": "",
+   "lat": -13.305457,
+   "lng": -72.113623
+  },
+  {
+   "osm_id": "node/5073707285",
+   "nombre": "Huellitas",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Victor Larco Herrera",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.137178,
+   "lng": -79.050023
+  },
+  {
    "osm_id": "way/1061245592",
    "nombre": "Huellitas Pet Shop",
    "tipo": "veterinaria",
@@ -2271,6 +4539,42 @@
    "horario": "Lu-Sá 08:00-20:00",
    "lat": -12.152765,
    "lng": -76.981995
+  },
+  {
+   "osm_id": "node/5003334033",
+   "nombre": "HuellitasPet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.4412,
+   "lng": -71.529388
+  },
+  {
+   "osm_id": "node/5035652883",
+   "nombre": "Huellitos Veterinaría",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Carlos",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.051338,
+   "lng": -75.201828
+  },
+  {
+   "osm_id": "way/628659886",
+   "nombre": "Huesitos",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.083708,
+   "lng": -75.726494
   },
   {
    "osm_id": "way/438848340",
@@ -2297,6 +4601,30 @@
    "lng": -77.09998
   },
   {
+   "osm_id": "node/5083895242",
+   "nombre": "Inversiones Agro Veterinarias Trujillo",
+   "tipo": "veterinaria",
+   "direccion": "Avenida César Vallejo",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.110326,
+   "lng": -79.017818
+  },
+  {
+   "osm_id": "node/5065171731",
+   "nombre": "Java Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida America Sur",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.119801,
+   "lng": -79.040061
+  },
+  {
    "osm_id": "way/436920657",
    "nombre": "Jiska Vie",
    "tipo": "veterinaria",
@@ -2319,6 +4647,18 @@
    "horario": "",
    "lat": -11.98409,
    "lng": -77.014689
+  },
+  {
+   "osm_id": "node/9655281077",
+   "nombre": "Kanino",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.939454,
+   "lng": -76.242918
   },
   {
    "osm_id": "node/4344596625",
@@ -2345,6 +4685,42 @@
    "lng": -77.001106
   },
   {
+   "osm_id": "way/518447868",
+   "nombre": "Kotas",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Barranca, Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.750219,
+   "lng": -77.765991
+  },
+  {
+   "osm_id": "node/3801584572",
+   "nombre": "KusiWasi",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "Lu-Sá 08:00-19:30",
+   "lat": -13.526343,
+   "lng": -71.948084
+  },
+  {
+   "osm_id": "node/5054619407",
+   "nombre": "La Casa del Ganadero",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Simon Bolivar",
+   "distrito": "Chancay, Huaral",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.564661,
+   "lng": -77.268321
+  },
+  {
    "osm_id": "node/5049794329",
    "nombre": "La casita del Schanauzer",
    "tipo": "veterinaria",
@@ -2355,6 +4731,18 @@
    "horario": "",
    "lat": -12.090526,
    "lng": -77.081158
+  },
+  {
+   "osm_id": "node/5053986658",
+   "nombre": "La Esperanza",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Ramon Castilla",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.164065,
+   "lng": -74.221276
   },
   {
    "osm_id": "way/436899387",
@@ -2379,6 +4767,30 @@
    "horario": "",
    "lat": -11.976271,
    "lng": -77.090312
+  },
+  {
+   "osm_id": "node/5052152848",
+   "nombre": "La Hacienda",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Bruno Terreros",
+   "distrito": "Jauja, Junín",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.779161,
+   "lng": -75.496508
+  },
+  {
+   "osm_id": "node/5373675696",
+   "nombre": "La Luz",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.439415,
+   "lng": -71.529509
   },
   {
    "osm_id": "node/4346555535",
@@ -2417,6 +4829,30 @@
    "lng": -77.007206
   },
   {
+   "osm_id": "node/5052152862",
+   "nombre": "La Pradera",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Huancayo",
+   "distrito": "Jauja, Junín",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.778818,
+   "lng": -75.496813
+  },
+  {
+   "osm_id": "node/5039870621",
+   "nombre": "La Unica",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Calmell del Solar",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.052975,
+   "lng": -75.199863
+  },
+  {
    "osm_id": "node/4334635799",
    "nombre": "Landa Pets",
    "tipo": "veterinaria",
@@ -2441,6 +4877,42 @@
    "lng": -77.094292
   },
   {
+   "osm_id": "node/13542177537",
+   "nombre": "Lazzy Vet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "+51 984765805",
+   "web": "",
+   "horario": "",
+   "lat": -13.536022,
+   "lng": -71.908272
+  },
+  {
+   "osm_id": "node/9957534060",
+   "nombre": "Linares",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.015799,
+   "lng": -70.2525
+  },
+  {
+   "osm_id": "node/9784048653",
+   "nombre": "Lucas",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.937039,
+   "lng": -76.245549
+  },
+  {
    "osm_id": "node/4415198791",
    "nombre": "María Auxiliadora",
    "tipo": "veterinaria",
@@ -2451,6 +4923,30 @@
    "horario": "",
    "lat": -12.061928,
    "lng": -77.048568
+  },
+  {
+   "osm_id": "node/4334857089",
+   "nombre": "Marqués",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.420946,
+   "lng": -71.531157
+  },
+  {
+   "osm_id": "node/7202743406",
+   "nombre": "Martinez",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.07767,
+   "lng": -75.726297
   },
   {
    "osm_id": "way/437510620",
@@ -2465,6 +4961,18 @@
    "lng": -76.973829
   },
   {
+   "osm_id": "node/9753584417",
+   "nombre": "Mascotas Felices",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Huallaga 178",
+   "distrito": "Iquitos",
+   "telefono": "+51 966577991",
+   "web": "",
+   "horario": "",
+   "lat": -3.748299,
+   "lng": -73.245665
+  },
+  {
    "osm_id": "node/4719574929",
    "nombre": "Mascotas mimadas",
    "tipo": "veterinaria",
@@ -2475,6 +4983,18 @@
    "horario": "",
    "lat": -12.038109,
    "lng": -77.088143
+  },
+  {
+   "osm_id": "node/9118344118",
+   "nombre": "Mascotitas",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Santa Ana, La Convención",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.861228,
+   "lng": -72.695194
   },
   {
    "osm_id": "node/4365511599",
@@ -2489,6 +5009,18 @@
    "lng": -77.075984
   },
   {
+   "osm_id": "node/5084174570",
+   "nombre": "Medi Can Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Juan Pablo II",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.130248,
+   "lng": -79.049938
+  },
+  {
    "osm_id": "node/4357836931",
    "nombre": "Medic Vet",
    "tipo": "veterinaria",
@@ -2499,6 +5031,54 @@
    "horario": "",
    "lat": -12.084698,
    "lng": -77.011675
+  },
+  {
+   "osm_id": "node/5073653832",
+   "nombre": "Medivet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Salvador Lara",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.101378,
+   "lng": -79.027217
+  },
+  {
+   "osm_id": "node/5194501701",
+   "nombre": "Mi Amiga Vet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.442245,
+   "lng": -71.53146
+  },
+  {
+   "osm_id": "node/10677395355",
+   "nombre": "Mi Dogtora",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Pucallpa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.359689,
+   "lng": -74.571072
+  },
+  {
+   "osm_id": "node/5065090650",
+   "nombre": "Mi Fiel Amigo",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.072163,
+   "lng": -78.589113
   },
   {
    "osm_id": "node/4365303904",
@@ -2513,6 +5093,30 @@
    "lng": -77.103233
   },
   {
+   "osm_id": "way/519702940",
+   "nombre": "Mi Mascota",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.072064,
+   "lng": -78.589449
+  },
+  {
+   "osm_id": "node/7202743405",
+   "nombre": "Mi Mascota",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.077708,
+   "lng": -75.726293
+  },
+  {
    "osm_id": "node/5010415817",
    "nombre": "Mi Pequeño Boxer",
    "tipo": "veterinaria",
@@ -2525,16 +5129,16 @@
    "lng": -76.938523
   },
   {
-   "osm_id": "node/14089747649",
-   "nombre": "Mia Romina",
+   "osm_id": "node/5073596434",
+   "nombre": "Miller",
    "tipo": "veterinaria",
-   "direccion": "",
-   "distrito": "La Molina",
+   "direccion": "Avenida Salvador Lara",
+   "distrito": "Trujillo",
    "telefono": "",
    "web": "",
    "horario": "",
-   "lat": -12.10997,
-   "lng": -76.938544
+   "lat": -8.096548,
+   "lng": -79.022727
   },
   {
    "osm_id": "node/4880939923",
@@ -2573,6 +5177,30 @@
    "lng": -76.955288
   },
   {
+   "osm_id": "node/12786856798",
+   "nombre": "Misky Pets",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.045747,
+   "lng": -77.80754
+  },
+  {
+   "osm_id": "node/4788470324",
+   "nombre": "Mistican",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.426625,
+   "lng": -71.517615
+  },
+  {
    "osm_id": "node/7214074357",
    "nombre": "Mr Pet",
    "tipo": "veterinaria",
@@ -2583,6 +5211,30 @@
    "horario": "",
    "lat": -12.083046,
    "lng": -76.898053
+  },
+  {
+   "osm_id": "node/6286473387",
+   "nombre": "Mundo Animal",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Pucará, Lampa",
+   "telefono": "+51 951665950",
+   "web": "",
+   "horario": "",
+   "lat": -15.045157,
+   "lng": -70.367481
+  },
+  {
+   "osm_id": "node/3086349244",
+   "nombre": "Mundo Vet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.151834,
+   "lng": -74.225379
   },
   {
    "osm_id": "node/5012496271",
@@ -2607,6 +5259,114 @@
    "horario": "",
    "lat": -12.078369,
    "lng": -76.98792
+  },
+  {
+   "osm_id": "node/5098597045",
+   "nombre": "My Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Martin 669",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.105235,
+   "lng": -77.607148
+  },
+  {
+   "osm_id": "node/5084772074",
+   "nombre": "Naylamp",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Luis Gonzáles",
+   "distrito": "Chiclayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.765615,
+   "lng": -79.841571
+  },
+  {
+   "osm_id": "node/7202743427",
+   "nombre": "Nicolás de Rivera",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.076403,
+   "lng": -75.725094
+  },
+  {
+   "osm_id": "way/521339004",
+   "nombre": "Nuevo Ricocan",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Tupac Amaru",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.107506,
+   "lng": -77.601256
+  },
+  {
+   "osm_id": "node/5175729021",
+   "nombre": "Nutrec sac",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.104662,
+   "lng": -77.607904
+  },
+  {
+   "osm_id": "node/5087407575",
+   "nombre": "Nutri Health Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Pumacahua",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.087611,
+   "lng": -78.998886
+  },
+  {
+   "osm_id": "node/5073917881",
+   "nombre": "Oh My Can!",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Victor Larco Herrera",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.142051,
+   "lng": -79.053591
+  },
+  {
+   "osm_id": "node/10039571717",
+   "nombre": "Oh My Pet",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Callería 56",
+   "distrito": "Pucallpa",
+   "telefono": "+51 914 680 396",
+   "web": "https://oh-my-pet-centro-veterinario.negocio.site/",
+   "horario": "Lu-Vi 08:00-18:00",
+   "lat": -8.362849,
+   "lng": -74.571139
+  },
+  {
+   "osm_id": "node/4702369021",
+   "nombre": "Oxivet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.404776,
+   "lng": -71.567218
   },
   {
    "osm_id": "node/10014394547",
@@ -2681,6 +5441,54 @@
    "lng": -77.09365
   },
   {
+   "osm_id": "node/9389689943",
+   "nombre": "Patitas Blue",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.307182,
+   "lng": -72.114244
+  },
+  {
+   "osm_id": "node/11229926490",
+   "nombre": "Patitas Blue",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.306578,
+   "lng": -72.114261
+  },
+  {
+   "osm_id": "node/4377818388",
+   "nombre": "Paws and Claws",
+   "tipo": "veterinaria",
+   "direccion": "Carretera Central 1471",
+   "distrito": "Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.943539,
+   "lng": -76.707259
+  },
+  {
+   "osm_id": "node/5087110805",
+   "nombre": "Pelos & Patas",
+   "tipo": "veterinaria",
+   "direccion": "Calle Guzman Barron",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.10708,
+   "lng": -79.011139
+  },
+  {
    "osm_id": "node/12968650414",
    "nombre": "Peluditos",
    "tipo": "veterinaria",
@@ -2691,6 +5499,30 @@
    "horario": "",
    "lat": -12.121277,
    "lng": -77.004153
+  },
+  {
+   "osm_id": "node/11812899888",
+   "nombre": "peluditos",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.072621,
+   "lng": -70.251209
+  },
+  {
+   "osm_id": "way/380185745",
+   "nombre": "Peludos en Apuros",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.148245,
+   "lng": -74.227826
   },
   {
    "osm_id": "node/4363686690",
@@ -2777,6 +5609,18 @@
    "lng": -77.018215
   },
   {
+   "osm_id": "node/4526261501",
+   "nombre": "Pet Shop",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.526206,
+   "lng": -71.952498
+  },
+  {
    "osm_id": "node/5483410803",
    "nombre": "Pet World",
    "tipo": "veterinaria",
@@ -2861,6 +5705,18 @@
    "lng": -77.003233
   },
   {
+   "osm_id": "node/12365869251",
+   "nombre": "Pipo Pet´s",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.046984,
+   "lng": -77.810356
+  },
+  {
    "osm_id": "node/4353255096",
    "nombre": "PoloVet",
    "tipo": "veterinaria",
@@ -2873,6 +5729,30 @@
    "lng": -76.973189
   },
   {
+   "osm_id": "node/8751522402",
+   "nombre": "Portella",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Abtao",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.932473,
+   "lng": -76.243673
+  },
+  {
+   "osm_id": "way/1318283021",
+   "nombre": "POSTA VETERINARIA",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -17.795701,
+   "lng": -70.495339
+  },
+  {
    "osm_id": "node/4341329275",
    "nombre": "Posta Veterinaria San Francisco de Asís",
    "tipo": "veterinaria",
@@ -2883,6 +5763,18 @@
    "horario": "Lu-Sá 08:00-17:00",
    "lat": -12.237651,
    "lng": -76.937842
+  },
+  {
+   "osm_id": "node/5026689086",
+   "nombre": "Prado",
+   "tipo": "veterinaria",
+   "direccion": "Lima",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.422408,
+   "lng": -76.134634
   },
   {
    "osm_id": "way/438866563",
@@ -2921,6 +5813,42 @@
    "lng": -77.047975
   },
   {
+   "osm_id": "node/4728598963",
+   "nombre": "Proplan",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.430089,
+   "lng": -71.533147
+  },
+  {
+   "osm_id": "node/5054558399",
+   "nombre": "Qori Inti",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Ejercito",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.159607,
+   "lng": -74.209493
+  },
+  {
+   "osm_id": "node/5041367645",
+   "nombre": "Que tal Raza",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Agustín",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.055972,
+   "lng": -75.193009
+  },
+  {
    "osm_id": "node/13956354648",
    "nombre": "ReflexVet",
    "tipo": "veterinaria",
@@ -2931,6 +5859,18 @@
    "horario": "",
    "lat": -12.125096,
    "lng": -77.003399
+  },
+  {
+   "osm_id": "node/13535298538",
+   "nombre": "Refugio Huellitas - Caraz",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.050859,
+   "lng": -77.805639
   },
   {
    "osm_id": "node/4368167813",
@@ -2957,6 +5897,18 @@
    "lng": -77.080226
   },
   {
+   "osm_id": "node/3085218174",
+   "nombre": "S.O.S Animal",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.15083,
+   "lng": -74.226096
+  },
+  {
    "osm_id": "node/5082563093",
    "nombre": "Salud Animal",
    "tipo": "veterinaria",
@@ -2967,6 +5919,30 @@
    "horario": "",
    "lat": -12.071992,
    "lng": -76.98012
+  },
+  {
+   "osm_id": "node/5039825285",
+   "nombre": "San Antonio",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Calmell del Solar",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.052076,
+   "lng": -75.198943
+  },
+  {
+   "osm_id": "node/3086100792",
+   "nombre": "San Cristobal",
+   "tipo": "veterinaria",
+   "direccion": "Jr. Manco Capac 180",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.155935,
+   "lng": -74.226143
   },
   {
    "osm_id": "node/4334591236",
@@ -2981,6 +5957,42 @@
    "lng": -77.047179
   },
   {
+   "osm_id": "node/11815801192",
+   "nombre": "San Francisco",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Francisco de Zela",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -17.996969,
+   "lng": -70.220648
+  },
+  {
+   "osm_id": "node/7194280361",
+   "nombre": "San Isidro",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.078652,
+   "lng": -75.724779
+  },
+  {
+   "osm_id": "node/4631063243",
+   "nombre": "San José",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "San Jerónimo, Andahuaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.650952,
+   "lng": -73.365536
+  },
+  {
    "osm_id": "node/9278758263",
    "nombre": "San Juan",
    "tipo": "veterinaria",
@@ -2991,6 +6003,18 @@
    "horario": "",
    "lat": -11.979212,
    "lng": -77.004281
+  },
+  {
+   "osm_id": "node/4376000038",
+   "nombre": "San Martin",
+   "tipo": "veterinaria",
+   "direccion": "Calle 28 de Julio",
+   "distrito": "Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.936826,
+   "lng": -76.695067
   },
   {
    "osm_id": "node/10805827005",
@@ -3005,6 +6029,90 @@
    "lng": -77.015127
   },
   {
+   "osm_id": "node/5073848985",
+   "nombre": "San Matriín",
+   "tipo": "veterinaria",
+   "direccion": "Juan de la Cierva",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.096402,
+   "lng": -79.017395
+  },
+  {
+   "osm_id": "node/5087303554",
+   "nombre": "Sánchez Carrión",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Jose Faustino Sanchez Carrion",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.085381,
+   "lng": -79.001793
+  },
+  {
+   "osm_id": "node/5098597044",
+   "nombre": "Sani-Pe-Spa House Can",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Martin 699",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.105244,
+   "lng": -77.607055
+  },
+  {
+   "osm_id": "node/12588063299",
+   "nombre": "Santa Isabel",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.04563,
+   "lng": -77.814611
+  },
+  {
+   "osm_id": "way/397306339",
+   "nombre": "Santa María",
+   "tipo": "veterinaria",
+   "direccion": "Las Margaritas",
+   "distrito": "Piura",
+   "telefono": "",
+   "web": "",
+   "horario": "24 horas",
+   "lat": -5.170915,
+   "lng": -80.630469
+  },
+  {
+   "osm_id": "node/9278504370",
+   "nombre": "Scrappy-Doo",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.305277,
+   "lng": -72.119133
+  },
+  {
+   "osm_id": "node/4321951192",
+   "nombre": "Sebisvet",
+   "tipo": "veterinaria",
+   "direccion": "Jr. Oquendo 246",
+   "distrito": "Puno",
+   "telefono": "+51 51 366237",
+   "web": "",
+   "horario": "24 horas",
+   "lat": -15.837397,
+   "lng": -70.027504
+  },
+  {
    "osm_id": "node/4710389810",
    "nombre": "Servet",
    "tipo": "veterinaria",
@@ -3015,6 +6123,18 @@
    "horario": "",
    "lat": -12.03751,
    "lng": -77.084872
+  },
+  {
+   "osm_id": "node/10976789911",
+   "nombre": "Simón Bolívar",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.144776,
+   "lng": -74.226314
   },
   {
    "osm_id": "way/435346050",
@@ -3053,6 +6173,78 @@
    "lng": -77.044922
   },
   {
+   "osm_id": "node/5067069867",
+   "nombre": "Spa & Clínica Veterinaria Mascotas",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.072099,
+   "lng": -78.589292
+  },
+  {
+   "osm_id": "node/4960912022",
+   "nombre": "Spa Pequeños",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.454037,
+   "lng": -71.530344
+  },
+  {
+   "osm_id": "node/4783453053",
+   "nombre": "Teran",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.421663,
+   "lng": -71.516285
+  },
+  {
+   "osm_id": "node/5080012630",
+   "nombre": "Top Veterinaria del Sur",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José María Eguren",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.108923,
+   "lng": -79.021321
+  },
+  {
+   "osm_id": "way/517791049",
+   "nombre": "Tu Mejorpata",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Santa Isabel",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.061009,
+   "lng": -75.212673
+  },
+  {
+   "osm_id": "node/5082324799",
+   "nombre": "Unidad Veterinaria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Tupac Amaru",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.107308,
+   "lng": -77.59759
+  },
+  {
    "osm_id": "node/9657275003",
    "nombre": "Unidas",
    "tipo": "veterinaria",
@@ -3065,6 +6257,30 @@
    "lng": -77.003326
   },
   {
+   "osm_id": "node/9312896673",
+   "nombre": "Uyhuachay",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "+51 959 735 192",
+   "web": "",
+   "horario": "",
+   "lat": -13.307511,
+   "lng": -72.114882
+  },
+  {
+   "osm_id": "node/13788070975",
+   "nombre": "Uywa wai",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Pucallpa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.355258,
+   "lng": -74.578015
+  },
+  {
    "osm_id": "node/8467787518",
    "nombre": "Vale Vet",
    "tipo": "veterinaria",
@@ -3075,6 +6291,30 @@
    "horario": "Lu-Sá 09:00-17:00",
    "lat": -12.117485,
    "lng": -77.003357
+  },
+  {
+   "osm_id": "node/4372087987",
+   "nombre": "Vallecito",
+   "tipo": "veterinaria",
+   "direccion": "28 de Julio",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.402971,
+   "lng": -71.541632
+  },
+  {
+   "osm_id": "way/514854508",
+   "nombre": "Vet House",
+   "tipo": "veterinaria",
+   "direccion": "Panamericana Sur",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.985313,
+   "lng": -75.77297
   },
   {
    "osm_id": "node/4358052591",
@@ -3101,6 +6341,18 @@
    "lng": -77.001358
   },
   {
+   "osm_id": "way/397468687",
+   "nombre": "Vet's House",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Piura",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -5.174777,
+   "lng": -80.643574
+  },
+  {
    "osm_id": "node/5012803091",
    "nombre": "Vet-Sur",
    "tipo": "veterinaria",
@@ -3111,6 +6363,54 @@
    "horario": "",
    "lat": -12.143691,
    "lng": -76.967523
+  },
+  {
+   "osm_id": "node/4497476592",
+   "nombre": "Vetcan",
+   "tipo": "veterinaria",
+   "direccion": "Amazonas 1074",
+   "distrito": "Cajamarca",
+   "telefono": "+51 76 367526",
+   "web": "",
+   "horario": "24 horas",
+   "lat": -7.158627,
+   "lng": -78.51386
+  },
+  {
+   "osm_id": "node/12482381766",
+   "nombre": "VetCan",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Caraz, Huaylas",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.04743,
+   "lng": -77.809774
+  },
+  {
+   "osm_id": "node/4388501162",
+   "nombre": "Veteniraria Pet Shop",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Lambayeque 151",
+   "distrito": "Juliaca",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -15.490882,
+   "lng": -70.133875
+  },
+  {
+   "osm_id": "way/521645107",
+   "nombre": "Veter Salud",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Tupac Amaru",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.107263,
+   "lng": -77.600045
   },
   {
    "osm_id": "way/436456997",
@@ -3147,6 +6447,54 @@
    "horario": "",
    "lat": -11.976541,
    "lng": -76.772733
+  },
+  {
+   "osm_id": "way/397162097",
+   "nombre": "VETERINARIA \"MUNDO ANIMAL\"",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Piura",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -5.186474,
+   "lng": -80.620353
+  },
+  {
+   "osm_id": "node/9592314518",
+   "nombre": "Veterinaria & Spa Bolognesi",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.011191,
+   "lng": -70.2452
+  },
+  {
+   "osm_id": "node/5054959389",
+   "nombre": "Veterinaria & Spa Canino",
+   "tipo": "veterinaria",
+   "direccion": "Jose C Mariátegui",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.12653,
+   "lng": -78.519406
+  },
+  {
+   "osm_id": "node/13610941487",
+   "nombre": "Veterinaria - Makicha's Pets",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.538906,
+   "lng": -71.909683
   },
   {
    "osm_id": "node/4365495954",
@@ -3197,6 +6545,18 @@
    "lng": -77.077692
   },
   {
+   "osm_id": "node/12069766142",
+   "nombre": "Veterinaria Alak",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Rodolfo Espinar 457",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.170051,
+   "lng": -79.008614
+  },
+  {
    "osm_id": "node/4337356398",
    "nombre": "Veterinaría Allquimishi",
    "tipo": "veterinaria",
@@ -3207,6 +6567,54 @@
    "horario": "",
    "lat": -12.067568,
    "lng": -77.068911
+  },
+  {
+   "osm_id": "node/12902525787",
+   "nombre": "Veterinaria Altacor",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.333429,
+   "lng": -71.548238
+  },
+  {
+   "osm_id": "node/5081958460",
+   "nombre": "Veterinaria Amigo Fiel",
+   "tipo": "veterinaria",
+   "direccion": "Calle Guadalupe de Victoria",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.080794,
+   "lng": -79.046288
+  },
+  {
+   "osm_id": "node/5089604481",
+   "nombre": "Veterinaría Amigo Fiel",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José Gabriel Condorcanqui",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.081222,
+   "lng": -79.045581
+  },
+  {
+   "osm_id": "node/5051774266",
+   "nombre": "Veterinaría Animal Pets",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Manuel Vera Enriquez",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.103858,
+   "lng": -79.031872
   },
   {
    "osm_id": "way/436318202",
@@ -3231,6 +6639,30 @@
    "horario": "",
    "lat": -12.012488,
    "lng": -77.080747
+  },
+  {
+   "osm_id": "node/2823847969",
+   "nombre": "Veterinaria Anubis",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.53018,
+   "lng": -71.948096
+  },
+  {
+   "osm_id": "node/5175728530",
+   "nombre": "Veterinaria Arce Barrera Elva",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.105245,
+   "lng": -77.607157
   },
   {
    "osm_id": "node/4346212203",
@@ -3281,6 +6713,18 @@
    "lng": -77.018139
   },
   {
+   "osm_id": "node/4119775097",
+   "nombre": "Veterinaria Belén",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huaraz",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.533196,
+   "lng": -77.528962
+  },
+  {
    "osm_id": "node/5076423938",
    "nombre": "Veterinaria Benavides",
    "tipo": "veterinaria",
@@ -3291,6 +6735,18 @@
    "horario": "",
    "lat": -12.128769,
    "lng": -76.983928
+  },
+  {
+   "osm_id": "node/5035128402",
+   "nombre": "Veterinaria Brown",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Victorio Gotuzzo",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.038428,
+   "lng": -75.71087
   },
   {
    "osm_id": "node/4361838166",
@@ -3315,6 +6771,18 @@
    "horario": "",
    "lat": -11.863154,
    "lng": -77.076904
+  },
+  {
+   "osm_id": "node/5103744668",
+   "nombre": "Veterinaría Canicenter",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Martin",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.105406,
+   "lng": -77.607605
   },
   {
    "osm_id": "node/4346127095",
@@ -3353,6 +6821,18 @@
    "lng": -77.007376
   },
   {
+   "osm_id": "node/5054619415",
+   "nombre": "Veterinaria Chancay",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Simon Bolivar",
+   "distrito": "Chancay, Huaral",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.564404,
+   "lng": -77.268429
+  },
+  {
    "osm_id": "node/4336231216",
    "nombre": "Veterinaria Charlie Pett",
    "tipo": "veterinaria",
@@ -3375,6 +6855,30 @@
    "horario": "Lu-Do 09:00-21:00",
    "lat": -12.038307,
    "lng": -77.022488
+  },
+  {
+   "osm_id": "node/5027192638",
+   "nombre": "Veterinaria CityVet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Luis Masaro",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.419553,
+   "lng": -76.135927
+  },
+  {
+   "osm_id": "node/5054959400",
+   "nombre": "Veterinaria Clinivet",
+   "tipo": "veterinaria",
+   "direccion": "Jose C Mariátegui",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.1265,
+   "lng": -78.519668
   },
   {
    "osm_id": "node/9904669864",
@@ -3401,6 +6905,18 @@
    "lng": -77.061666
   },
   {
+   "osm_id": "node/5067069864",
+   "nombre": "Veterinaria Cotos",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.072131,
+   "lng": -78.589181
+  },
+  {
    "osm_id": "way/437819691",
    "nombre": "Veterinaria D' Pupy Pet",
    "tipo": "veterinaria",
@@ -3411,6 +6927,18 @@
    "horario": "",
    "lat": -11.970117,
    "lng": -76.992692
+  },
+  {
+   "osm_id": "node/8734391817",
+   "nombre": "Veterinaria D' Yarina",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Aguaytía 385",
+   "distrito": "Pucallpa",
+   "telefono": "+51 61 608194",
+   "web": "",
+   "horario": "Lu-Sá 07:00-19:00",
+   "lat": -8.353869,
+   "lng": -74.576054
   },
   {
    "osm_id": "node/4337684068",
@@ -3437,6 +6965,54 @@
    "lng": -77.054862
   },
   {
+   "osm_id": "node/5073799708",
+   "nombre": "Veterinaria Don Kike",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Aija",
+   "distrito": "Huarmey",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -10.06758,
+   "lng": -78.14896
+  },
+  {
+   "osm_id": "node/5083915319",
+   "nombre": "Veterinaria Dr",
+   "tipo": "veterinaria",
+   "direccion": "Avenida César Vallejo",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.110835,
+   "lng": -79.018276
+  },
+  {
+   "osm_id": "node/12903835466",
+   "nombre": "Veterinaria Dr. Bull",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.532663,
+   "lng": -71.956838
+  },
+  {
+   "osm_id": "node/3739416598",
+   "nombre": "Veterinaria Dr. Mascota",
+   "tipo": "veterinaria",
+   "direccion": "Av. Emmel 410-B 410-B",
+   "distrito": "Arequipa",
+   "telefono": "+51 54 270996",
+   "web": "",
+   "horario": "Lu-Sá 08:30-20:00",
+   "lat": -16.397827,
+   "lng": -71.545555
+  },
+  {
    "osm_id": "way/439899780",
    "nombre": "Veterinaria Dr. Vet",
    "tipo": "veterinaria",
@@ -3449,6 +7025,42 @@
    "lng": -77.084985
   },
   {
+   "osm_id": "node/13201696902",
+   "nombre": "Veterinaria Edsila",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Enrique Guzmán y Valle",
+   "distrito": "Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.940378,
+   "lng": -76.695219
+  },
+  {
+   "osm_id": "node/11815824074",
+   "nombre": "Veterinaria El Amigo",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -18.044492,
+   "lng": -70.248929
+  },
+  {
+   "osm_id": "node/5069550737",
+   "nombre": "Veterinaría El Ovalo",
+   "tipo": "veterinaria",
+   "direccion": "Avenida America Sur",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.120603,
+   "lng": -79.020284
+  },
+  {
    "osm_id": "node/4357626396",
    "nombre": "Veterinaria Enciso",
    "tipo": "veterinaria",
@@ -3459,6 +7071,18 @@
    "horario": "",
    "lat": -12.128326,
    "lng": -76.99082
+  },
+  {
+   "osm_id": "node/5035321484",
+   "nombre": "Veterinaria Entrepatas",
+   "tipo": "veterinaria",
+   "direccion": "San Carlos",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.060124,
+   "lng": -75.20691
   },
   {
    "osm_id": "way/1009374658",
@@ -3533,6 +7157,18 @@
    "lng": -77.068753
   },
   {
+   "osm_id": "node/13542177599",
+   "nombre": "Veterinaria Goofy",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Cusco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.539437,
+   "lng": -71.903129
+  },
+  {
    "osm_id": "node/4346161329",
    "nombre": "Veterinaria Gran Dames",
    "tipo": "veterinaria",
@@ -3557,6 +7193,18 @@
    "lng": -77.082205
   },
   {
+   "osm_id": "node/5089263910",
+   "nombre": "Veterinaría Guarniz",
+   "tipo": "veterinaria",
+   "direccion": "Calle Carlos M. de Alvear",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.083115,
+   "lng": -79.042486
+  },
+  {
    "osm_id": "way/435348575",
    "nombre": "Veterinaría Guernica",
    "tipo": "veterinaria",
@@ -3567,6 +7215,42 @@
    "horario": "",
    "lat": -12.069401,
    "lng": -77.104171
+  },
+  {
+   "osm_id": "node/8751522403",
+   "nombre": "Veterinaria Huánuco",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Huallayco",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.927143,
+   "lng": -76.241373
+  },
+  {
+   "osm_id": "node/9434873878",
+   "nombre": "Veterinaria Huellitas",
+   "tipo": "veterinaria",
+   "direccion": "Calle Tacna 106",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.935586,
+   "lng": -76.236737
+  },
+  {
+   "osm_id": "node/11014986609",
+   "nombre": "Veterinaria Ilo Pampa",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ilo, Moquegua",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -17.64621,
+   "lng": -71.324827
   },
   {
    "osm_id": "node/3783355193",
@@ -3603,6 +7287,30 @@
    "horario": "",
    "lat": -12.197636,
    "lng": -77.011826
+  },
+  {
+   "osm_id": "node/5067069863",
+   "nombre": "Veterinaria La Granja",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.072142,
+   "lng": -78.589145
+  },
+  {
+   "osm_id": "node/4427721995",
+   "nombre": "Veterinaria La Vida",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.076568,
+   "lng": -75.2054
   },
   {
    "osm_id": "node/5064245316",
@@ -3677,6 +7385,18 @@
    "lng": -76.98992
   },
   {
+   "osm_id": "node/5041591455",
+   "nombre": "Veterinaria Lucky Pet",
+   "tipo": "veterinaria",
+   "direccion": "Mariscal Castilla",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.058945,
+   "lng": -75.216385
+  },
+  {
    "osm_id": "node/4369796240",
    "nombre": "Veterinaría Mascotas",
    "tipo": "veterinaria",
@@ -3725,6 +7445,18 @@
    "lng": -76.825547
   },
   {
+   "osm_id": "node/5072248894",
+   "nombre": "Veterinaría Medical Pets",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Húsares de Junín",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.122897,
+   "lng": -79.034713
+  },
+  {
    "osm_id": "node/4333066932",
    "nombre": "Veterinaria Medican's",
    "tipo": "veterinaria",
@@ -3735,6 +7467,18 @@
    "horario": "",
    "lat": -12.054176,
    "lng": -77.050527
+  },
+  {
+   "osm_id": "node/3717601180",
+   "nombre": "Veterinaria Medina",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.166658,
+   "lng": -74.214044
   },
   {
    "osm_id": "node/4368078526",
@@ -3749,6 +7493,18 @@
    "lng": -77.093637
   },
   {
+   "osm_id": "node/5082434136",
+   "nombre": "Veterinaria Mi Mascota",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Los Incas",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.118136,
+   "lng": -79.024749
+  },
+  {
    "osm_id": "node/7668189507",
    "nombre": "Veterinaria Miraflores",
    "tipo": "veterinaria",
@@ -3759,6 +7515,18 @@
    "horario": "Lu-Sá 09:00-19:00",
    "lat": -12.117008,
    "lng": -77.044866
+  },
+  {
+   "osm_id": "node/5045489614",
+   "nombre": "Veterinaria Mis Huellitas",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Santa Isabel",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.055058,
+   "lng": -75.216547
   },
   {
    "osm_id": "way/434800850",
@@ -3893,6 +7661,30 @@
    "lng": -76.933408
   },
   {
+   "osm_id": "node/5067069866",
+   "nombre": "Veterinaria Olaya",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.072087,
+   "lng": -78.58934
+  },
+  {
+   "osm_id": "node/2604146229",
+   "nombre": "Veterinaria P4tas",
+   "tipo": "veterinaria",
+   "direccion": "Andrés Belaunde",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.112142,
+   "lng": -79.006831
+  },
+  {
    "osm_id": "node/7594008697",
    "nombre": "Veterinaria Panda",
    "tipo": "veterinaria",
@@ -3917,16 +7709,16 @@
    "lng": -76.933144
   },
   {
-   "osm_id": "node/14404085076",
-   "nombre": "Veterinaria Pet Club Almendras",
+   "osm_id": "node/11358331314",
+   "nombre": "VETERINARIA PEPETS",
    "tipo": "veterinaria",
-   "direccion": "Av. las Almendras 315 315",
-   "distrito": "San Martín de Porres",
-   "telefono": "+51 947576904",
+   "direccion": "",
+   "distrito": "Piura",
+   "telefono": "",
    "web": "",
-   "horario": "09:00-18:30",
-   "lat": -11.985999,
-   "lng": -77.06138
+   "horario": "Lu-Sá 09:30-19:00",
+   "lat": -5.201377,
+   "lng": -80.633039
   },
   {
    "osm_id": "node/5056639981",
@@ -3939,6 +7731,18 @@
    "horario": "",
    "lat": -11.970728,
    "lng": -77.072369
+  },
+  {
+   "osm_id": "node/5023035742",
+   "nombre": "Veterinaria Pet Shop Huellitas",
+   "tipo": "veterinaria",
+   "direccion": "Calle Junin",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.420952,
+   "lng": -76.131953
   },
   {
    "osm_id": "node/4360983590",
@@ -3965,6 +7769,18 @@
    "lng": -76.909812
   },
   {
+   "osm_id": "node/5070424898",
+   "nombre": "Veterinaria Pocavet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida América Norte",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.098092,
+   "lng": -79.030422
+  },
+  {
    "osm_id": "node/8205912267",
    "nombre": "Veterinaria Posta Oasis",
    "tipo": "veterinaria",
@@ -3975,6 +7791,30 @@
    "horario": "Lu-Sá 08:00-18:00 · Do 08:00-12:00",
    "lat": -12.237711,
    "lng": -76.937886
+  },
+  {
+   "osm_id": "node/7158655385",
+   "nombre": "Veterinaria Premier Can",
+   "tipo": "veterinaria",
+   "direccion": "Sta María de Saraja D - 5",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.058114,
+   "lng": -75.738352
+  },
+  {
+   "osm_id": "node/5057053541",
+   "nombre": "Veterinaria Primar",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Argentina",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.123207,
+   "lng": -78.526046
   },
   {
    "osm_id": "node/4332586358",
@@ -4001,6 +7841,18 @@
    "lng": -76.991483
   },
   {
+   "osm_id": "node/5067069877",
+   "nombre": "Veterinaria Ramírez",
+   "tipo": "veterinaria",
+   "direccion": "Jirón José Olaya",
+   "distrito": "Chimbote",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.071936,
+   "lng": -78.589813
+  },
+  {
    "osm_id": "node/5065009007",
    "nombre": "Veterinaria Real",
    "tipo": "veterinaria",
@@ -4013,6 +7865,18 @@
    "lng": -77.086804
   },
   {
+   "osm_id": "way/1324561846",
+   "nombre": "Veterinaria Rodriguez",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.070749,
+   "lng": -75.198775
+  },
+  {
    "osm_id": "node/5020801343",
    "nombre": "Veterinaria Ruma Luma",
    "tipo": "veterinaria",
@@ -4023,6 +7887,30 @@
    "horario": "",
    "lat": -12.135432,
    "lng": -77.00681
+  },
+  {
+   "osm_id": "node/5098597038",
+   "nombre": "Veterinaria Sagrivet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Martin",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.105239,
+   "lng": -77.607102
+  },
+  {
+   "osm_id": "way/397309414",
+   "nombre": "Veterinaria Salud",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Piura",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -5.188892,
+   "lng": -80.620908
   },
   {
    "osm_id": "node/4346560795",
@@ -4047,6 +7935,42 @@
    "horario": "",
    "lat": -11.832493,
    "lng": -77.144119
+  },
+  {
+   "osm_id": "node/5465822566",
+   "nombre": "Veterinaria San Francisco",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Dolores",
+   "distrito": "Arequipa",
+   "telefono": "+51 54 433019",
+   "web": "",
+   "horario": "",
+   "lat": -16.434381,
+   "lng": -71.522092
+  },
+  {
+   "osm_id": "node/5207604321",
+   "nombre": "Veterinaria San Jose",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Lima Norte 246",
+   "distrito": "Lurigancho, Lima",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.922781,
+   "lng": -76.678776
+  },
+  {
+   "osm_id": "node/5073653847",
+   "nombre": "Veterinaria San Juan",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Salvador Lara",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.101872,
+   "lng": -79.027665
   },
   {
    "osm_id": "node/4419543290",
@@ -4085,6 +8009,18 @@
    "lng": -77.124707
   },
   {
+   "osm_id": "way/512405695",
+   "nombre": "Veterinaria San Pedro",
+   "tipo": "veterinaria",
+   "direccion": "Acceso a Mala",
+   "distrito": "Mala, Cañete",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.65553,
+   "lng": -76.636514
+  },
+  {
    "osm_id": "node/6606190496",
    "nombre": "Veterinaria San Roque",
    "tipo": "veterinaria",
@@ -4095,6 +8031,54 @@
    "horario": "Lu-Sá 09:00-20:00 · Feriados 08:45-14:00 · Do 09:00-14:00",
    "lat": -12.146102,
    "lng": -76.988986
+  },
+  {
+   "osm_id": "node/5175728921",
+   "nombre": "Veterinaria Santa Ana Benitez Manrique",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huacho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.105037,
+   "lng": -77.607862
+  },
+  {
+   "osm_id": "node/5081843492",
+   "nombre": "Veterinaria Santa Fe",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José María Eguren",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.109054,
+   "lng": -79.021047
+  },
+  {
+   "osm_id": "node/10035392247",
+   "nombre": "Veterinaria Sebas",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Tacna",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -17.994132,
+   "lng": -70.249068
+  },
+  {
+   "osm_id": "node/5022532906",
+   "nombre": "Veterinaria Spa Kenbor",
+   "tipo": "veterinaria",
+   "direccion": "Panamericana Sur",
+   "distrito": "Chincha Alta",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.41609,
+   "lng": -76.141167
   },
   {
    "osm_id": "node/11225256133",
@@ -4109,6 +8093,18 @@
    "lng": -77.034367
   },
   {
+   "osm_id": "node/8751547724",
+   "nombre": "Veterinaria Tasayco",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Las Orquideas",
+   "distrito": "Huánuco",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -9.938651,
+   "lng": -76.244422
+  },
+  {
    "osm_id": "node/4765719522",
    "nombre": "Veterinaria The Pet's Corner",
    "tipo": "veterinaria",
@@ -4119,6 +8115,30 @@
    "horario": "Lu-Sá 09:00-18:00",
    "lat": -12.17122,
    "lng": -77.022945
+  },
+  {
+   "osm_id": "node/5081843471",
+   "nombre": "Veterinaria Top San Martin",
+   "tipo": "veterinaria",
+   "direccion": "Avenida José María Eguren",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.109559,
+   "lng": -79.020514
+  },
+  {
+   "osm_id": "way/1237632225",
+   "nombre": "Veterinaria Trinidad",
+   "tipo": "veterinaria",
+   "direccion": "Pasaje Los Mirlos 155",
+   "distrito": "Trujillo",
+   "telefono": "+51 942 243 214",
+   "web": "",
+   "horario": "Lu-Sá 09:00-20:00",
+   "lat": -8.125613,
+   "lng": -79.040732
   },
   {
    "osm_id": "node/4346612691",
@@ -4133,6 +8153,30 @@
    "lng": -77.126849
   },
   {
+   "osm_id": "node/5086597078",
+   "nombre": "Veterinaría Vargas Vet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Gonzales Prada",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.125234,
+   "lng": -79.017699
+  },
+  {
+   "osm_id": "way/515616145",
+   "nombre": "Veterinaria Vet Salud",
+   "tipo": "veterinaria",
+   "direccion": "Avenida San Martín",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.083086,
+   "lng": -75.726619
+  },
+  {
    "osm_id": "way/439788769",
    "nombre": "Veterinaria Widi",
    "tipo": "veterinaria",
@@ -4145,6 +8189,18 @@
    "lng": -77.075565
   },
   {
+   "osm_id": "node/4633929347",
+   "nombre": "Veterinaria Yanapaqui",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Chiclayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.778452,
+   "lng": -79.883284
+  },
+  {
    "osm_id": "node/7594008698",
    "nombre": "Veterinaria Zevallos",
    "tipo": "veterinaria",
@@ -4155,6 +8211,18 @@
    "horario": "Lu-Sá 08:00-20:00 · Do 09:00-17:00",
    "lat": -12.190782,
    "lng": -76.944368
+  },
+  {
+   "osm_id": "node/5051819635",
+   "nombre": "Veterinarias Vital Vets",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Grau",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -11.921227,
+   "lng": -75.311008
   },
   {
    "osm_id": "way/436442094",
@@ -4181,6 +8249,30 @@
    "lng": -76.993062
   },
   {
+   "osm_id": "node/5035241699",
+   "nombre": "Veterineria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Pachacutec",
+   "distrito": "Ica",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -14.04714,
+   "lng": -75.706782
+  },
+  {
+   "osm_id": "node/4388503373",
+   "nombre": "Vetermij",
+   "tipo": "veterinaria",
+   "direccion": "Jirón Lambayeque 122",
+   "distrito": "Juliaca",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -15.490677,
+   "lng": -70.133666
+  },
+  {
    "osm_id": "way/1357434156",
    "nombre": "Veternaria Municipal",
    "tipo": "veterinaria",
@@ -4203,6 +8295,18 @@
    "horario": "",
    "lat": -12.191928,
    "lng": -76.956293
+  },
+  {
+   "osm_id": "node/12257198276",
+   "nombre": "Veterniria Rodriguez",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Huancayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -12.070744,
+   "lng": -75.198768
   },
   {
    "osm_id": "node/11225298961",
@@ -4239,6 +8343,42 @@
    "horario": "",
    "lat": -12.085538,
    "lng": -77.048083
+  },
+  {
+   "osm_id": "node/5052404279",
+   "nombre": "Victoria",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Ramon Castilla",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.163908,
+   "lng": -74.222979
+  },
+  {
+   "osm_id": "node/4356470827",
+   "nombre": "Vida Animal",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Arequipa",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -16.380125,
+   "lng": -71.544829
+  },
+  {
+   "osm_id": "node/5039641631",
+   "nombre": "Vidanimal",
+   "tipo": "veterinaria",
+   "direccion": "Jirón J.A. Sucre",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.146853,
+   "lng": -74.227873
   },
   {
    "osm_id": "node/12968650435",
@@ -4287,18 +8427,6 @@
    "horario": "",
    "lat": -12.017612,
    "lng": -77.07743
-  },
-  {
-   "osm_id": "node/14097355925",
-   "nombre": "Walac Clínica Veterinaria",
-   "tipo": "veterinaria",
-   "direccion": "",
-   "distrito": "Magdalena del Mar",
-   "telefono": "",
-   "web": "",
-   "horario": "",
-   "lat": -12.093316,
-   "lng": -77.069986
   },
   {
    "osm_id": "node/11988930521",
@@ -4361,6 +8489,30 @@
    "lng": -77.080249
   },
   {
+   "osm_id": "node/5083915318",
+   "nombre": "Zoo Mundo",
+   "tipo": "veterinaria",
+   "direccion": "Calle Feijo de Sousa",
+   "distrito": "Trujillo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -8.110812,
+   "lng": -79.018257
+  },
+  {
+   "osm_id": "node/5086346170",
+   "nombre": "Zoo Planet",
+   "tipo": "veterinaria",
+   "direccion": "Avenida Luis Gonzáles",
+   "distrito": "Chiclayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.767217,
+   "lng": -79.84171
+  },
+  {
    "osm_id": "node/12852193876",
    "nombre": "Zoofarma",
    "tipo": "veterinaria",
@@ -4385,6 +8537,18 @@
    "lng": -77.166452
   },
   {
+   "osm_id": "node/5268034019",
+   "nombre": "Zoomat",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Chiclayo",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -6.769982,
+   "lng": -79.85603
+  },
+  {
    "osm_id": "node/5468513701",
    "nombre": "Zoomed",
    "tipo": "veterinaria",
@@ -4395,6 +8559,18 @@
    "horario": "Lu-Vi 09:30-20:00 · Sá 09:30-19:00",
    "lat": -11.985088,
    "lng": -77.098553
+  },
+  {
+   "osm_id": "node/3084952452",
+   "nombre": "ZooMedivet",
+   "tipo": "veterinaria",
+   "direccion": "",
+   "distrito": "Ayacucho",
+   "telefono": "",
+   "web": "",
+   "horario": "",
+   "lat": -13.144824,
+   "lng": -74.226388
   }
  ]
 }

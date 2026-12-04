@@ -14,7 +14,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=35">
+  <script>
+    (function () {  /* modo oscuro: claro | oscuro | auto (como el sistema); ver pawibook.js */
+      var t = "claro";
+      try { t = localStorage.getItem("pawibook_tema") || "claro"; } catch (e) { /* sin almacenamiento */ }
+      var d = document.documentElement;
+      d.setAttribute("data-tema", t);
+      if (t === "oscuro" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        d.setAttribute("data-oscuro", "");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=36">
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -24,7 +35,7 @@
 {% if usuario %}
 <header class="topbar">
   <div class="topbar-in">
-    <a class="marca" href="/" aria-label="Pawibook, ir al inicio"><img src="/static/img/logo.png" alt="Pawibook" width="144" height="40"></a>
+    <a class="marca" href="/" aria-label="Pawibook, ir al inicio"><img class="logo-dia" src="/static/img/logo.png" alt="Pawibook" width="144" height="40"><img class="logo-noche" src="/static/img/logo-claro.png" alt="Pawibook" width="144" height="40"></a>
     <form class="buscador" action="/buscar" method="get" role="search">
       {{ icono('buscar', 18) }}
       <input type="search" name="q" placeholder="Busca mascotas, razas, veterinarias…" aria-label="Buscar en Pawibook">
@@ -77,6 +88,14 @@
           </div>
           {% if usuario.es_admin %}<a class="menu-item" href="/admin">{{ icono('escudo', 18) }} Administración</a>{% endif %}
           <hr>
+          <div class="menu-tema" role="group" aria-label="Apariencia">
+            <span>{{ icono('chispas', 14) }} Apariencia</span>
+            <div class="tema-opciones">
+              <button type="button" data-tema-elegir="claro" aria-pressed="false">☀️ Claro</button>
+              <button type="button" data-tema-elegir="oscuro" aria-pressed="false">🌙 Oscuro</button>
+              <button type="button" data-tema-elegir="auto" aria-pressed="false" title="Como tu celular o computadora">💻 Auto</button>
+            </div>
+          </div>
           <a class="menu-item" href="/cuenta">{{ icono('escudo', 18) }} Mi cuenta y contraseña</a>
           <form method="post" action="/logout">
             <button class="menu-item" type="submit">{{ icono('salir', 18) }} Cerrar sesión</button>
@@ -140,7 +159,7 @@
 {% else %}
 <header class="topbar">
   <div class="topbar-in" style="grid-template-columns:auto 1fr auto">
-    <a class="marca" href="/"><img src="/static/img/logo.png" alt="Pawibook" width="144" height="40"></a>
+    <a class="marca" href="/"><img class="logo-dia" src="/static/img/logo.png" alt="Pawibook" width="144" height="40"><img class="logo-noche" src="/static/img/logo-claro.png" alt="Pawibook" width="144" height="40"></a>
     <nav class="nav-publica" aria-label="Páginas públicas">
       <a href="/adopciones" class="{% if ruta.startswith('/adopciones') %}activo{% endif %}">{{ icono('adopcion', 18) }}<span>Adopciones</span></a>
       <a href="/perdidos" class="{% if ruta.startswith('/perdidos') %}activo{% endif %}">{{ icono('alerta', 18) }}<span>Perdidos</span></a>
@@ -219,7 +238,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js" defer></script>
 {% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=16"></script>
+<script src="/static/js/pawibook.js?v=17"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

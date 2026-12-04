@@ -2648,7 +2648,9 @@ def api_mapa(request: Request):
         etiqueta, emoji, capa = cat.TIPOS_LUGAR.get(l.tipo, ("Otro", "📍", "servicios"))
         marcadores.append({"capa": capa, "nombre": l.nombre,
                            "sub": " · ".join(x for x in (etiqueta, l.direccion, l.distrito) if x),
-                           "horario": l.horario or l.descripcion or "", "telefono": l.telefono or "",
+                           # sin el enlace a la fuente (restaurantes pet friendly según medios): en el globo no cabe
+                           "horario": l.horario or re.sub(r":?\s*https?://\S+", "", l.descripcion or "").strip(),
+                           "telefono": l.telefono or "",
                            "web": url_segura(l.web) or "", "osm": bool(l.osm_id),
                            "lat": l.lat, "lng": l.lng, "url": None, "emoji": emoji})
     seguidos = ids_seguidos(db, u.id)

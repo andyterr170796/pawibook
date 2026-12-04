@@ -14,7 +14,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/static/css/pawibook.css?v=35">
+  <script>
+    (function () {  /* modo oscuro: claro | oscuro | auto (como el sistema); ver pawibook.js */
+      var t = "claro";
+      try { t = localStorage.getItem("pawibook_tema") || "claro"; } catch (e) { /* sin almacenamiento */ }
+      var d = document.documentElement;
+      d.setAttribute("data-tema", t);
+      if (t === "oscuro" || (t === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+        d.setAttribute("data-oscuro", "");
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/css/pawibook.css?v=36">
   {% block head %}{% endblock %}
 </head>
 <body class="portal-negocios">
@@ -58,6 +69,14 @@
           <a class="menu-item" href="{{ ir('personas', '/p/' ~ negocio.handle) }}">{{ icono('externo', 18) }} Ver perfil público</a>
           <a class="menu-item" href="{{ ir('personas', '/') }}">{{ icono('huella', 18) }} Ir a Pawibook</a>
           <a class="menu-item" href="{{ rp('/?recorrido=1') }}">{{ icono('chispas', 18) }} Ver recorrido</a>
+          <div class="menu-tema" role="group" aria-label="Apariencia">
+            <span>{{ icono('chispas', 14) }} Apariencia</span>
+            <div class="tema-opciones">
+              <button type="button" data-tema-elegir="claro" aria-pressed="false">☀️ Claro</button>
+              <button type="button" data-tema-elegir="oscuro" aria-pressed="false">🌙 Oscuro</button>
+              <button type="button" data-tema-elegir="auto" aria-pressed="false" title="Como tu celular o computadora">💻 Auto</button>
+            </div>
+          </div>
           <a class="menu-item" href="{{ ir('personas', '/cuenta') }}">{{ icono('escudo', 18) }} Mi cuenta y contraseña</a>
           <form method="post" action="{{ rp('/logout') }}">
             <button class="menu-item" type="submit">{{ icono('salir', 18) }} Cerrar sesión</button>
@@ -143,7 +162,7 @@
 
 {% include "_clarity.html" %}
 {% block scripts_previos %}{% endblock %}
-<script src="/static/js/pawibook.js?v=16"></script>
+<script src="/static/js/pawibook.js?v=17"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -10,7 +10,7 @@
   <span class="nombre">{{ l.nombre }}</span>
   <div class="sub">{{ info[0] }}{% if l.distrito %} · {{ l.distrito }}{% endif %}</div>
   {% if l.direccion %}<div class="tenue">{{ l.direccion }}</div>{% endif %}
-  {% if l.horario %}<div class="tenue">🕒 {{ l.horario }}</div>{% elif l.descripcion %}<div class="tenue">{{ l.descripcion }}</div>{% endif %}
+  {% if l.horario %}<div class="tenue">🕒 {{ l.horario }}</div>{% elif l.descripcion %}<div class="tenue" style="overflow-wrap:anywhere">{{ m.texto_con_fuente(l.descripcion) }}</div>{% endif %}
   {% if l.tel %}<a class="lugar-dato" href="tel:{{ l.tel }}">📞 {{ l.telefono.split(';')[0] }}</a>{% endif %}
   <div class="fila envolver lugar-acciones">
     <a class="btn btn-secundario btn-chico" href="https://www.google.com/maps/dir/?api=1&amp;destination={{ l.lat }},{{ l.lng }}" target="_blank" rel="noopener">Cómo llegar</a>

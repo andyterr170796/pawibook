@@ -1,6 +1,6 @@
 """Pruebas de los locales de OpenStreetMap que salen en el mapa sin perfil (lugares_osm.py).
 
-- El archivo osm/lugares_lima.json es válido: tipos conocidos, textos dentro del largo de cada columna (PostgreSQL
+- Los archivos osm/lugares_peru.json y osm/restaurantes_pet_friendly.json son válidos: tipos conocidos, textos dentro del largo de cada columna (PostgreSQL
   no los corta), coordenadas en Lima y enlaces solo http(s).
 - cargar() agrega, actualiza y quita según el archivo; no duplica a quien ya tiene perfil; respeta lo que el admin
   ocultó.
@@ -40,7 +40,7 @@ def local(osm_id, nombre, tipo="veterinaria", distrito="Miraflores", lat=-12.12,
 
 
 class PruebasArchivo(unittest.TestCase):
-    def test_el_archivo_de_lima_es_valido(self):
+    def test_el_archivo_del_peru_es_valido(self):
         with open(lugares_osm.ARCHIVO, encoding="utf-8") as f:
             datos = json.load(f)
         self.assertIn("OpenStreetMap", datos["fuente"])
@@ -52,9 +52,26 @@ class PruebasArchivo(unittest.TestCase):
             self.assertTrue(d["nombre"].strip(), d)
             for campo, largo in lugares_osm.LARGOS.items():
                 self.assertLessEqual(len(d[campo] or ""), largo, (campo, d))
-            self.assertTrue(-12.6 < d["lat"] < -11.6 and -77.3 < d["lng"] < -76.6, d)
+            self.assertTrue(-18.4 < d["lat"] < 0 and -81.4 < d["lng"] < -68.6, d)  # dentro del Perú
             self.assertTrue(not d["web"] or d["web"].lower().startswith(("http://", "https://")), d)
-        self.assertGreater(sum(1 for d in lugares if d["distrito"]), len(lugares) * 0.9, "casi todos con distrito")
+        self.assertGreater(sum(1 for d in lugares if d["distrito"]), len(lugares) * 0.85, "casi todos con distrito")
+        fuera_de_lima = [d for d in lugares if not (-12.6 < d["lat"] < -11.6 and -77.3 < d["lng"] < -76.6)]
+        self.assertGreater(len(fuera_de_lima), 100, "también los de otros departamentos")
+        self.assertTrue(any("Arequipa" in d["distrito"] for d in fuera_de_lima))
+
+    def test_restaurantes_pet_friendly(self):
+        if not os.path.exists(lugares_osm.ARCHIVO_RESTAURANTES):
+            self.skipTest("sin archivo de restaurantes")
+        with open(lugares_osm.ARCHIVO_RESTAURANTES, encoding="utf-8") as f:
+            lugares = json.load(f)["lugares"]
+        self.assertGreater(len(lugares), 5)
+        self.assertEqual(len({d["osm_id"] for d in lugares}), len(lugares))
+        for d in lugares:
+            self.assertEqual(d["tipo"], "restaurante", d)
+            self.assertTrue(-18.4 < d["lat"] < 0 and -81.4 < d["lng"] < -68.6, d)
+            self.assertIn("http", d["descripcion"], "cada uno dice de dónde salió que acepta mascotas")
+            for campo, largo in lugares_osm.LARGOS.items():
+                self.assertLessEqual(len(d.get(campo) or ""), largo, (campo, d))
 
     def test_horario_y_web(self):
         self.assertEqual(lugares_osm._horario("Mo-Fr 09:00-18:00; Sa 09:00-13:00; Su off"),
@@ -87,6 +104,7 @@ class Escenario(unittest.TestCase):
         ajustar_secuencias()
         self.archivo = os.path.join(CARPETA, "lugares_prueba.json")
         self._parches = [patch.object(lugares_osm, "ARCHIVO", self.archivo),
+                         patch.object(lugares_osm, "ARCHIVO_RESTAURANTES", self.archivo + ".no-existe"),
                          patch.object(seguridad, "time", SimpleNamespace(time=lambda: 1_700_000_010.0))]
         for p in self._parches:
             p.start()
