@@ -6,6 +6,12 @@ Visitas propias, sin servicios externos ni cookies:
   perfil), tipo de dispositivo y si había sesión. No cuenta archivos, la API ni redirecciones.
 - Visitantes únicos por día: un HMAC de la IP y el navegador con una clave que cambia cada día (no se puede volver
   a la IP ni seguir a alguien entre días). Se borran a los RETENCION_DIAS días. Los bots no cuentan como visitantes.
+- Bots: los que lo dicen en el navegador (BOT), los que no mandan Accept-Language (todo navegador real lo manda) y
+  los que piden direcciones típicas de quien busca fallas (SONDEO: /wp-login.php, /.env...), que se guardan juntos
+  como «(sondeo)».
+- Errores: «(error 404) /p/{handle}» si la dirección es de una página de Pawibook (un perfil que ya no existe); si no
+  es de ninguna, solo su primer tramo («(error 404) /promo/…»), sin números ni la consulta: se ve qué falla sin
+  guardar datos de nadie. Máx. MAX_TRAMOS_DIA tramos distintos por día (el resto va a «/(otras)»).
 - Los contadores se juntan en memoria y se guardan cada INTERVALO segundos (y al apagar el servidor), con
   «INSERT ... ON CONFLICT» para sumar sin leer antes.
 
@@ -42,7 +48,7 @@ m = None  # módulo principal (main.py); lo fija instalar()
 INTERVALO = int(os.getenv("PAWIBOOK_METRICAS_SEG", "60"))  # 0 = solo se guardan al llamar a guardar()
 RETENCION_DIAS = 30
 PERIODOS = (7, 30, 90)
-IGNORAR = ("/static/", "/uploads/", "/api/", "/salud", "/favicon", "/robots", "/superadmin")
+IGNORAR = ("/static/", "/uploads/", "/api/", "/salud", "/favicon", "/apple-touch-icon", "/robots", "/superadmin")
 
 BOT = re.compile(r"bot\b|bot/|crawl|spider|slurp|facebookexternalhit|meta-externalagent|whatsapp|telegram|"
                  r"preview|curl|wget|python|httpx|go-http|java/|okhttp|monitor|uptime|headless|lighthouse|"
@@ -64,6 +70,20 @@ SISTEMAS = (
     ("macOS", re.compile(r"Mac OS X|Macintosh")),
     ("Linux", re.compile(r"Linux")),
 )
+# Direcciones que piden los programas que recorren internet buscando fallas (WordPress, paneles, archivos de
+# configuración o copias de la base). Solo se miran si la página no existe: aunque digan ser un navegador, no son
+# personas. Se guardan juntas como «(sondeo)» (si no, llenarían el panel con miles de direcciones distintas).
+SONDEO = re.compile(
+    r"\.(?:php\d?|aspx?|ashx|asmx|axd|jspa?|do|action|cgi|pl|env|git|svn|hg|sql|sqlite3?|db|mdb|bak|backup|old|orig|"
+    r"save|swp|ini|ya?ml|toml|xml|json|zip|tar|t?gz|bz2|rar|7z|log|conf|cfg|config|py|rb|sh|pem|key|crt|ds_store|"
+    r"htaccess|htpasswd)(?:$|[/.~;])"
+    r"|^/(?:\.|_|(?:wp|wordpress|cgi-bin|phpmyadmin|pma|myadmin|mysql|vendor|boaform|actuator|solr|owa|ecp|"
+    r"autodiscover|remote|webui|hnap1|console|manager|server-status|xmlrpc|telescope|debug|geoserver|cdn-cgi|druid|"
+    r"jenkins|nacos|hudson|containers|developmentserver|bitrix|magento|joomla|administrator|phpinfo|shell|cgi|"
+    r"laravel|storage|backup|bak|cms|sites|dns-query|global-protect|sslvpn|ssl-vpn|dana-na|vpn|ftp|horde|"
+    r"roundcube|webmail|zabbix|grafana|kibana|elfinder|fckeditor|ckeditor|tinymce|filemanager|uploadify)"
+    r"(?=$|[/._-]))", re.I)
+MAX_TRAMOS_DIA = 200
 DISPOSITIVOS = {"movil": "Celular", "pc": "Computadora", "tablet": "Tablet", "bot": "Bots y vistas previas"}
 DISPOSITIVOS_PAWI = {k: DISPOSITIVOS[k] for k in ("movil", "pc", "tablet")}
 DISPOSITIVOS_PAWI["otro"] = "Sin identificar"
@@ -89,6 +109,7 @@ _candado = threading.Lock()
 _vistas = Counter()       # (fecha, ruta, dispositivo, sesion) -> vistas
 _visitantes = {}          # (fecha, huella) -> (dispositivo, sistema, navegador), por guardar
 _vistos_hoy = set()       # huellas ya contadas (evita guardarlas de nuevo); se vacía al cambiar el día
+_tramos_hoy = set()       # primeros tramos de direcciones que no existen, ya guardados hoy (máx. MAX_TRAMOS_DIA)
 _dia_vistos = None
 _ultimo_guardado = time.monotonic()
 _guardando = threading.Lock()
@@ -150,6 +171,24 @@ def ruta_de(scope) -> str:
     return ""
 
 
+def camino(scope) -> str:
+    """La dirección pedida, sin «/business» (en business.pawibook.com las rutas llevan ese prefijo por dentro)."""
+    ruta = scope.get("path") or "/"
+    return ruta[len("/business"):] if ruta.startswith("/business/") else ruta
+
+
+def primer_tramo(scope) -> str:
+    """«/promo/…» de «/promo/2024/rocky»: solo letras, números (como {n}), punto, guion y guion bajo, máx. 40."""
+    ruta = scope.get("path") or "/"
+    tramos = [t for t in ruta.split("/") if t]
+    if not tramos:
+        return "/"
+    largo = 2 if tramos[0] == "business" and len(tramos) > 1 else 1  # Negocios en un solo dominio (/business/x)
+    limpio = "/" + "/".join(re.sub(r"\d+", "{n}", re.sub(r"[^\w.-]", "", t, flags=re.A))[:40] or "?"
+                            for t in tramos[:largo])
+    return limpio + ("/…" if len(tramos) > largo else "")
+
+
 def huella(ip: str, ua: str, dia: date) -> str:
     clave = hmac.new(m.CLAVE_SECRETA.encode(), f"metricas:{dia.isoformat()}".encode(), hashlib.sha256).digest()
     return hmac.new(clave, f"{ip}|{ua}".encode(), hashlib.sha256).hexdigest()[:16]
@@ -160,18 +199,34 @@ def registrar_visita(scope, estado: int):
     cabeceras = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers") or []}
     ua = cabeceras.get("user-agent", "")[:400]
     disp = dispositivo_de(ua)
+    if not cabeceras.get("accept-language"):  # todo navegador lo manda; los programas que dicen ser uno, no siempre
+        disp = "bot"
     hoy = date.today()
-    ruta = ruta_de(scope) if estado < 400 else f"(error {estado})"
-    if not ruta:
+    ruta = ruta_de(scope)
+    tramo = None
+    if estado >= 400:
+        if not ruta and SONDEO.search(camino(scope)):
+            ruta, disp = "(sondeo)", "bot"
+        elif ruta:
+            ruta = f"(error {estado}) {ruta}"
+        else:
+            tramo = primer_tramo(scope)
+    elif not ruta:
         return
     sesion = bool((scope.get("session") or {}).get("uid"))
     with _candado:
+        if _dia_vistos != hoy:
+            _vistos_hoy.clear()
+            _tramos_hoy.clear()
+            _dia_vistos = hoy
+        if tramo is not None:
+            if tramo not in _tramos_hoy and len(_tramos_hoy) >= MAX_TRAMOS_DIA:
+                tramo = "/(otras)"
+            _tramos_hoy.add(tramo)
+            ruta = f"(error {estado}) {tramo}"
         _vistas[(hoy, ruta[:120], disp, sesion)] += 1
         if disp == "bot":
             return
-        if _dia_vistos != hoy:
-            _vistos_hoy.clear()
-            _dia_vistos = hoy
         h = huella(seguridad.ip_cliente(Request(scope)), ua, hoy)
         if h not in _vistos_hoy:
             _vistos_hoy.add(h)
@@ -257,6 +312,7 @@ def reiniciar():
         _vistas.clear()
         _visitantes.clear()
         _vistos_hoy.clear()
+        _tramos_hoy.clear()
         _dia_vistos = _ultima_limpieza = None
 
 
@@ -305,6 +361,25 @@ def _barras(conteo: dict, total: int = None, etiquetas: dict = None) -> list:
             for k, v in sorted(conteo.items(), key=lambda x: -x[1])]
 
 
+def errores_por_ruta(errores: Counter) -> list:
+    """[{estado, ruta, nombre, vistas}] de «(error 404) /p/{handle}» (los viejos, «(error 404)», sin detalle)."""
+    paginas = {getattr(r, "path", None) for r in getattr(getattr(m, "app", None), "routes", [])}
+    lista = []
+    for clave, n in errores.most_common(30):
+        hallado = re.match(r"\(error (\d+)\)\s*(.*)", clave)
+        estado, ruta = (hallado.group(1), hallado.group(2)) if hallado else ("?", clave)
+        if not ruta:
+            nombre = "Sin detalle (antes de que se guardara la dirección)"
+        elif ruta == "/(otras)":
+            nombre = "Otras direcciones que no existen"
+        elif ruta in paginas:  # una página de Pawibook que respondió con error (p. ej., un perfil borrado)
+            nombre = NOMBRES_RUTAS.get(ruta, ruta)
+        else:
+            nombre = "Dirección que no existe"
+        lista.append({"estado": estado, "ruta": ruta, "nombre": nombre, "vistas": n})
+    return lista
+
+
 def datos_visitas(db, dias: int) -> dict:
     hoy = date.today()
     desde = hoy - timedelta(days=dias - 1)
@@ -312,9 +387,11 @@ def datos_visitas(db, dias: int) -> dict:
                       VisitaDiaria.vistas).filter(VisitaDiaria.fecha >= desde).all())
     personas = [f for f in filas if f.dispositivo != "bot"]
     por_dia, por_ruta, por_disp, errores = Counter(), Counter(), Counter(), Counter()
-    movil_ruta, con_sesion = Counter(), 0
+    movil_ruta, con_sesion, sondeos = Counter(), 0, 0
     for f in filas:
         por_disp[f.dispositivo] += f.vistas
+        if f.ruta == "(sondeo)":
+            sondeos += f.vistas
     for f in personas:
         if f.ruta.startswith("(error"):
             errores[f.ruta] += f.vistas
@@ -347,7 +424,8 @@ def datos_visitas(db, dias: int) -> dict:
         "visitantes_disp": _barras(Counter(v.dispositivo for v in visitantes), etiquetas=DISPOSITIVOS),
         "sistemas": _barras(Counter(v.sistema for v in visitantes)),
         "navegadores": _barras(Counter(v.navegador for v in visitantes)),
-        "rutas": rutas, "errores": sorted(errores.items(), key=lambda x: -x[1]),
+        "rutas": rutas, "errores": errores_por_ruta(errores), "total_errores": sum(errores.values()),
+        "sondeos": sondeos,
         "hay_datos": bool(filas),
     }
 

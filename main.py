@@ -23,7 +23,9 @@ from utilidades import cargar_env
 cargar_env()
 
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
+from fastapi.responses import (
+    FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, URLSafeTimedSerializer
@@ -191,6 +193,25 @@ async def _limite(request: Request, exc):
 
 def obtener_db(request: Request) -> Session:
     return request.state.db
+
+
+# Los navegadores, buscadores y celulares piden estos íconos en la raíz aunque la página diga dónde están.
+ICONOS_RAIZ = {
+    "/favicon.ico": ("favicon.ico", "image/x-icon"),
+    "/apple-touch-icon.png": ("img/apple-touch-icon.png", "image/png"),
+    "/apple-touch-icon-precomposed.png": ("img/apple-touch-icon.png", "image/png"),
+}
+
+
+def _icono_raiz(archivo: str, tipo: str):
+    def servir():
+        return FileResponse(os.path.join(BASE_DIR, "static", archivo), media_type=tipo,
+                            headers={"Cache-Control": "public, max-age=604800"})
+    return servir
+
+
+for _ruta, (_archivo, _tipo) in ICONOS_RAIZ.items():
+    app.get(_ruta, include_in_schema=False)(_icono_raiz(_archivo, _tipo))
 
 
 @app.get("/salud", include_in_schema=False)

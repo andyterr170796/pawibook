@@ -123,7 +123,7 @@
   <section class="card card-pad">
     <h3>📱 Dispositivo de los visitantes</h3>
     {{ barras(v.visitantes_disp) }}
-    <p class="tenue sa-nota">Páginas vistas: {% for e, n, p in v.dispositivos %}{{ e }} {{ p }} %{{ ', ' if not loop.last }}{% else %}—{% endfor %}. Bots y vistas previas (WhatsApp, Facebook, buscadores): {{ v.bots }} páginas.</p>
+    <p class="tenue sa-nota">Páginas vistas: {% for e, n, p in v.dispositivos %}{{ e }} {{ p }} %{{ ', ' if not loop.last }}{% else %}—{% endfor %}. Bots y vistas previas (WhatsApp, Facebook, buscadores): {{ v.bots }} páginas{% if v.sondeos %}, de ellas {{ v.sondeos }} de programas que buscan fallas (piden /wp-login.php, /.env y parecidas){% endif %}.</p>
   </section>
   <section class="card card-pad">
     <h3>💻 Sistema</h3>
@@ -149,10 +149,24 @@
     </table>
   </div>
   {% else %}<p class="tenue">Sin datos todavía.</p>{% endif %}
-  {% if v.errores %}
-  <p class="tenue sa-nota">Páginas con error: {% for r, n in v.errores %}{{ r }} × {{ n }}{{ ', ' if not loop.last }}{% endfor %}.</p>
-  {% endif %}
 </section>
+
+{% if v.errores %}
+<section class="card card-pad mb" id="errores">
+  <div class="card-titulo"><h3>⚠️ Páginas con error</h3><span class="tenue">{{ v.total_errores }} en el período, sin bots</span></div>
+  <div class="sa-tabla-caja">
+    <table class="sa-tabla">
+      <thead><tr><th>Dirección</th><th class="num">Error</th><th class="num">Veces</th></tr></thead>
+      <tbody>
+        {% for e in v.errores %}
+        <tr><td><b>{{ e.nombre }}</b>{% if e.ruta and e.nombre != e.ruta %}<small>{{ e.ruta }}</small>{% endif %}</td><td class="num">{{ e.estado }}</td><td class="num">{{ e.vistas }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="tenue sa-nota">Una página de Pawibook con error (por ejemplo, un perfil que ya no existe) sale con su nombre; una dirección que no existe, solo con su primer tramo (sin números ni datos de nadie).</p>
+</section>
+{% endif %}
 
 <h2 class="titulo-seccion mt">Comunidad</h2>
 <div class="sa-columnas">

@@ -1,5 +1,6 @@
 """Pruebas del panel de métricas (/superadmin): solo la cuenta de PAWIBOOK_SUPERADMIN entra (nadie más, ni los
-administradores) y las visitas se cuentan por ruta y dispositivo, sin bots, archivos ni la API.
+administradores) y las visitas se cuentan por ruta y dispositivo, sin bots, archivos ni la API. Los errores guardan
+qué página o qué dirección falló (agrupada, sin datos de nadie) y los programas que buscan fallas cuentan como bots.
 
 Ejecutar desde la carpeta del proyecto:   python -m unittest discover -s pruebas -v
 """
@@ -29,6 +30,14 @@ IPHONE = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/60
 PC = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 IPAD = "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari"
 BOT = "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)"
+IDIOMA = "es-PE,es;q=0.9"  # todo navegador real lo manda
+
+
+def navegador(ua, idioma=IDIOMA):
+    cabeceras = {"user-agent": ua}
+    if idioma:
+        cabeceras["accept-language"] = idioma
+    return TestClient(main.app, headers=cabeceras)
 
 
 class PruebasMetricas(unittest.TestCase):
@@ -59,7 +68,7 @@ class PruebasMetricas(unittest.TestCase):
         engine.dispose()
 
     def entrar(self, email, ua=PC):
-        c = TestClient(main.app, headers={"user-agent": ua})
+        c = navegador(ua)
         self.addCleanup(c.close)
         self.assertEqual(c.post("/login", data={"email": email, "password": CLAVE},
                                 follow_redirects=False).status_code, 303)
@@ -103,7 +112,7 @@ class PruebasMetricas(unittest.TestCase):
             self.assertIn("cuyo costo no se pudo estimar", r.text)
 
     def test_cuenta_visitas_por_ruta_y_dispositivo(self):
-        celular, iphone, pc, bot = (TestClient(main.app, headers={"user-agent": ua}) for ua in (CELULAR, IPHONE, PC, BOT))
+        celular, iphone, pc, bot = (navegador(ua) for ua in (CELULAR, IPHONE, PC, BOT))
         for c in (celular, iphone, pc, bot):
             self.addCleanup(c.close)
         celular.get("/p/rocky")
@@ -124,7 +133,7 @@ class PruebasMetricas(unittest.TestCase):
         self.assertEqual(filas[("/p/{handle}", "movil")], 3, "los perfiles se suman en una sola ruta")
         self.assertEqual(filas[("/p/{handle}", "pc")], 1)
         self.assertEqual(filas[("/p/{handle}", "bot")], 1)
-        self.assertEqual(filas[("(error 404)", "movil")], 1)
+        self.assertEqual(filas[("(error 404) /no-existe", "movil")], 1, "con la dirección que falló")
         self.assertEqual(filas[("/business/", "movil")], 1)
         self.assertNotIn("/static/css/pawibook.css", {r for r, _ in filas})
         self.assertNotIn("/salud", {r for r, _ in filas})
@@ -143,6 +152,61 @@ class PruebasMetricas(unittest.TestCase):
         self.assertIn("Perfil", panel)
         self.assertIn("Celular", panel)
         self.assertIn("Android", panel)
+
+    def test_errores_por_pagina_y_programas_que_buscan_fallas(self):
+        celular, sin_idioma = navegador(CELULAR), navegador(PC, idioma=None)
+        for c in (celular, sin_idioma):
+            self.addCleanup(c.close)
+        self.assertEqual(celular.get("/p/no-existe").status_code, 404)    # perfil borrado: página de Pawibook
+        celular.get("/promo/2024/rocky-perez")                              # dirección que no existe: primer tramo
+        celular.get("/Luna%20P%C3%A9rez")                                   # sin espacios, tildes ni números
+        celular.get("/business/no-existe/7")                                # Negocios en un solo dominio
+        for sondeo in ("/wp-login.php", "/.env", "/phpmyadmin/", "/wp-admin/setup-config.php", "/backup.sql.gz",
+                       "/cgi-bin/luci", "/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php", "/.git/config"):
+            self.assertEqual(celular.get(sondeo).status_code, 404, sondeo)
+        sin_idioma.get("/p/rocky")       # dice ser Chrome pero no manda Accept-Language: no es un navegador
+        sin_idioma.get("/otra-cosa")
+        self.assertEqual(celular.get("/apple-touch-icon.png").headers["content-type"], "image/png")
+        self.assertEqual(celular.get("/apple-touch-icon-precomposed.png").status_code, 200)
+        self.assertEqual(celular.get("/favicon.ico").status_code, 200)
+        metricas.guardar()
+        with SessionLocal() as db:
+            filas = {(v.ruta, v.dispositivo): v.vistas for v in db.query(VisitaDiaria)}
+            visitantes = db.query(VisitanteDiario).count()
+        self.assertEqual(filas, {
+            ("(error 404) /p/{handle}", "movil"): 1,
+            ("(error 404) /promo/…", "movil"): 1,
+            ("(error 404) /LunaPrez", "movil"): 1,
+            ("(error 404) /business/no-existe/…", "movil"): 1,
+            ("(sondeo)", "bot"): 8,
+            ("/p/{handle}", "bot"): 1,
+            ("(error 404) /otra-cosa", "bot"): 1,
+        }, "los íconos no cuentan; los sondeos van juntos y como bots")
+        self.assertEqual(visitantes, 1, "solo el celular; ni los sondeos ni los que no mandan idioma son visitantes")
+        with SessionLocal() as db:  # los errores guardados antes de este cambio no tienen la dirección
+            db.add(VisitaDiaria(fecha=date.today(), ruta="(error 404)", dispositivo="pc", sesion=False, vistas=5))
+            db.commit()
+        panel = self.entrar(DUENO).get("/superadmin?dias=7").text
+        tabla = panel[panel.index('id="errores"'):]
+        tabla = tabla[:tabla.index("</section>")]
+        self.assertIn("<b>Perfil</b><small>/p/{handle}</small>", tabla)
+        self.assertIn("<b>Dirección que no existe</b><small>/promo/…</small>", tabla)
+        self.assertIn("Sin detalle", tabla)
+        self.assertIn("9 en el período", tabla, "5 viejos + 4 de personas; sin sondeos ni bots")
+        self.assertNotIn("wp-login", tabla)
+        self.assertIn("de ellas 8 de programas que buscan fallas", panel)
+
+    def test_tope_de_direcciones_distintas_por_dia(self):
+        celular = navegador(CELULAR)
+        self.addCleanup(celular.close)
+        with patch.object(metricas, "MAX_TRAMOS_DIA", 2):
+            for ruta in ("/uno", "/dos", "/tres", "/cuatro", "/uno/otra-vez"):
+                celular.get(ruta)
+        metricas.guardar()
+        with SessionLocal() as db:
+            filas = {v.ruta: v.vistas for v in db.query(VisitaDiaria)}
+        self.assertEqual(filas, {"(error 404) /uno": 1, "(error 404) /dos": 1, "(error 404) /(otras)": 3},
+                         "pasado el tope, las direcciones nuevas del día se juntan")
 
     def test_clasificacion_de_equipos(self):
         self.assertEqual([metricas.dispositivo_de(ua) for ua in (CELULAR, IPHONE, PC, IPAD, BOT, "")],
