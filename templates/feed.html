@@ -57,10 +57,7 @@
     </div>
   </div>
   <div class="compositor-pie">
-    <label class="btn btn-fantasma btn-chico" style="cursor:pointer">
-      {{ icono('imagen', 18) }} Foto
-      <input type="file" name="imagen" accept="image/*" class="sr">
-    </label>
+    {{ m.botones_foto() }}
     <button class="btn btn-primario btn-chico" type="submit">Publicar</button>
   </div>
 </form>
@@ -92,12 +89,13 @@
       <h2 id="titulo-historia">Nueva historia</h2>
       <button type="button" class="btn-icono" data-cerrar aria-label="Cerrar">{{ icono('cerrar', 20) }}</button>
     </div>
-    <div class="modal-cuerpo">
+    <div class="modal-cuerpo" data-fotos>
       <label class="historia-elegir">
         <img alt="Vista previa de tu historia" hidden>
-        <span class="historia-elegir-texto">{{ icono('imagen', 30) }}<b>Elige una foto</b><small>Se verá 24 horas arriba del inicio de quienes siguen a {{ perfil.nombre }}. Después se borra sola.</small></span>
+        <span class="historia-elegir-texto">{{ icono('imagen', 30) }}<b>Elige una foto de tu galería</b><small>Se verá 24 horas arriba del inicio de quienes siguen a {{ perfil.nombre }}. Después se borra sola.</small></span>
         <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" class="sr">
       </label>
+      <button type="button" class="btn btn-secundario historia-camara" data-camara hidden>{{ icono('camara', 18) }} Tomar la foto ahora</button>
       <div class="campo" style="margin:14px 0 0">
         <label for="historia-texto">Texto <span class="tenue">(opcional)</span></label>
         <input id="historia-texto" type="text" name="texto" maxlength="150" placeholder="Ej. ¡Primer día en la playa! 🏖️" data-emojis>

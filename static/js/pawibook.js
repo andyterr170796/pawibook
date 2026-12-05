@@ -463,7 +463,8 @@
       if (!e.target.closest("[data-nueva-historia]")) return;
       if (typeof dlgHistoria.showModal === "function") dlgHistoria.showModal();
       else dlgHistoria.setAttribute("open", "");
-      if (!archivo.files.length) archivo.click();
+      const camara = $("[data-camara]", dlgHistoria);
+      if (!archivo.files.length && (!camara || camara.hidden)) archivo.click();  // con cámara, elige en la ventana
     });
     $$("[data-cerrar]", dlgHistoria).forEach((b) => b.addEventListener("click", () => dlgHistoria.close()));
     archivo.addEventListener("change", () => {
@@ -1057,6 +1058,174 @@
   }
 
   $$("[data-menciones]").forEach(activarMenciones);
+
+  // ------------------------------------------------------------ tomar la foto con la cámara
+  // Junto a «Galería» va «Cámara» ([data-camara] dentro de [data-fotos]). En el celular abre directo la cámara del
+  // teléfono (atributo capture); en la computadora, una ventana con la cámara web (getUserMedia) que deja la foto en
+  // el mismo <input type=file>, como si se hubiera elegido de la galería: la vista previa y el envío son los de
+  // siempre. Si el equipo no tiene cámara, el botón no aparece.
+  const CAMARA_DEL_SISTEMA = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+    || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);  // iPad con iPadOS
+  const ERRORES_CAMARA = {
+    NotAllowedError: "No diste permiso para usar la cámara. Actívalo en el candado de la barra de direcciones y vuelve a intentarlo, o usa «Galería».",
+    SecurityError: "El navegador no deja usar la cámara aquí. Usa «Galería».",
+    NotFoundError: "No encontramos una cámara en este equipo. Usa «Galería» para elegir una foto.",
+    OverconstrainedError: "No encontramos una cámara en este equipo. Usa «Galería» para elegir una foto.",
+    NotReadableError: "Otra aplicación está usando la cámara (por ejemplo, una videollamada). Ciérrala y vuelve a intentarlo.",
+  };
+  let dlgCamara = null, flujoCamara = null, inputCamara = null, fotoCamara = null, hayCamaraPC = null;
+  let camaras = [], camaraActual = 0;
+
+  function ponerArchivo(input, archivo) {
+    const dt = new DataTransfer();
+    dt.items.add(archivo);
+    input.files = dt.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));  // vista previa, nombre del archivo, etc.
+  }
+
+  function apagarCamara() {
+    if (flujoCamara) flujoCamara.getTracks().forEach((t) => t.stop());
+    flujoCamara = null;
+  }
+
+  function modoCamara(foto) {
+    $("video", dlgCamara).hidden = foto;
+    $("img", dlgCamara).hidden = !foto;
+    $("[data-cam=tomar]", dlgCamara).hidden = foto;
+    $("[data-cam=girar]", dlgCamara).hidden = foto || camaras.length < 2;
+    $("[data-cam=repetir]", dlgCamara).hidden = !foto;
+    $("[data-cam=usar]", dlgCamara).hidden = !foto;
+    (foto ? $("[data-cam=usar]", dlgCamara) : $("[data-cam=tomar]", dlgCamara)).focus();
+  }
+
+  function crearDialogoCamara(icono) {
+    const d = document.createElement("dialog");
+    d.className = "modal dialogo-camara";
+    d.setAttribute("aria-labelledby", "titulo-camara");
+    // Solo textos fijos (nada que venga del usuario).
+    d.innerHTML = `
+      <div class="modal-cabecera"><h2 id="titulo-camara">Tomar una foto</h2>
+        <button type="button" class="btn-icono" data-cerrar aria-label="Cerrar"><svg class="ico" width="20" height="20"
+          viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+          aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+      <div class="modal-cuerpo">
+        <div class="camara-vista">
+          <video playsinline muted></video>
+          <img alt="La foto que tomaste" hidden>
+          <p class="camara-estado" role="status"></p>
+        </div>
+      </div>
+      <div class="modal-pie">
+        <button type="button" class="btn btn-fantasma" data-cam="girar" hidden>Cambiar de cámara</button>
+        <button type="button" class="btn btn-secundario" data-cam="repetir" hidden>Tomar otra</button>
+        <button type="button" class="btn btn-primario" data-cam="tomar" disabled>${icono} Tomar foto</button>
+        <button type="button" class="btn btn-primario" data-cam="usar" hidden>Usar esta foto</button>
+      </div>`;
+    document.body.appendChild(d);
+    d.addEventListener("close", () => {
+      apagarCamara();
+      const img = $("img", d);
+      if (img.src) { URL.revokeObjectURL(img.src); img.removeAttribute("src"); }
+      fotoCamara = null;
+    });
+    $("[data-cerrar]", d).addEventListener("click", () => d.close());
+    $("[data-cam=tomar]", d).addEventListener("click", tomarFoto);
+    $("[data-cam=repetir]", d).addEventListener("click", () => modoCamara(false));
+    $("[data-cam=usar]", d).addEventListener("click", () => {
+      if (fotoCamara && inputCamara) ponerArchivo(inputCamara, fotoCamara);
+      d.close();
+    });
+    $("[data-cam=girar]", d).addEventListener("click", () => {
+      camaraActual = (camaraActual + 1) % camaras.length;
+      encenderCamara();
+    });
+    return d;
+  }
+
+  async function encenderCamara() {
+    apagarCamara();
+    const video = $("video", dlgCamara), estado = $(".camara-estado", dlgCamara), tomar = $("[data-cam=tomar]", dlgCamara);
+    tomar.disabled = true;
+    estado.hidden = false;
+    estado.textContent = "Encendiendo la cámara… Si el navegador te pregunta, toca «Permitir».";
+    const pedido = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+    if (camaras[camaraActual]) pedido.deviceId = { exact: camaras[camaraActual] };
+    let flujo;
+    try {
+      flujo = await navigator.mediaDevices.getUserMedia({ video: pedido, audio: false });
+    } catch (e) {
+      estado.textContent = ERRORES_CAMARA[e.name] || "No pudimos usar la cámara. Usa «Galería» para elegir una foto.";
+      return;
+    }
+    if (!dlgCamara.open) { flujo.getTracks().forEach((t) => t.stop()); return; }  // la cerró mientras esperaba
+    apagarCamara();
+    flujoCamara = flujo;
+    video.srcObject = flujo;
+    const ajustes = flujo.getVideoTracks()[0].getSettings();
+    video.classList.toggle("espejo", ajustes.facingMode !== "environment");  // como un espejo, igual que en las videollamadas
+    try { await video.play(); } catch (e) { /* se reproduce solo */ }
+    estado.hidden = true;
+    tomar.disabled = false;
+    if (!camaras.length) {  // con el permiso ya se ven todas las cámaras del equipo
+      try {
+        camaras = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput").map((d) => d.deviceId);
+        camaraActual = Math.max(0, camaras.indexOf(ajustes.deviceId));
+      } catch (e) { camaras = []; }
+    }
+    $("[data-cam=girar]", dlgCamara).hidden = camaras.length < 2 || !$("img", dlgCamara).hidden;
+  }
+
+  function tomarFoto() {
+    const video = $("video", dlgCamara);
+    if (!video.videoWidth) return;
+    const lienzo = document.createElement("canvas");
+    lienzo.width = video.videoWidth;
+    lienzo.height = video.videoHeight;
+    lienzo.getContext("2d").drawImage(video, 0, 0);  // la foto sale derecha (sin el efecto espejo de la vista)
+    lienzo.toBlob((blob) => {
+      if (!blob) return;
+      fotoCamara = new File([blob], `foto-camara-${Date.now()}.jpg`, { type: "image/jpeg" });
+      const img = $("img", dlgCamara);
+      if (img.src) URL.revokeObjectURL(img.src);
+      img.src = URL.createObjectURL(blob);
+      modoCamara(true);
+    }, "image/jpeg", 0.9);
+  }
+
+  function abrirCamara(input, boton) {
+    const svg = $("svg", boton);
+    dlgCamara = dlgCamara || crearDialogoCamara(svg ? svg.outerHTML : "📷");
+    inputCamara = input;
+    fotoCamara = null;
+    modoCamara(false);
+    dlgCamara.showModal();
+    encenderCamara();
+  }
+
+  function hayCamara() {
+    if (CAMARA_DEL_SISTEMA) return Promise.resolve(true);
+    if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia
+        || typeof DataTransfer === "undefined") return Promise.resolve(false);
+    hayCamaraPC = hayCamaraPC || navigator.mediaDevices.enumerateDevices()
+      .then((lista) => lista.some((d) => d.kind === "videoinput")).catch(() => false);
+    return hayCamaraPC;
+  }
+
+  $$("[data-camara]").forEach((boton) => {
+    const caja = boton.closest("[data-fotos]"), input = caja && $("input[type=file]", caja);
+    if (!input) return;
+    let directo = false;
+    // «Galería» (o tocar el campo) abre las fotos guardadas: sin capture. «Cámara» lo pone solo para ese toque.
+    input.addEventListener("click", () => { if (!directo) input.removeAttribute("capture"); directo = false; });
+    boton.addEventListener("click", () => {
+      if (CAMARA_DEL_SISTEMA) {
+        directo = true;
+        input.setAttribute("capture", "environment");  // la cámara de atrás: la que apunta a la mascota
+        input.click();
+      } else abrirCamara(input, boton);
+    });
+    hayCamara().then((si) => { boton.hidden = !si; });
+  });
   document.addEventListener("click", (e) => {
     if (campoMenc && e.target !== campoMenc && !(listaMenc && listaMenc.contains(e.target))
         && !e.target.closest(".btn-etiquetar")) cerrarMenciones();

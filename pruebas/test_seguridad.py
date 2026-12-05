@@ -92,7 +92,8 @@ class PruebasSeguridad(unittest.TestCase):
         self.assertIn("frame-ancestors 'self'", h["content-security-policy"])
         self.assertIn("object-src 'none'", h["content-security-policy"])
         self.assertEqual(h["referrer-policy"], "strict-origin-when-cross-origin")
-        self.assertIn("camera=()", h["permissions-policy"])
+        self.assertIn("camera=(self)", h["permissions-policy"])  # solo Pawibook, para «Cámara» al publicar
+        self.assertIn("microphone=()", h["permissions-policy"])
         self.assertNotIn("strict-transport-security", h, "HSTS solo por HTTPS")
         with TestClient(main.app, base_url="https://testserver") as seguro:
             self.assertIn("max-age=", seguro.get("/login").headers["strict-transport-security"])

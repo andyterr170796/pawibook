@@ -169,6 +169,15 @@ Cuenta oficial
 </section>
 {%- endmacro %}
 
+{% macro botones_foto(galeria='Galería', accept='image/*', requerido=False) -%}
+<span class="botones-foto" data-fotos>
+  <button type="button" class="btn btn-fantasma btn-chico" data-camara hidden title="Tomar una foto con la cámara" aria-label="Tomar una foto con la cámara">{{ icono('camara', 18) }}<span class="txt">Cámara</span></button>
+  <label class="btn btn-fantasma btn-chico" style="cursor:pointer" title="Elegir una foto guardada">{{ icono('imagen', 18) }}<span class="txt">{{ galeria }}</span>
+    <input type="file" name="imagen" accept="{{ accept }}" class="sr"{% if requerido %} required{% endif %}>
+  </label>
+</span>
+{%- endmacro %}
+
 {% macro chips_hashtags(lista) -%}
 <div class="chips-hashtags">{% for tag, n in lista %}<a class="chip-hashtag" href="/hashtag/{{ tag }}">#{{ tag }} <span>{{ n }}</span></a>{% endfor %}</div>
 {%- endmacro %}

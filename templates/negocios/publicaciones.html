@@ -1,4 +1,5 @@
 {% extends "negocios/base.html" %}
+{% import "_macros.html" as m with context %}
 {% block titulo %}Publicaciones{% endblock %}
 {% block contenido %}
 <div class="encabezado-pagina">
@@ -12,9 +13,7 @@
     <textarea name="texto" rows="3" maxlength="3000" placeholder="Promociones, campañas, horarios especiales, consejos… ¿Qué quieres contarle a las familias?" aria-label="Texto de la publicación" data-menciones></textarea>
   </div>
   <div class="compositor-pie">
-    <label class="btn btn-fantasma btn-chico" style="cursor:pointer">{{ icono('imagen', 18) }} Foto
-      <input type="file" name="imagen" accept="image/*" hidden>
-    </label>
+    {{ m.botones_foto() }}
     <button class="btn btn-primario" type="submit">Publicar como {{ negocio.nombre }}</button>
   </div>
 </form>
@@ -22,9 +21,7 @@
 <section class="card card-pad mb" id="historias">
   <div class="card-titulo"><h3>Historias</h3><span class="tenue">Duran 24 horas</span></div>
   <form class="form-historia-negocio" method="post" action="{{ rp('/historias') }}" enctype="multipart/form-data">
-    <label class="btn btn-fantasma btn-chico" style="cursor:pointer">{{ icono('imagen', 18) }} Elegir foto
-      <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp,image/gif" required class="sr">
-    </label>
+    {{ m.botones_foto('Elegir foto', 'image/jpeg,image/png,image/webp,image/gif', True) }}
     <span class="nombre-archivo tenue"></span>
     <input class="input" type="text" name="texto" maxlength="150" placeholder="Texto sobre la foto (opcional)" aria-label="Texto de la historia" data-emojis>
     <button class="btn btn-primario btn-chico" type="submit">Subir historia</button>

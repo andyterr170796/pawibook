@@ -421,6 +421,25 @@ input::-ms-reveal, input::-ms-clear { display: none; }  /* Edge trae su propio o
 .compositor-pie .btn-etiquetar { margin-right: auto; font-weight: 800; }
 @media (max-width: 480px) { .btn-etiquetar .txt { display: none; } .compositor-pie .btn-etiquetar { font-size: 1.1rem; } }
 .tendencias-en-feed { display: none; }
+
+/* ------------------------------------------------------------ «Cámara» y «Galería» al publicar una foto */
+.btn[hidden] { display: none !important; }
+.botones-foto { display: inline-flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+@media (max-width: 480px) {  /* en el celular, solo los íconos (el texto queda para los lectores de pantalla) */
+  .compositor-pie .botones-foto .txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .compositor-pie .botones-foto .btn { padding-inline: 10px; }
+}
+.historia-camara { width: 100%; justify-content: center; margin-top: 10px; }
+dialog.modal.dialogo-camara { width: min(720px, calc(100vw - 24px)); background: var(--superficie); }
+.dialogo-camara .modal-cuerpo { max-height: none; }
+.dialogo-camara [hidden] { display: none !important; }
+.camara-vista {
+  position: relative; display: grid; place-items: center; aspect-ratio: 4 / 3; max-height: 62vh; width: 100%;
+  border-radius: 14px; overflow: hidden; background: #0d1626;  /* visor de la cámara: oscuro en los dos modos */
+}
+.camara-vista video, .camara-vista img { width: 100%; height: 100%; object-fit: contain; }
+.camara-vista video.espejo { transform: scaleX(-1); }
+.camara-estado { position: absolute; inset: auto 18px; margin: 0; color: #fff; text-align: center; font-weight: 700; }
 @media (max-width: 1100px) { .tendencias-en-feed { display: block; } }
 .lista-menciones {
   position: fixed; z-index: 125; list-style: none; margin: 0; padding: 6px; max-height: 280px; overflow-y: auto;

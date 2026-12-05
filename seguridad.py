@@ -31,7 +31,8 @@ METODOS_QUE_CAMBIAN = {"POST", "PUT", "PATCH", "DELETE"}
 # sitios, plugins, <base> ajeno y formularios que envíen a otro dominio.
 CONTENT_SECURITY_POLICY = "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'"
 # La ubicación la usan el mapa y los formularios ("usar mi ubicación"); lo demás no se necesita.
-PERMISSIONS_POLICY = "geolocation=(self), camera=(), microphone=(), payment=(), usb=()"
+# camera=(self): «Cámara» al publicar una foto en la computadora (getUserMedia). Ningún sitio incrustado la usa.
+PERMISSIONS_POLICY = "geolocation=(self), camera=(self), microphone=(), payment=(), usb=()"
 
 MAX_CUERPO_MB = int(os.getenv("PAWIBOOK_MAX_SUBIDA_MB", "25"))
 

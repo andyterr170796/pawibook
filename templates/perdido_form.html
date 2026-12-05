@@ -73,9 +73,10 @@
     </div>
     <div class="subir-foto">
       {% if datos.foto %}<img class="avatar" src="{{ datos.foto }}" alt="Foto actual" style="width:96px;height:96px;border-radius:14px">{% endif %}
-      <div class="campo" style="margin:0;flex:1">
+      <div class="campo" style="margin:0;flex:1" data-fotos>
         <label for="foto">Foto <span class="tenue">(lo que más ayuda a reconocerla)</span></label>
         <input id="foto" type="file" name="foto" accept="image/*">
+        <button type="button" class="btn btn-secundario btn-chico" data-camara hidden style="align-self:flex-start">{{ icono('camara', 16) }} Tomar la foto con la cámara</button>
         <span class="ayuda">Una foto reciente y nítida, de cuerpo entero si es posible. JPG, PNG o WebP de hasta 10 MB.</span>
         {% if datos.foto %}<label class="check" style="font-weight:600"><input type="checkbox" name="quitar_foto" value="1"> Quitar foto actual</label>{% endif %}
       </div>
